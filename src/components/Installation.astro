@@ -1,0 +1,296 @@
+---
+import type { InstallCopy } from "../content/home";
+import { installCommands, platforms, type Platform } from "../lib/platform";
+import { publicPath } from "../lib/site";
+
+interface Props {
+  copy: InstallCopy;
+}
+
+const { copy } = Astro.props;
+const systems: Record<Platform, { name: string; mark: string }> = {
+  macos: { name: "macOS", mark: "apple" },
+  linux: { name: "Linux", mark: "linux" },
+  windows: { name: "Windows", mark: "windows" },
+};
+---
+
+<section
+  class="installation"
+  id="install"
+  aria-labelledby="install-title"
+  data-copied={copy.copied}
+  data-copy-error={copy.copyError}
+>
+  <h2 id="install-title">{copy.title}</h2>
+  <div class="steps">
+    <div class="setup">
+      <p class="prerequisite">
+        <img src={publicPath("marks/git.svg")} alt="" width="22" height="22" />
+        <span>{copy.intro}</span>
+      </p>
+      <div
+        class="platforms"
+        role="group"
+        aria-label={copy.platform}
+        data-platforms
+        hidden
+      >
+        {platforms.map((platform) => (
+          <button
+            type="button"
+            data-platform={platform}
+            aria-pressed="false"
+            aria-controls={`install-${platform}`}
+          >
+            <img
+              class:list={[systems[platform].mark]}
+              src={publicPath(`marks/${systems[platform].mark}.svg`)}
+              alt=""
+              width="20"
+              height="20"
+            />
+            {systems[platform].name}
+            <span class="detected" data-platform-detected hidden>
+              {copy.detected}
+            </span>
+          </button>
+        ))}
+      </div>
+      {platforms.map((platform) => (
+        <div
+          id={`install-${platform}`}
+          class="command"
+          data-install-command={platform}
+        >
+          <p class="system">{systems[platform].name}</p>
+          <pre><code>{installCommands[platform]}</code></pre>
+          <button type="button" data-copy-command={platform} hidden>
+            {copy.copy}
+          </button>
+        </div>
+      ))}
+      <p class="feedback" role="status" data-copy-feedback></p>
+    </div>
+    <div class="first-use">
+      <p>{copy.open}</p>
+      <p>{copy.invoke}</p>
+      <p class="invocation">
+        <code>tailor</code>
+      </p>
+      <p class="syntax">{copy.syntax}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    detectPlatform,
+    installCommands,
+    isPlatform,
+    type Platform,
+  } from "../lib/platform";
+
+  const install = document.querySelector<HTMLElement>("#install");
+
+  if (install) {
+    const toolbar = install.querySelector<HTMLElement>("[data-platforms]");
+    const buttons =
+      install.querySelectorAll<HTMLButtonElement>("[data-platform]");
+    const commands = install.querySelectorAll<HTMLElement>(
+      "[data-install-command]",
+    );
+    const feedback = install.querySelector<HTMLElement>("[data-copy-feedback]");
+    const detected = detectPlatform(navigator.platform, navigator.userAgent);
+    let copyAttempt = 0;
+
+    function selectPlatform(platform: Platform) {
+      copyAttempt++;
+      if (feedback) feedback.textContent = "";
+      for (const button of buttons) {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.platform === platform),
+        );
+      }
+      for (const command of commands) {
+        command.hidden = command.dataset.installCommand !== platform;
+      }
+    }
+
+    if (toolbar) toolbar.hidden = false;
+    for (const button of buttons) {
+      const platform = button.dataset.platform;
+      if (!isPlatform(platform)) continue;
+      const hint = button.querySelector<HTMLElement>(
+        "[data-platform-detected]",
+      );
+      if (hint && platform === detected) hint.hidden = false;
+      button.addEventListener("click", () => selectPlatform(platform));
+    }
+    if (detected) selectPlatform(detected);
+
+    for (const button of install.querySelectorAll<HTMLButtonElement>(
+      "[data-copy-command]",
+    )) {
+      const platform = button.dataset.copyCommand;
+      if (!isPlatform(platform)) continue;
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        const currentAttempt = ++copyAttempt;
+        if (feedback) feedback.textContent = "";
+        let message = install.dataset.copied;
+        try {
+          await navigator.clipboard.writeText(installCommands[platform]);
+        } catch {
+          message = install.dataset.copyError;
+        }
+        if (feedback && currentAttempt === copyAttempt)
+          feedback.textContent = message ?? "";
+      });
+    }
+  }
+</script>
+
+<style>
+  .installation {
+    min-width: 0;
+  }
+
+  h2,
+  p,
+  pre {
+    margin: 0;
+  }
+
+  h2 {
+    margin-block-end: 1.5rem;
+    font-family: var(--font-display);
+    font-size: var(--text-heading);
+    line-height: 1.05;
+  }
+
+  .steps {
+    display: grid;
+    gap: clamp(1.5rem, 5vw, 3rem);
+  }
+
+  .setup,
+  .first-use {
+    min-width: 0;
+  }
+
+  .prerequisite {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+  }
+
+  .prerequisite img {
+    flex: none;
+    margin-block-start: 0.125rem;
+  }
+
+  .platforms:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block: 1rem;
+  }
+
+  button {
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-rule, currentcolor);
+    border-radius: var(--radius-small);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .platforms button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  button:hover,
+  button[aria-pressed="true"] {
+    border-color: var(--color-text);
+  }
+
+  button[aria-pressed="true"] {
+    box-shadow: inset 0 -0.1875rem var(--color-accent);
+    font-weight: 700;
+  }
+
+  .apple,
+  .windows {
+    filter: var(--icon-monochrome-filter, none);
+  }
+
+  .detected {
+    color: var(--color-muted, var(--color-text));
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  .command {
+    margin-block-start: 1rem;
+    padding: 1rem;
+    border-block-start: 1px solid var(--color-rule, currentcolor);
+    background: var(--color-panel, var(--color-surface));
+  }
+
+  .system {
+    margin-block-end: 0.5rem;
+    font-weight: 700;
+  }
+
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  code {
+    font-family: var(--font-code);
+    font-size: 0.875em;
+  }
+
+  .command button {
+    margin-block-start: 0.75rem;
+  }
+
+  .feedback {
+    margin-block-start: 0.5rem;
+    color: var(--color-muted, var(--color-text));
+  }
+
+  .first-use {
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-rule, currentcolor);
+  }
+
+  .first-use p + p {
+    margin-block-start: 0.75rem;
+  }
+
+  .invocation code {
+    display: inline-block;
+    padding: 0.375rem 0.625rem;
+    background: var(--color-text);
+    color: var(--color-surface);
+    font-size: 1.125rem;
+  }
+
+  .syntax {
+    color: var(--color-muted, var(--color-text));
+  }
+
+  @media (width >= 48rem) {
+    .steps {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+  }
+</style>

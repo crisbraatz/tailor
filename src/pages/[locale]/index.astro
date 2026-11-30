@@ -1,0 +1,137 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import InterviewDemo from "../../components/InterviewDemo.astro";
+import Installation from "../../components/Installation.astro";
+import ToolMarquee from "../../components/ToolMarquee.astro";
+import BenefitIcon from "../../components/BenefitIcon.astro";
+import { homeContent } from "../../content/home";
+import { shellCopy } from "../../content/shell";
+import { localizedPaths, localPath, publicPath } from "../../lib/site";
+import type { SiteLocale } from "../../lib/site";
+
+export const getStaticPaths = localizedPaths;
+interface Props {
+  locale: SiteLocale;
+}
+const { locale } = Astro.props;
+const copy = homeContent[locale];
+const source = "https://github.com/crisbraatz/tailor/tree/gh-pages";
+---
+
+<SiteLayout
+  locale={locale}
+  page="home"
+  title={copy.title}
+  description={copy.description}
+>
+  <section class="hero drafting-surface">
+    <div class="wrap hero-layout">
+      <div class="hero-copy">
+        <h1>
+          {copy.headline}
+          <br />
+          <em>{copy.accent}</em>
+        </h1>
+        <p>{copy.hero}</p>
+        <div class="hero-actions">
+          <a href="#install" class="primary-action">
+            {copy.start} <span aria-hidden="true">↘</span>
+          </a>
+          <a href="#demo" class="secondary-action">
+            {copy.watch} <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </div>
+      <ol class="hero-workflow" aria-label={copy.storyIntro}>
+        {copy.workflow.map((step) => (
+          <li>{step}</li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <ToolMarquee {...copy.tools} />
+
+  <section class="wrap story">
+    <div class="story-lead">
+      <h2>{copy.story}</h2>
+      <p>{copy.storyIntro}</p>
+    </div>
+    <ul class="story-points">
+      {copy.points.map((point) => (
+        <li>
+          <BenefitIcon name={point.icon} />
+          <div>
+            <h3>{point.title}</h3>
+            <p>{point.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap benefits">
+    <h2>{copy.benefitTitle}</h2>
+    <ul>
+      {copy.benefits.map((benefit) => (
+        <li>
+          <BenefitIcon name={benefit.icon} />
+          <div>
+            <h3>{benefit.title}</h3>
+            <p>{benefit.body}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <div class="demo-band drafting-surface">
+    <div class="wrap">
+      <InterviewDemo locale={locale} />
+    </div>
+  </div>
+
+  <div class="wrap install-wrap">
+    <Installation copy={copy.install} />
+  </div>
+
+  <section class="proof drafting-surface">
+    <div class="wrap proof-inner">
+      <div>
+        <h2>{copy.proof.title}</h2>
+        <p>{copy.proof.body}</p>
+      </div>
+      <ul class="proof-links">
+        <li>
+          <a class="with-mark" href={source}>
+            <img
+              class="theme-light"
+              src={publicPath("marks/github.svg")}
+              alt=""
+              width="18"
+              height="18"
+            />
+            <img
+              class="theme-dark"
+              src={publicPath("marks/github-dark.svg")}
+              alt=""
+              width="18"
+              height="18"
+            />
+            {copy.proof.source} <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a href={`${source}/.tailor`}>
+            {copy.proof.memory} <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a href={localPath(locale, "technical")}>
+            {shellCopy[locale].technical} <span aria-hidden="true">→</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+</SiteLayout>

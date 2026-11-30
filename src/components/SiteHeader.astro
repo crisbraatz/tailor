@@ -1,0 +1,187 @@
+---
+import logoLight from "../../brand/tailor-logo-light.svg?url";
+import logoDark from "../../brand/tailor-logo-dark.svg?url";
+import { shellCopy } from "../content/shell";
+import { localeNames, localPath, siteLocales } from "../lib/site";
+import type { PageKind, SiteLocale } from "../lib/site";
+
+interface Props {
+  locale: SiteLocale;
+  page: PageKind;
+}
+
+const { locale, page } = Astro.props;
+const copy = shellCopy[locale];
+const current = page === "technical" ? ("page" as const) : undefined;
+const navigation = [
+  { label: copy.demo, href: `${localPath(locale)}#demo` },
+  { label: copy.install, href: `${localPath(locale)}#install` },
+  { label: copy.technical, href: localPath(locale, "technical"), current },
+];
+---
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href={localPath(locale)}>
+      <img
+        class="theme-light"
+        src={logoLight}
+        alt="Tailor"
+        width="112"
+        height="32"
+      />
+      <img
+        class="theme-dark"
+        src={logoDark}
+        alt="Tailor"
+        width="112"
+        height="32"
+      />
+    </a>
+    <nav class="site-nav">
+      {navigation.map((link) => (
+        <a href={link.href} aria-current={link.current}>
+          {link.label}
+        </a>
+      ))}
+    </nav>
+    <div class="site-preferences">
+      <details class="locale-menu" data-header-menu>
+        <summary aria-label={`${copy.language} ${locale}`}>
+          <span class="locale-code">{locale}</span>
+          <span class="locale-chevron" aria-hidden="true"></span>
+        </summary>
+        <ul>
+          {siteLocales.map((destination) => (
+            <li>
+              <a
+                href={localPath(destination, page)}
+                lang={destination}
+                hreflang={destination}
+                data-locale={destination}
+                aria-current={destination === locale ? "true" : undefined}
+              >
+                {localeNames[destination]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+      <button
+        type="button"
+        class="theme-button"
+        data-theme-control
+        data-light={copy.light}
+        data-dark={copy.dark}
+        data-purpose={copy.theme}
+        aria-label={`${copy.theme} ${copy.light}`}
+        aria-pressed="false"
+        hidden
+      >
+        <span aria-hidden="true" class="theme-symbol">
+          ◐
+        </span>
+        <span data-theme-label aria-hidden="true">
+          {copy.light}
+        </span>
+      </button>
+      <details class="mobile-menu" data-header-menu data-mobile-menu>
+        <summary aria-label={copy.menu}>
+          <span class="menu-lines" aria-hidden="true"></span>
+        </summary>
+        <nav class="mobile-links">
+          {navigation.map((link) => (
+            <a href={link.href} aria-current={link.current}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<script>
+  import { isSiteLocale, isSiteTheme, localeKey, themeKey } from "../lib/site";
+  import { readPreference, writePreference } from "../lib/preferences";
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-locale]",
+  )) {
+    link.addEventListener("click", () => {
+      const { locale } = link.dataset;
+      if (isSiteLocale(locale)) writePreference(localeKey, locale);
+    });
+  }
+
+  const menus = [
+    ...document.querySelectorAll<HTMLDetailsElement>("[data-header-menu]"),
+  ];
+  for (const menu of menus) {
+    const trigger = menu.querySelector("summary");
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+
+      menu.open = false;
+      trigger?.focus();
+    });
+    menu.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+
+      if (trigger?.contains(event.target)) {
+        for (const other of menus) if (other !== menu) other.open = false;
+      } else if (event.target.closest("a")) {
+        menu.open = false;
+      }
+    });
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!(event.target instanceof Node)) return;
+
+    for (const menu of menus)
+      if (!menu.contains(event.target)) menu.open = false;
+  });
+
+  const control = document.querySelector<HTMLButtonElement>(
+    "[data-theme-control]",
+  );
+  if (control) {
+    const label = control.querySelector("[data-theme-label]");
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+
+    const isDark = () => {
+      const { theme } = document.documentElement.dataset;
+      return theme === "dark" || (theme !== "light" && systemTheme.matches);
+    };
+
+    const refresh = () => {
+      const dark = isDark();
+      control.setAttribute("aria-pressed", String(dark));
+      const mode = (dark ? control.dataset.dark : control.dataset.light) ?? "";
+      if (label) label.textContent = mode;
+      control.setAttribute(
+        "aria-label",
+        `${control.dataset.purpose ?? ""} ${mode}`.trim(),
+      );
+    };
+
+    control.addEventListener("click", () => {
+      const theme = isDark() ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+      writePreference(themeKey, theme);
+      refresh();
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (!event.persisted) return;
+
+      const savedTheme = readPreference(themeKey);
+      if (isSiteTheme(savedTheme))
+        document.documentElement.dataset.theme = savedTheme;
+      refresh();
+    });
+    systemTheme.addEventListener("change", refresh);
+    refresh();
+    control.hidden = false;
+  }
+</script>

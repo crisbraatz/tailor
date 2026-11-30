@@ -1,0 +1,89 @@
+---
+import { publicPath } from "../lib/site";
+
+interface Props {
+  title: string;
+  motionLabel: string;
+}
+
+const { title, motionLabel } = Astro.props;
+const tools = [
+  { mark: "claude", name: "Claude Code", variants: true, lockup: true },
+  { mark: "chatgpt", name: "Codex", variants: true },
+  { mark: "antigravity", name: "Antigravity CLI", variants: false },
+  { mark: "copilot", name: "GitHub Copilot", variants: true, lockup: true },
+];
+---
+
+<section class="tools-band" data-tools-band aria-labelledby="tools-title">
+  <div class="wrap tools-inner">
+    <h2 id="tools-title">{title}</h2>
+  </div>
+  <div class="tools-window">
+    <div class="tools-track">
+      {[false, true].map((duplicate) => (
+        <ul
+          class="tools-list"
+          aria-hidden={duplicate ? "true" : undefined}
+          data-tools-copy={duplicate ? "" : undefined}
+        >
+          {tools.map(({ mark, name, variants, ...presentation }) => {
+            const lockup = "lockup" in presentation && presentation.lockup;
+            return (
+              <li class:list={["tool-mark", { "tool-lockup": lockup }]}>
+                <img
+                  class:list={[{ "theme-light": variants }]}
+                  src={publicPath(`marks/${mark}.svg`)}
+                  alt={lockup ? name : ""}
+                  width={lockup ? 200 : 40}
+                  height={lockup ? 50 : 40}
+                />
+                {variants && (
+                  <img
+                    class="theme-dark"
+                    src={publicPath(`marks/${mark}-dark.svg`)}
+                    alt={lockup ? name : ""}
+                    width={lockup ? 200 : 40}
+                    height={lockup ? 50 : 40}
+                  />
+                )}
+                {!lockup && <span>{name}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+    </div>
+    <button
+      class="tools-motion"
+      type="button"
+      role="switch"
+      aria-checked="true"
+      aria-label={motionLabel}
+      title={motionLabel}
+      data-motion-control
+      hidden
+    ></button>
+  </div>
+</section>
+
+<script>
+  const band = document.querySelector<HTMLElement>("[data-tools-band]");
+  const control = band?.querySelector<HTMLButtonElement>(
+    "[data-motion-control]",
+  );
+  if (band && control) {
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const refresh = () => {
+      control.hidden = reducedMotion.matches;
+      band.toggleAttribute("data-motion-ready", !reducedMotion.matches);
+    };
+
+    control.addEventListener("click", () => {
+      const paused = band.toggleAttribute("data-motion-paused");
+      control.setAttribute("aria-checked", String(!paused));
+    });
+    reducedMotion.addEventListener("change", refresh);
+    refresh();
+  }
+</script>

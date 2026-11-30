@@ -1,0 +1,118 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import Installation from "../../components/Installation.astro";
+import { homeContent } from "../../content/home";
+import { shellCopy } from "../../content/shell";
+import { technicalContent } from "../../content/technical";
+import { localizedPaths, publicPath } from "../../lib/site";
+import type { SiteLocale } from "../../lib/site";
+
+export const getStaticPaths = localizedPaths;
+interface Props {
+  locale: SiteLocale;
+}
+const { locale } = Astro.props;
+const copy = technicalContent[locale];
+const shell = shellCopy[locale];
+const repository = "https://github.com/crisbraatz/tailor";
+const installationCopy = {
+  ...homeContent[locale].install,
+  title: copy.installation.title,
+  intro: copy.installation.prerequisite,
+};
+---
+
+<SiteLayout
+  locale={locale}
+  page="technical"
+  title={`${copy.title} | Tailor`}
+  description={copy.description}
+>
+  <div class="technical-heading drafting-surface">
+    <div class="wrap">
+      <h1>{copy.title}</h1>
+      <p>{copy.intro}</p>
+    </div>
+  </div>
+  <div class="wrap technical-layout">
+    <nav class="technical-index" aria-label={shell.contents}>
+      <h2>{shell.contents}</h2>
+      <ul>
+        <li>
+          <a href="#installation">{copy.installation.title}</a>
+        </li>
+        {copy.sections.map((section) => (
+          <li>
+            <a href={`#${section.id}`}>{section.title}</a>
+          </li>
+        ))}
+        <li>
+          <a href="#contribution">{copy.contribution.heading}</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="technical-article">
+      <div id="installation" class="technical-section">
+        <Installation copy={installationCopy} />
+        <p>{copy.installation.details}</p>
+      </div>
+      {copy.sections.map((section) => (
+        <section id={section.id} class="technical-section">
+          <h2>{section.title}</h2>
+          <p>{section.intro}</p>
+          <dl>
+            {section.items.map((item) => (
+              <div>
+                <dt>
+                  {section.id === "ai-commands" ||
+                  section.id === "terminal-commands" ? (
+                    <code>{item.label}</code>
+                  ) : (
+                    item.label
+                  )}
+                </dt>
+                <dd>{item.description}</dd>
+              </div>
+            ))}
+          </dl>
+          {section.id === "quality-and-memory" && (
+            <p>
+              <a href={`${repository}/blob/main/core/README.md`}>
+                {copy.protocol} <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
+        </section>
+      ))}
+      <section id="contribution" class="technical-contribute">
+        <h2>{copy.contribution.heading}</h2>
+        <p>{copy.contribution.body}</p>
+        <div class="technical-links">
+          <a href={`${repository}/blob/main/CONTRIBUTING.md`}>
+            {shell.contributing} <span aria-hidden="true">↗</span>
+          </a>
+          <a href={`${repository}/blob/main/LICENSE`}>
+            {shell.license} <span aria-hidden="true">↗</span>
+          </a>
+          <a href={repository} class="with-mark">
+            <img
+              class="theme-light"
+              src={publicPath("marks/github.svg")}
+              alt=""
+              width="18"
+              height="18"
+            />
+            <img
+              class="theme-dark"
+              src={publicPath("marks/github-dark.svg")}
+              alt=""
+              width="18"
+              height="18"
+            />
+            GitHub
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</SiteLayout>

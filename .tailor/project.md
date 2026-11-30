@@ -25,16 +25,14 @@ The website uses `gh-pages` in `crisbraatz/tailor` as its source and save branch
 
 ## Features
 
-The scaffold provides build and validation tooling, localized route configuration, design tokens, and Tailor project memory.
+- [Official website experience](features/official-website.md) includes the three localized home and Docs pages, the branded language entry, the bakery demo, installation and first use, and links to the website source and project memory.
+- [Project exemplar](exemplar.md) identifies the reference files for future changes.
 
 ## Pending
 
 Readability debt is zero. There is no inherited warnings baseline.
 
-### Next steps
-
-Use `tailor-add-feature` to build the official site experience. Include the short branded locale entry, language selection and browser preference detection, light and dark controls, the product narrative and interactive interview, installation and first-use instructions, and the technical section. Use the existing Tailor brand and verify the current marks for Claude Code, ChatGPT, Antigravity, Copilot, Apple (macOS), Linux, Windows, and Git. The first implemented feature becomes the project exemplar.
-
 ## History
 
 - 2026-11-29 · `tailor-new-project` · Scaffold the official Tailor website on `gh-pages`.
+- 2026-11-30 · `tailor-add-feature` · Implement and approve the official website experience.

@@ -13,13 +13,13 @@
     "branch": "gh-pages",
     "baseBranch": "gh-pages"
   },
-  "exemplar": null,
+  "exemplar": ".tailor/exemplar.md",
   "pending": {
     "warningsBaseline": null,
     "readabilityDebt": 0
   },
   "lastCommand": {
-    "name": "tailor-new-project",
-    "finishedAt": "2026-11-30T00:59:43Z"
+    "name": "tailor-add-feature",
+    "finishedAt": "2026-11-30T18:22:01Z"
   }
 }

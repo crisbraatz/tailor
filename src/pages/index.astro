@@ -1,0 +1,224 @@
+---
+import logoLight from "../../brand/tailor-logo-light.svg?raw";
+import logoDark from "../../brand/tailor-logo-dark.svg?raw";
+import { localeNames, localPath, publicPath, siteLocales } from "../lib/site";
+
+const embed = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Tailor helps you turn an idea into real software with the AI you already use."
+    />
+    <link rel="icon" href={publicPath("favicon.svg")} type="image/svg+xml" />
+    <title>Tailor</title>
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem("tailor.theme");
+        if (theme === "light" || theme === "dark")
+          document.documentElement.dataset.theme = theme;
+      } catch {
+        // The system color scheme is the fallback when storage is unavailable.
+      }
+    </script>
+    <style is:inline>
+      :root {
+        color-scheme: light;
+
+        --entry-surface: #f8f4ec;
+        --entry-ink: #1b1c19;
+        --entry-stitch: #a33121;
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+
+        --entry-surface: #1b1c19;
+        --entry-ink: #f8f4ec;
+        --entry-stitch: #ff664d;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          color-scheme: dark;
+
+          --entry-surface: #1b1c19;
+          --entry-ink: #f8f4ec;
+          --entry-stitch: #ff664d;
+        }
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--entry-surface);
+        background-image:
+          linear-gradient(
+            to right,
+            color-mix(in srgb, var(--entry-ink) 7%, transparent) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            color-mix(in srgb, var(--entry-ink) 7%, transparent) 1px,
+            transparent 1px
+          );
+        background-size: 32px 32px;
+        color: var(--entry-ink);
+        font-family: system-ui, sans-serif;
+      }
+
+      .entry {
+        display: grid;
+        box-sizing: border-box;
+        min-block-size: 100svh;
+        place-content: center;
+        justify-items: center;
+        padding: 2rem;
+      }
+
+      .entry-mark {
+        display: block;
+        width: min(62vw, 21rem);
+        height: auto;
+      }
+
+      .entry-dark,
+      :root[data-theme="dark"] .entry-light {
+        display: none;
+      }
+
+      :root[data-theme="dark"] .entry-dark {
+        display: block;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .entry-light {
+          display: none;
+        }
+
+        :root:not([data-theme]) .entry-dark {
+          display: block;
+        }
+      }
+
+      .entry-progress {
+        width: min(45vw, 13rem);
+        height: 0.625rem;
+        margin-block: 1.7rem 1.1rem;
+        border-block-start: 2px dashed var(--entry-stitch);
+        animation: seam 850ms ease-out both;
+      }
+
+      @keyframes seam {
+        from {
+          clip-path: inset(0 68% 0 0);
+        }
+
+        to {
+          clip-path: inset(0);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .entry-progress {
+          animation: none;
+        }
+      }
+
+      .entry-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        justify-content: center;
+        font-size: 0.875rem;
+      }
+
+      .entry-links a {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 2.75rem;
+        color: inherit;
+        text-underline-offset: 0.2em;
+      }
+
+      .entry-links a:focus-visible {
+        outline: 2px solid var(--entry-stitch);
+        outline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="entry">
+      <img
+        class="entry-mark entry-light"
+        src={embed(logoLight)}
+        alt="Tailor"
+        width="336"
+        height="96"
+      />
+      <img
+        class="entry-mark entry-dark"
+        src={embed(logoDark)}
+        alt="Tailor"
+        width="336"
+        height="96"
+      />
+      <div
+        class="entry-progress"
+        role="progressbar"
+        aria-label="Selecting language"
+      ></div>
+      <nav class="entry-links" aria-label="Language">
+        {siteLocales.map((locale) => (
+          <a
+            href={localPath(locale)}
+            lang={locale}
+            hreflang={locale}
+            data-entry-locale={locale}
+          >
+            {localeNames[locale]}
+          </a>
+        ))}
+      </nav>
+    </main>
+    <script>
+      import { isSiteLocale, localeKey, resolveLocale } from "../lib/site";
+      import { readPreference, writePreference } from "../lib/preferences";
+
+      const links = [
+        ...document.querySelectorAll<HTMLAnchorElement>("[data-entry-locale]"),
+      ];
+      let choseLanguage = false;
+
+      for (const link of links) {
+        link.addEventListener("click", () => {
+          const { entryLocale } = link.dataset;
+          if (!isSiteLocale(entryLocale)) return;
+          choseLanguage = true;
+          writePreference(localeKey, entryLocale);
+        });
+      }
+
+      const languages =
+        navigator.languages.length > 0
+          ? navigator.languages
+          : [navigator.language];
+      const locale = resolveLocale(readPreference(localeKey), languages);
+      const destination = links.find(
+        (link) => link.dataset.entryLocale === locale,
+      );
+      if (destination) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (!choseLanguage) window.location.replace(destination.href);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

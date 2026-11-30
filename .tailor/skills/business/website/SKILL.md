@@ -5,15 +5,18 @@ description: Apply the Tailor website purpose, audience, terminology, and produc
 
 # Official Tailor website
 
-The Tailor website introduces the open-source tool and guides technical and nontechnical visitors from discovery to installation and first use. A technical section provides more depth on the features, workflow, and architecture described by the product documentation.
+The Tailor website introduces the open-source tool and guides technical and nontechnical visitors from discovery to installation and first use. A separate Docs page in each locale provides more depth on the features, workflow, and architecture described by the product documentation.
 
 ## Rules
 
 - Treat the README on the repository's main branch as the canonical source for product claims, supported tools, and installation instructions. Use the Tailor brand assets from main.
 - Publish equivalent content in English, Brazilian Portuguese, and Spanish. The entry route respects browser or operating-system language preferences, with English as the fallback for unsupported languages. Visitors can select a different language.
 - Provide light and dark themes. Give the locale entry a short branded loading treatment that fits its purpose even when visible only briefly.
-- Pair the product narrative with an interactive demonstration. Use Two-Do as the reference for storytelling, visual direction, and meaningful motion.
-- Include current marks for Claude Code, ChatGPT, Antigravity, Copilot, Apple (macOS), Linux, Windows, and Git when implementing the website feature.
+- Pair the product narrative with a separate interactive demonstration that illustrates feature delivery through a scripted interview and explicit plan approval. Use Two-Do as the reference for storytelling, visual direction, and meaningful motion.
+- Include current marks for Claude Code, ChatGPT, Antigravity, Copilot, Apple (macOS), Linux, Windows, Git, and GitHub in their relevant contexts.
+
+- Keep the bare `tailor` command visible near installation. Organize Docs from installation through terminal commands, AI commands, workflow, and contribution.
+- Link to the website source and its `.tailor` directory so visitors can inspect a project built with Tailor.
 
 ## Glossary and entities
 
