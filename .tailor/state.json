@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "tailorVersion": "v1.0.0",
+  "initialized": true,
+  "initializedBy": "tailor-new-project",
+  "profile": "professional",
+  "saveMode": "main",
+  "platforms": ["web"],
+  "environments": ["local", "production"],
+  "repository": {
+    "remote": "origin",
+    "host": "github",
+    "branch": "gh-pages",
+    "baseBranch": "gh-pages"
+  },
+  "exemplar": null,
+  "pending": {
+    "warningsBaseline": null,
+    "readabilityDebt": 0
+  },
+  "lastCommand": {
+    "name": "tailor-new-project",
+    "finishedAt": "2026-11-30T00:59:43Z"
+  }
+}

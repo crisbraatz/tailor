@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+git diff --cached --quiet -- package-lock.json || {
+  scan_directory=$(mktemp -d)
+  trap 'rm -rf "$scan_directory"' EXIT
+  git show :package-lock.json > "$scan_directory/package-lock.json"
+  osv-scanner scan source --lockfile "$scan_directory/package-lock.json"
+}
+gitleaks git --staged --redact --no-banner

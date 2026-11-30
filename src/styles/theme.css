@@ -1,0 +1,56 @@
+:root {
+  color-scheme: light;
+
+  --color-paper: #f8f4ec;
+  --color-ink: #1b1c19;
+  --color-vermilion: #d83c26;
+  --color-coral: #ff664d;
+  --color-surface: var(--color-paper);
+  --color-text: var(--color-ink);
+  --color-accent: var(--color-vermilion);
+  --font-display: georgia, "Times New Roman", serif;
+  --font-body: system-ui, sans-serif;
+  --font-code: ui-monospace, monospace;
+  --text-base: 1rem;
+  --text-medium: 1.25rem;
+  --text-large: 1.75rem;
+  --text-heading: 2.5rem;
+  --text-display: clamp(2.5rem, 7vw, 4rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+  --space-8: 6rem;
+  --radius-small: 0.25rem;
+  --duration-feedback: 160ms;
+  --duration-transition: 320ms;
+  --ease-out: cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-surface: var(--color-ink);
+  --color-text: var(--color-paper);
+  --color-accent: var(--color-coral);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --color-surface: var(--color-ink);
+    --color-text: var(--color-paper);
+    --color-accent: var(--color-coral);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-feedback: 0ms;
+    --duration-transition: 0ms;
+  }
+}

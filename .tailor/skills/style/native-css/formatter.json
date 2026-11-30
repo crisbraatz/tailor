@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "files": "*.css",
+      "options": { "parser": "css", "tabWidth": 2 }
+    }
+  ]
+}
