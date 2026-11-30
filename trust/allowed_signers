@@ -1,0 +1,4 @@
+# SSH public keys allowed to sign tailor release tags (git "allowed signers" format).
+# One line per key: <principal> namespaces="git" <key-type> <public-key>
+# Keep in sync with TRUSTED_SIGNERS in install.sh and install.ps1. See CONTRIBUTING.md, "Releasing".
+tailor-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDDNvFZV7kraUw6r+N7VliEc6Nn9zqULfQGPZYuCJmHH tailor release signing

@@ -1,0 +1,16 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "detect": ["~/.codex"],
+  "skillsDirs": ["~/.agents/skills"],
+  "agentsDir": "",
+  "envHints": ["CODEX_HOME", "CODEX_SANDBOX"],
+  "invocation": "Type $tailor-new-project, or ask Codex to use the tailor-new-project skill.",
+  "projectInstructionsFile": "AGENTS.md",
+  "subagents": {
+    "supported": "spawn_agent",
+    "modelSelection": "spawn_agent",
+    "how": "Delegate with spawn_agent and set its model field to the models.json id for the tier (the tailor protocol is the user's explicit request for per-tier models). If the model is refused, retry without it and say so once."
+  },
+  "verified": ["Codex CLI 0.172.0 offers spawn_agent with an optional model field.", "Model ids come from the CLI's own model list (~/.codex/models_cache.json)."]
+}

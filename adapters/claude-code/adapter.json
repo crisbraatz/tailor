@@ -1,0 +1,16 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "detect": ["~/.claude"],
+  "skillsDirs": ["~/.claude/skills"],
+  "agentsDir": "~/.claude/agents",
+  "envHints": ["CLAUDECODE"],
+  "invocation": "Type /tailor-new-project (any tailor command works as a slash command).",
+  "projectInstructionsFile": "CLAUDE.md",
+  "subagents": {
+    "supported": true,
+    "modelSelection": "alias",
+    "how": "Delegate with the Agent/Task tool to the subagents tailor-planner (high), tailor-worker (medium) and tailor-scout (low), installed in ~/.claude/agents with model aliases opus, sonnet and haiku, which always resolve to the latest model of each family."
+  },
+  "verified": ["skillsDirs", "agentsDir", "modelSelection"]
+}

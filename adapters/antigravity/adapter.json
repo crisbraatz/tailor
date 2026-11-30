@@ -1,0 +1,16 @@
+{
+  "id": "antigravity",
+  "name": "Antigravity CLI",
+  "detect": ["~/.gemini/antigravity-cli"],
+  "skillsDirs": ["~/.gemini/config/skills"],
+  "agentsDir": "",
+  "envHints": [],
+  "invocation": "Ask Antigravity CLI (agy) to use the tailor-new-project skill.",
+  "projectInstructionsFile": "AGENTS.md",
+  "subagents": {
+    "supported": "invoke_subagent",
+    "modelSelection": "model_tier",
+    "how": "Delegate with invoke_subagent and set model_tier to the models.json value for the tier (pro, flash or flash_lite). If invoke_subagent is not available in this session, run every role in the current session and say so once."
+  },
+  "verified": ["Antigravity CLI 1.5.18 reads global skills from ~/.gemini/config/skills (and ~/.agents/skills).", "Antigravity CLI 1.5.18 reads AGENTS.md as project instructions.", "Antigravity CLI 1.5.18 invoke_subagent takes model_tier flash_lite, flash or pro."]
+}

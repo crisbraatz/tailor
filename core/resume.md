@@ -1,0 +1,49 @@
+# Checkpoints, lock and resuming
+
+`.tailor/session/` is local to this computer and never committed. Resuming works across AI tools on the
+same computer (for example Claude Code runs out of quota and Codex continues), not across computers.
+
+## Lock
+
+When a command starts, create `session/lock.json`:
+
+```json
+{ "command": "tailor-add-feature", "tool": "claude-code", "startedAt": "2026-11-27T14:00:00Z", "lastCheckpoint": "2026-11-27T14:32:10Z" }
+```
+
+If a lock already exists when any command starts, tell the user which command is in progress, started by
+which tool and when, and offer: **resume** it (`tailor-resume-session`) or **discard** it. Discarding loses
+that progress and needs an explicit confirmation. The lock never expires on its own.
+
+## Checkpoint
+
+`session/checkpoint.json`, rewritten after every interview answer, every finished task and every step:
+
+```json
+{
+  "command": "tailor-new-project",
+  "step": "interview",
+  "detail": "technology choices: backend approved, frontend pending",
+  "next": "ask about the frontend technology",
+  "slug": null,
+  "attempts": { "T3": 1 },
+  "screenApproval": { "asked": true, "approved": false },
+  "updatedAt": "2026-11-27T14:32:10Z"
+}
+```
+
+`screenApproval` exists only when the command touches screens ([design.md](design.md)): `asked` is the
+user's answer to "approve the screens before saving?", `approved` turns true once they approve.
+
+Write a checkpoint immediately, before anything else, when you notice signs that your tool's usage limit
+or context is about to run out. There is no token budget; checkpoints exist to protect progress.
+
+## Resuming
+
+1. Read `lock.json`, `checkpoint.json`, `interview.md` and `plan.md`.
+2. Tell the user in one or two sentences where things stopped ("You were on question 7 of the new project
+   interview, about the frontend").
+3. Update `lock.json` → `tool` to the current tool.
+4. Continue from `next`, following the original command's skill. If the user has only typed the command in
+   this tool, talk in the language of the user's earlier answers quoted in `session/interview.md`; switch as
+   soon as the user writes.

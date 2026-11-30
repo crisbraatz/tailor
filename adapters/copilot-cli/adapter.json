@@ -1,0 +1,16 @@
+{
+  "id": "copilot-cli",
+  "name": "GitHub Copilot CLI",
+  "detect": ["~/.copilot/session-state", "~/.copilot/logs"],
+  "skillsDirs": ["~/.copilot/skills"],
+  "agentsDir": "~/.copilot/agents",
+  "envHints": [],
+  "invocation": "Ask Copilot to use the tailor-new-project skill.",
+  "projectInstructionsFile": ".github/copilot-instructions.md",
+  "subagents": {
+    "supported": "unverified",
+    "modelSelection": "custom-agent",
+    "how": "Delegate to the custom agents tailor-planner, tailor-worker and tailor-scout in ~/.copilot/agents when available; their model comes from models.json. Otherwise run every role in the current session and say so once."
+  },
+  "verified": []
+}

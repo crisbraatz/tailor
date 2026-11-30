@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes follow [Semantic Versioning](https://semver.org).
+
+## 1.0.0 — 2026-11-29
+
+First stable release.
+
+### Added
+
+- **Command-line tool** for Linux and macOS (POSIX sh) and Windows (PowerShell 5.1+): `install`, `update`,
+  `uninstall` and `version` (`--short`, `--report`).
+- **One-line installers** (`install.sh`, `install.ps1`) that check git, ask before installing or updating
+  it, and only install release tags signed by a trusted key.
+- **AI tool adapters** for Claude Code, Codex, Antigravity CLI, GitHub Copilot CLI and GitHub Copilot in
+  VS Code. Tools are detected on every `install` and `update`; links of tools that disappeared are removed,
+  and folders Tailor did not create are never replaced.
+- **AI commands**: `tailor`, `tailor-new-project`, `tailor-adopt-project`, `tailor-add-feature`,
+  `tailor-change-feature`, `tailor-remove-feature`, `tailor-resume-session`, `tailor-update-stack`,
+  `tailor-update-skills` and `tailor-save-mode`.
+- **Core protocol**: one-question-at-a-time interview with recommendations and mandatory questions,
+  six-step pipeline with quality gates, two-attempt limit, checkpoints and cross-tool resume, project
+  memory in `.tailor/`, git-only saving with Conventional Commits.
+- **Brand and design**: new projects settle their brand before technologies (existing name, logo and
+  icon, or created by Tailor and approved right away or at the end of the interview). Projects with screens
+  get references by link or attachment, a design plan checked against generic AI defaults, a visual review
+  with screenshots at every breakpoint, and optional approval of the screens before saving; every add,
+  change or removal that touches screens asks which screens change. The look lives in `.tailor/design.md`.
+- **Tiered delegation** with per-tool models in `models.json`: Claude Code aliases, Codex model ids and
+  Antigravity model tiers; Copilot custom agents inherit the session model.
+- **Global skills**: policies, design patterns, OWASP secure coding and platform accessibility, plus
+  vendored skills pinned to exact commits from Addy Osmani, Trail of Bits, Anthropic (`frontend-design`),
+  Vercel (`web-design-guidelines`) and Emil Kowalski (14 technology-agnostic design and motion skills).
+- **Safety rules**: one shell command per call, LTS-first version policy (system-provided runtimes
+  included), skill vetting and per-skill approval, no credentials, no deploys, and a documented path for
+  saves blocked by an AI tool's sandbox.
+- Command skills grant read access to `~/.tailor` through `allowed-tools`, so Claude Code reads the
+  protocol without asking.

@@ -1,0 +1,574 @@
+#!/bin/sh
+# tailor command-line interface for Linux and macOS (POSIX sh).
+# Commands: install, update, uninstall, version. See README.md.
+
+set -eu
+
+TAILOR_HOME="${TAILOR_HOME:-$HOME/.tailor}"
+TAILOR_REPO="${TAILOR_REPO:-https://github.com/crisbraatz/tailor.git}"
+STATE_FILE="$TAILOR_HOME/state.json"
+RC_BEGIN="# >>> tailor >>>"
+RC_END="# <<< tailor <<<"
+
+resolve_app_dir() {
+    script="$0"
+    while [ -L "$script" ]; do
+        link=$(readlink "$script")
+        case "$link" in
+            /*) script="$link" ;;
+            *) script="$(dirname "$script")/$link" ;;
+        esac
+    done
+    CDPATH='' cd -- "$(dirname "$script")/.." && pwd -P
+}
+
+APP_DIR="$(resolve_app_dir)"
+
+say() { printf '%s\n' "$*"; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+confirm() {
+    question="$1"
+    if [ "${TAILOR_ASSUME_YES:-}" = "1" ]; then
+        return 0
+    fi
+    if [ "${TAILOR_ASSUME_NO:-}" = "1" ]; then
+        return 1
+    fi
+    if ! { : < /dev/tty; } 2> /dev/null; then
+        warn "no terminal available to ask: $question"
+        return 1
+    fi
+    printf '%s [y/N] ' "$question" > /dev/tty
+    read -r answer < /dev/tty || answer=""
+    case "$answer" in
+        y | Y | yes | YES | Yes) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+expand_path() {
+    # shellcheck disable=SC2088 # matching a literal tilde on purpose
+    case "$1" in
+        "~") printf '%s\n' "$HOME" ;;
+        "~/"*) printf '%s/%s\n' "$HOME" "${1#\~/}" ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+
+# Prints the items of a single-line JSON string array, one per line.
+json_array() {
+    key="$1"
+    file="$2"
+    grep "\"$key\":" "$file" | head -n 1 \
+        | sed -e 's/^[^[]*\[//' -e 's/\].*$//' \
+        | tr ',' '\n' \
+        | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' \
+        | grep -v '^[[:space:]]*$' || true
+}
+
+json_string() {
+    key="$1"
+    file="$2"
+    grep "\"$key\":" "$file" | head -n 1 \
+        | sed -e 's/^[^:]*:[[:space:]]*"//' -e 's/".*$//' || true
+}
+
+# Succeeds when version $1 >= version $2 (numeric dotted versions).
+version_ge() {
+    awk -v a="$1" -v b="$2" 'BEGIN {
+        na = split(a, x, "."); nb = split(b, y, ".");
+        n = (na > nb) ? na : nb;
+        for (i = 1; i <= n; i++) {
+            xi = (i <= na) ? x[i] + 0 : 0; yi = (i <= nb) ? y[i] + 0 : 0;
+            if (xi > yi) exit 0;
+            if (xi < yi) exit 1;
+        }
+        exit 0;
+    }'
+}
+
+retry_twice() {
+    if "$@"; then
+        return 0
+    fi
+    warn "first attempt failed, retrying once: $*"
+    "$@"
+}
+
+latest_semver() {
+    sed -e 's#^.*refs/tags/##' \
+        | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+        | sed -e 's/^v//' \
+        | sort -t. -k1,1n -k2,2n -k3,3n \
+        | tail -n 1
+}
+
+# BEGIN git-check (keep identical in install.sh)
+git_installed_version() {
+    git --version 2> /dev/null | awk '{print $3}' | sed -e 's/[^0-9.].*$//' -e 's/\.$//'
+}
+
+git_official_version() {
+    git ls-remote --tags --refs https://github.com/git/git 'v*' 2> /dev/null | latest_semver
+}
+
+git_packaged_version() {
+    case "$(uname -s)" in
+        Darwin)
+            if command -v brew > /dev/null 2>&1; then
+                brew info git 2> /dev/null | sed -n 's/^==> git: stable \([0-9.]*\).*/\1/p' | head -n 1
+            fi
+            ;;
+        Linux)
+            if command -v apt-cache > /dev/null 2>&1; then
+                apt-cache policy git 2> /dev/null | sed -n 's/^ *Candidate: *\([0-9]*:\)\{0,1\}\([0-9.]*\).*/\2/p' | head -n 1
+            elif command -v dnf > /dev/null 2>&1; then
+                dnf repoquery --latest-limit 1 --qf '%{version}' git 2> /dev/null | tail -n 1
+            elif command -v pacman > /dev/null 2>&1; then
+                pacman -Si git 2> /dev/null | sed -n 's/^Version *: *\([0-9.]*\).*/\1/p' | head -n 1
+            elif command -v zypper > /dev/null 2>&1; then
+                zypper --non-interactive info git 2> /dev/null | sed -n 's/^Version *: *\([0-9.]*\).*/\1/p' | head -n 1
+            fi
+            ;;
+    esac
+}
+
+git_install_command() {
+    case "$(uname -s)" in
+        Darwin)
+            if command -v brew > /dev/null 2>&1; then
+                echo "brew install git"
+            else
+                echo "xcode-select --install"
+            fi
+            ;;
+        Linux)
+            if command -v apt-get > /dev/null 2>&1; then
+                echo "sudo apt-get update && sudo apt-get install -y git"
+            elif command -v dnf > /dev/null 2>&1; then
+                echo "sudo dnf install -y git"
+            elif command -v pacman > /dev/null 2>&1; then
+                echo "sudo pacman -S --noconfirm git"
+            elif command -v zypper > /dev/null 2>&1; then
+                echo "sudo zypper --non-interactive install git"
+            fi
+            ;;
+    esac
+}
+
+# macOS: a current Homebrew git hidden behind an older git earlier in PATH (usually Apple's).
+git_shadowed_homebrew() {
+    [ "$(uname -s)" = Darwin ] || return 1
+    command -v brew > /dev/null 2>&1 || return 1
+    candidate="$(brew --prefix 2> /dev/null)/bin/git"
+    [ -x "$candidate" ] || return 1
+    [ "$(command -v git)" != "$candidate" ] || return 1
+    echo "$candidate"
+}
+
+ensure_git() {
+    install_cmd="$(git_install_command)"
+    if ! command -v git > /dev/null 2>&1; then
+        say "git is required and is not installed."
+        [ -n "$install_cmd" ] || die "no supported package manager found; install git manually and run again."
+        say "tailor would run: $install_cmd"
+        case "$install_cmd" in
+            sudo*) say "This needs administrator rights: your system will ask for your password." ;;
+        esac
+        confirm "Install git now?" || die "git was not installed; nothing was changed."
+        sh -c "$install_cmd" || die "git installation failed."
+        command -v git > /dev/null 2>&1 || die "git is still not available; open a new terminal and run again."
+        return 0
+    fi
+    installed="$(git_installed_version)"
+    packaged="$(git_packaged_version || true)"
+    if [ -n "$packaged" ] && ! version_ge "$installed" "$packaged" && homebrew_git="$(git_shadowed_homebrew)" \
+        && version_ge "$("$homebrew_git" --version | awk '{print $3}')" "$packaged"; then
+        warn "git $packaged is installed by Homebrew, but this terminal finds an older git ($installed) first."
+        say "To use the newer git, add this line to ~/.zprofile and open a new terminal:"
+        say "    eval \"\$($(brew --prefix)/bin/brew shellenv)\""
+        installed="$packaged"
+    elif [ -n "$packaged" ] && ! version_ge "$installed" "$packaged"; then
+        say "git $installed is installed; $packaged is available."
+        say "tailor would run: $install_cmd"
+        case "$install_cmd" in
+            sudo*) say "This needs administrator rights: your system will ask for your password." ;;
+        esac
+        confirm "Update git now?" || die "git was not updated; nothing was changed."
+        sh -c "$install_cmd" || die "git update failed."
+        installed="$(git_installed_version)"
+    fi
+    official="$(git_official_version || true)"
+    if [ -n "$official" ] && ! version_ge "$installed" "$official"; then
+        warn "git $installed is the newest your system offers, but the official latest is $official."
+    fi
+}
+# END git-check
+
+current_version() {
+    if [ -f "$APP_DIR/VERSION" ]; then
+        tr -d '[:space:]' < "$APP_DIR/VERSION"
+    elif git -C "$APP_DIR" describe --tags --exact-match > /dev/null 2>&1; then
+        git -C "$APP_DIR" describe --tags --exact-match
+    else
+        echo "dev"
+    fi
+}
+
+latest_release_tag() {
+    refs="$(git ls-remote --tags --refs "$TAILOR_REPO" 'v*')" || return 1
+    version="$(printf '%s\n' "$refs" | latest_semver)"
+    [ -z "$version" ] || echo "v$version"
+}
+
+require_trusted_signers() {
+    grep -v '^[[:space:]]*#' "$1" 2> /dev/null | grep -q '[^[:space:]]' \
+        || die "no trusted signing key found at $1; refusing to install an unverified release."
+}
+
+# Download one release tag without a full clone (a shallow clone of an annotated tag prints a warning).
+fetch_release() {
+    rm -rf "$1"
+    git init --quiet "$1" \
+        && git -C "$1" fetch --quiet --depth 1 "$TAILOR_REPO" tag "$2" \
+        && git -C "$1" -c advice.detachedHead=false checkout --quiet "$2"
+}
+
+verify_tag() {
+    repo_dir="$1"
+    tag="$2"
+    signers="$3"
+    git -C "$repo_dir" -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signers" tag -v "$tag" > /dev/null 2>&1
+}
+
+# ---------------------------------------------------------------- state
+
+state_links() {
+    [ -f "$STATE_FILE" ] || return 0
+    awk '/"links": \[/{inside=1; next} inside && /\]/{inside=0} inside' "$STATE_FILE" \
+        | sed -e 's/^[[:space:]]*"//' -e 's/",\{0,1\}[[:space:]]*$//' \
+        | grep -v '^[[:space:]]*$' || true
+}
+
+json_list() {
+    first=1
+    while IFS= read -r item; do
+        [ -n "$item" ] || continue
+        if [ "$first" -eq 1 ]; then
+            first=0
+        else
+            printf ',\n'
+        fi
+        printf '    "%s"' "$item"
+    done
+    [ "$first" -eq 1 ] || printf '\n'
+}
+
+write_state() {
+    targets_file="$1"
+    links_file="$2"
+    now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    tmp="$STATE_FILE.tmp"
+    {
+        printf '{\n'
+        printf '  "schemaVersion": 1,\n'
+        printf '  "version": "%s",\n' "$(current_version)"
+        printf '  "lastCheck": "%s",\n' "$now"
+        printf '  "targets": [\n'
+        json_list < "$targets_file"
+        printf '  ],\n'
+        printf '  "links": [\n'
+        json_list < "$links_file"
+        printf '  ]\n'
+        printf '}\n'
+    } > "$tmp"
+    mv "$tmp" "$STATE_FILE"
+}
+
+# ---------------------------------------------------------------- linking
+
+is_ours() {
+    path="$1"
+    if [ -L "$path" ]; then
+        case "$(readlink "$path")" in
+            "$TAILOR_HOME"/* | "$APP_DIR"/*) return 0 ;;
+        esac
+        return 1
+    fi
+    [ -f "$path" ] && grep -q '^name: tailor' "$path" 2> /dev/null
+}
+
+link_into() {
+    source_path="$1"
+    destination="$2"
+    links_file="$3"
+    if [ -e "$destination" ] || [ -L "$destination" ]; then
+        if ! is_ours "$destination"; then
+            warn "skipping $destination: it exists and was not created by tailor."
+            return 0
+        fi
+        rm -f "$destination"
+    fi
+    ln -s "$source_path" "$destination"
+    echo "$destination" >> "$links_file"
+}
+
+copilot_agent() {
+    template="$1"
+    destination="$2"
+    provider="$3"
+    links_file="$4"
+    if [ -e "$destination" ] && ! is_ours "$destination"; then
+        warn "skipping $destination: it exists and was not created by tailor."
+        return 0
+    fi
+    tier="$(sed -n 's/^tier: //p' "$template")"
+    model="$(grep "\"$provider\":" "$APP_DIR/models.json" | sed -n "s/.*\"$tier\": *\"\([^\"]*\)\".*/\1/p")"
+    if [ -n "$model" ]; then
+        sed "s/^tier: .*/model: $model/" "$template" > "$destination"
+    else
+        sed '/^tier: /d' "$template" > "$destination"
+    fi
+    echo "$destination" >> "$links_file"
+}
+
+target_skill_dirs() {
+    json_array skillsDirs "$1" | while IFS= read -r dir; do
+        expand_path "$dir"
+        break
+    done
+}
+
+target_detected() {
+    adapter="$1"
+    found="$(json_array detect "$adapter" | while IFS= read -r path; do
+        if [ -e "$(expand_path "$path")" ]; then
+            echo yes
+            break
+        fi
+    done)"
+    [ "$found" = "yes" ]
+}
+
+link_all() {
+    work="$(mktemp -d)"
+    targets_file="$work/targets"
+    links_file="$work/links"
+    : > "$targets_file"
+    : > "$links_file"
+    for adapter in "$APP_DIR"/adapters/*/adapter.json; do
+        id="$(json_string id "$adapter")"
+        target_detected "$adapter" || continue
+        echo "$id" >> "$targets_file"
+        say "found $(json_string name "$adapter")"
+        target_skill_dirs "$adapter" > "$work/dirs"
+        while IFS= read -r skills_dir; do
+            mkdir -p "$skills_dir"
+            for command_dir in "$APP_DIR"/commands/*/; do
+                name="$(basename "$command_dir")"
+                grep -qxF "$skills_dir/$name" "$links_file" && continue
+                link_into "$APP_DIR/commands/$name" "$skills_dir/$name" "$links_file"
+            done
+        done < "$work/dirs"
+        agents_dir="$(expand_path "$(json_string agentsDir "$adapter")")"
+        [ -n "$agents_dir" ] || continue
+        mkdir -p "$agents_dir"
+        case "$id" in
+            claude-code)
+                for template in "$APP_DIR"/templates/agents/claude-code/*.md; do
+                    destination="$agents_dir/$(basename "$template")"
+                    link_into "$template" "$destination" "$links_file"
+                done
+                ;;
+            copilot-*)
+                for template in "$APP_DIR"/templates/agents/copilot/*.agent.md; do
+                    destination="$agents_dir/$(basename "$template")"
+                    grep -qxF "$destination" "$links_file" && continue
+                    copilot_agent "$template" "$destination" "$id" "$links_file"
+                done
+                ;;
+        esac
+    done
+    state_links | while IFS= read -r old; do
+        grep -qxF "$old" "$links_file" && continue
+        if is_ours "$old"; then
+            rm -f "$old"
+            say "removed $old"
+        fi
+    done
+    if [ ! -s "$targets_file" ]; then
+        warn "no supported AI tool found. Install one and run 'tailor update' to link it."
+    fi
+    write_state "$targets_file" "$links_file"
+    rm -rf "$work"
+}
+
+# ---------------------------------------------------------------- PATH
+
+rc_files() {
+    for rc in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile"; do
+        [ -f "$rc" ] && echo "$rc"
+    done
+    case "${SHELL:-}" in
+        */zsh) echo "$HOME/.zshrc" ;;
+        */bash) echo "$HOME/.bashrc" ;;
+        *) echo "$HOME/.profile" ;;
+    esac
+}
+
+ensure_path() {
+    mkdir -p "$TAILOR_HOME/bin"
+    wrapper="$TAILOR_HOME/bin/tailor"
+    printf '#!/bin/sh\nexec "%s/app/bin/tailor" "$@"\n' "$TAILOR_HOME" > "$wrapper"
+    chmod +x "$wrapper"
+    rc_files | sort -u | while IFS= read -r rc; do
+        if [ -f "$rc" ] && grep -qF "$RC_BEGIN" "$rc"; then
+            continue
+        fi
+        # shellcheck disable=SC2016 # $PATH must stay literal in the rc file
+        printf '\n%s\nexport PATH="%s/bin:$PATH"\n%s\n' "$RC_BEGIN" "$TAILOR_HOME" "$RC_END" >> "$rc"
+        say "added tailor to PATH in $rc"
+    done
+}
+
+remove_path() {
+    for rc in "$HOME/.zshrc" "$HOME/.bashrc" "$HOME/.profile"; do
+        if [ ! -f "$rc" ] || ! grep -qF "$RC_BEGIN" "$rc"; then
+            continue
+        fi
+        tmp="$rc.tailor.tmp"
+        awk -v b="$RC_BEGIN" -v e="$RC_END" '$0==b{skip=1; next} $0==e{skip=0; next} !skip' "$rc" > "$tmp"
+        mv "$tmp" "$rc"
+        say "removed tailor from PATH in $rc"
+    done
+}
+
+# ---------------------------------------------------------------- commands
+
+check_git() {
+    # TAILOR_SKIP_GIT_CHECK is for the test suite only.
+    [ "${TAILOR_SKIP_GIT_CHECK:-}" = "1" ] || ensure_git
+}
+
+cmd_install() {
+    check_git
+    mkdir -p "$TAILOR_HOME"
+    ensure_path
+    link_all
+    say "tailor $(current_version) is installed. Open a new terminal, start your AI tool and run the tailor command."
+}
+
+cmd_update() {
+    check_git
+    if [ -n "${TAILOR_SOURCE:-}" ]; then
+        warn "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $TAILOR_SOURCE."
+        source_ref=""
+    else
+        tag="$(retry_twice latest_release_tag)" || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
+        [ -n "$tag" ] || die "no tailor release is published yet."
+        if [ "$tag" = "$(current_version)" ]; then
+            say "tailor $tag is already the latest version."
+            link_all
+            return 0
+        fi
+        source_ref="$tag"
+        require_trusted_signers "$APP_DIR/trust/allowed_signers"
+    fi
+    staging="$TAILOR_HOME/app.new"
+    rm -rf "$staging"
+    if [ -n "$source_ref" ]; then
+        retry_twice fetch_release "$staging" "$source_ref" \
+            || die "download failed; the current version keeps working."
+        if ! verify_tag "$staging" "$source_ref" "$APP_DIR/trust/allowed_signers"; then
+            rm -rf "$staging"
+            die "release $source_ref is not signed by a trusted key; the current version keeps working."
+        fi
+    else
+        git clone --quiet --depth 1 "$TAILOR_SOURCE" "$staging" || die "could not copy $TAILOR_SOURCE."
+    fi
+    old="$TAILOR_HOME/app.old"
+    rm -rf "$old"
+    [ -d "$TAILOR_HOME/app" ] && mv "$TAILOR_HOME/app" "$old"
+    mv "$staging" "$TAILOR_HOME/app"
+    rm -rf "$old"
+    "$TAILOR_HOME/app/bin/tailor" relink
+    say "tailor updated to $("$TAILOR_HOME/app/bin/tailor" version --short)."
+}
+
+cmd_uninstall() {
+    case "$TAILOR_HOME" in
+        "" | "/" | "$HOME" | "$HOME/") die "refusing to remove $TAILOR_HOME" ;;
+    esac
+    say "This removes tailor from this computer: $TAILOR_HOME, its links in your AI tools and its PATH entry."
+    say "Your projects are not touched."
+    confirm "Uninstall tailor?" || die "nothing was removed."
+    state_links | while IFS= read -r path; do
+        if is_ours "$path"; then
+            rm -f "$path"
+            say "removed $path"
+        fi
+    done
+    remove_path
+    rm -rf "$TAILOR_HOME"
+    say "tailor was uninstalled."
+}
+
+cmd_version() {
+    version="$(current_version)"
+    case "${1:-}" in
+        --short)
+            echo "$version"
+            return 0
+            ;;
+        --report)
+            say "tailor $version"
+            say "os: $(uname -s) $(uname -r) $(uname -m)"
+            say "shell: ${SHELL:-unknown}"
+            say "git: $(git_installed_version)"
+            say "home: $TAILOR_HOME"
+            say "targets: $(awk '/"targets": \[/{inside=1; next} inside && /\]/{inside=0} inside' "$STATE_FILE" 2> /dev/null | tr -d ' ",' | tr '\n' ' ')"
+            say "Copy this report into an issue if you need help. tailor never sends it anywhere."
+            return 0
+            ;;
+    esac
+    say "tailor $version"
+    latest="$(latest_release_tag 2> /dev/null || true)"
+    if [ -n "$latest" ] && [ "$latest" != "$version" ]; then
+        say "A newer version is available: $latest. Run 'tailor update'."
+    fi
+}
+
+usage() {
+    cat << 'EOF'
+Usage: tailor <command>
+
+Commands:
+  install     Link tailor into every supported AI tool found on this computer.
+  update      Update to the latest signed release and refresh the links.
+  uninstall   Remove tailor from this computer (projects are never touched).
+  version     Show the installed version (--report prints details for bug reports).
+
+The AI commands (tailor, tailor-new-project, ...) run inside your AI tool, not here.
+EOF
+}
+
+main() {
+    command="${1:-}"
+    [ $# -gt 0 ] && shift
+    case "$command" in
+        install) cmd_install ;;
+        update) cmd_update ;;
+        uninstall) cmd_uninstall ;;
+        version | --version | -v) cmd_version "$@" ;;
+        relink) link_all ;;
+        help | --help | -h | "") usage ;;
+        *)
+            usage >&2
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"

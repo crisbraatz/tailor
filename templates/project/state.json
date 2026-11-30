@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "tailorVersion": "",
+  "initialized": false,
+  "initializedBy": "",
+  "profile": "",
+  "saveMode": "main",
+  "platforms": [],
+  "environments": [],
+  "repository": { "remote": "", "host": "none" },
+  "exemplar": null,
+  "pending": { "warningsBaseline": null, "readabilityDebt": 0 },
+  "lastCommand": null
+}

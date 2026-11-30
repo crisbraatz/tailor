@@ -1,0 +1,114 @@
+#!/bin/sh
+# Static validation of the tailor repository: skills, links, adapters, installers and network allow-list.
+# Usage: scripts/validate.sh   (requires jq)
+
+set -eu
+
+root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd -P)"
+cd "$root"
+failures_file="$(mktemp)"
+trap 'rm -f "$failures_file"' EXIT
+
+fail() {
+    printf 'FAIL: %s\n' "$*" >&2
+    echo x >> "$failures_file"
+}
+
+frontmatter_value() {
+    awk -v key="$1" 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } NR > 1 && index($0, key ": ") == 1 { sub(key ": ", ""); print; exit }' "$2"
+}
+
+check_skill() {
+    file="$1"
+    directory="$(basename "$(dirname "$file")")"
+    name="$(frontmatter_value name "$file" | tr -d '"')"
+    description="$(frontmatter_value description "$file")"
+    [ "$name" = "$directory" ] || fail "$file: name '$name' does not match folder '$directory'"
+    [ -n "$description" ] || fail "$file: missing description"
+    [ "${#description}" -le 1024 ] || fail "$file: description longer than 1024 characters"
+}
+
+# 1. Skills
+for file in commands/*/SKILL.md; do
+    check_skill "$file"
+    case "$(basename "$(dirname "$file")")" in
+        tailor | tailor-*) ;;
+        *) fail "$file: command skills must be named tailor or tailor-*" ;;
+    esac
+done
+for file in skills/own/*/SKILL.md skills/vendor/*/*/SKILL.md; do
+    [ -f "$file" ] && check_skill "$file"
+done
+
+# 2. Vendored groups carry license and source
+for group in skills/vendor/*/; do
+    [ -f "$group/LICENSE" ] || fail "$group: missing LICENSE"
+    [ -f "$group/SOURCE.md" ] || fail "$group: missing SOURCE.md"
+done
+
+# 3. Markdown links inside tailor's own files resolve
+for file in README.md CONTRIBUTING.md SECURITY.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md; do
+    [ -f "$file" ] || continue
+    base="$(dirname "$file")"
+    grep -oE '\]\([^)#]+' "$file" | sed 's/^](//' | while IFS= read -r target; do
+        # shellcheck disable=SC2088 # matching a literal tilde on purpose
+        case "$target" in
+            http://* | https://* | mailto:*) continue ;;
+            "~/.tailor/app/"*) path="$root/${target#\~/.tailor/app/}" ;;
+            /*) path="$target" ;;
+            *) path="$base/$target" ;;
+        esac
+        [ -e "$path" ] || fail "$file: broken link '$target'"
+    done
+done
+
+# 4. JSON files are valid; models cover every adapter
+for file in adapters/*/adapter.json models.json; do
+    jq empty "$file" 2> /dev/null || fail "$file: invalid JSON"
+done
+for adapter in adapters/*/adapter.json; do
+    id="$(jq -r .id "$adapter")"
+    [ "$id" = "$(basename "$(dirname "$adapter")")" ] || fail "$adapter: id '$id' does not match folder"
+    jq -e --arg id "$id" '.providers[$id]' models.json > /dev/null || fail "models.json: missing provider '$id'"
+    for key in detect skillsDirs; do
+        [ "$(grep -c "\"$key\":" "$adapter")" -eq 1 ] || fail "$adapter: '$key' must be on a single line"
+    done
+done
+
+# 5. Installers share the git-check block with the CLI
+extract_block() {
+    tr -d '\r' < "$1" | awk '/# BEGIN git-check/{on=1} on{print} /# END git-check/{on=0}' | sed 's/(keep identical in [^)]*)//'
+}
+[ "$(extract_block bin/tailor)" = "$(extract_block install.sh)" ] || fail "install.sh: git-check block differs from bin/tailor"
+[ "$(extract_block bin/tailor.ps1)" = "$(extract_block install.ps1)" ] || fail "install.ps1: git-check block differs from bin/tailor.ps1"
+
+# 6. Trusted signers are the same everywhere
+signers() {
+    grep -v '^[[:space:]]*#' "$1" | grep '[^[:space:]]' || true
+}
+embedded_signers() {
+    tr -d '\r' < "$1" | awk -v start="$2" -v stop="$3" '$0 == start {on=1; next} on && $0 == stop {on=0} on' | grep -v '^[[:space:]]*#' | grep '[^[:space:]]' || true
+}
+expected="$(signers trust/allowed_signers)"
+[ "$(embedded_signers install.sh "TRUSTED_SIGNERS='" "'")" = "$expected" ] || fail "install.sh: TRUSTED_SIGNERS differs from trust/allowed_signers"
+[ "$(embedded_signers install.ps1 "\$TrustedSigners = @'" "'@")" = "$expected" ] || fail "install.ps1: TrustedSigners differs from trust/allowed_signers"
+
+# 7. Network allow-list for the CLI and installers (no telemetry)
+for file in bin/tailor bin/tailor.ps1 install.sh install.ps1; do
+    grep -oE 'https?://[A-Za-z0-9./_-]+' "$file" | while IFS= read -r url; do
+        case "$url" in
+            https://github.com/crisbraatz/tailor* | https://raw.githubusercontent.com/crisbraatz/tailor/* | https://github.com/git/git | https://git-scm.com*) ;;
+            *) fail "$file: URL outside the allow-list: $url" ;;
+        esac
+    done
+    if grep -nE '(^|[^-])\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|irm|iwr)\b' "$file" | grep -vE '^[0-9]+:[[:space:]]*#'; then
+        fail "$file: HTTP client call found; only git may reach the network"
+    fi
+done
+
+failures="$(wc -l < "$failures_file" | tr -d ' ')"
+if [ "$failures" -gt 0 ]; then
+    printf '%s check(s) failed.\n' "$failures" >&2
+    exit 1
+fi
+echo "validation passed"

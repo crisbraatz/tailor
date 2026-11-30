@@ -1,0 +1,17 @@
+{
+  "id": "copilot-vscode",
+  "name": "GitHub Copilot in VS Code",
+  "detect": ["~/.vscode", "~/.vscode-insiders"],
+  "skillsDirs": ["~/.copilot/skills"],
+  "agentsDir": "~/.copilot/agents",
+  "envHints": ["VSCODE_PID", "TERM_PROGRAM=vscode"],
+  "invocation": "In Copilot Chat agent mode, ask to use the tailor-new-project skill.",
+  "projectInstructionsFile": ".github/copilot-instructions.md",
+  "subagents": {
+    "supported": true,
+    "modelSelection": "custom-agent",
+    "how": "Model choice only works through custom agents: hand off to tailor-planner, tailor-worker and tailor-scout in ~/.copilot/agents, whose model field comes from models.json. Skills cannot pick a model."
+  },
+  "verified": ["agentsDir", "modelSelection"],
+  "notes": "Shares ~/.copilot/skills with Copilot CLI; links are created once."
+}
