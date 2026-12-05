@@ -2,7 +2,7 @@
 .SYNOPSIS
     tailor command-line interface for Windows (Windows PowerShell 5.1 and PowerShell 7+).
 .DESCRIPTION
-    Commands: install, update, uninstall, version. See README.md.
+    Commands: install, update, auto-update, uninstall, version. See README.md.
 #>
 [CmdletBinding()]
 param(
@@ -233,12 +233,14 @@ function Assert-TrustedSigner([string] $SignersFile) {
     }
 
     if ($keys.Count -eq 0) {
-        Exit-Tailor "no trusted signing key found at $SignersFile; refusing to install an unverified release."
+        throw "no trusted signing key found at $SignersFile; refusing to install an unverified release."
     }
 }
 
 function Test-SignedTag([string] $RepoDir, [string] $Tag, [string] $SignersFile) {
     $ErrorActionPreference = 'Continue'
+    $tagObject = @(& git -C $RepoDir cat-file tag "refs/tags/$Tag" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $tagObject.Count -lt 3 -or $tagObject[2] -cne "tag $Tag") { return $false }
     & git -C $RepoDir -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$SignersFile" tag -v $Tag *> $null
     return $LASTEXITCODE -eq 0
 }
@@ -506,67 +508,133 @@ function Invoke-Install {
     Write-Info "tailor $(Get-CurrentVersion) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
-function Invoke-Update {
-    Test-GitRequirement
-    $staging = Join-Path $TailorHome 'app.new'
-    if (Test-Path $staging) {
-        Remove-Item $staging -Recurse -Force
+function Invoke-Update([switch] $Automatic) {
+    $lock = Join-Path $TailorHome 'update.lock'
+    try {
+        $lockFile = [IO.File]::Open($lock, [IO.FileMode]::CreateNew)
+        $lockFile.Dispose()
+    }
+    catch [IO.IOException] {
+        if ($Automatic) { return }
+        throw 'another update is running or the update lock could not be created.'
     }
 
-    if ($env:TAILOR_SOURCE) {
-        Write-Caution "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $env:TAILOR_SOURCE."
-        Invoke-Git @('clone', '--quiet', '--depth', '1', $env:TAILOR_SOURCE, $staging) | Out-Null
-    }
-    else {
+    try {
+        $current = Join-Path $TailorHome 'app'
+        $installed = Get-CurrentVersion
+        if ($Automatic) {
+            if ($env:TAILOR_SOURCE -or -not (Test-Path (Join-Path $TailorHome 'auto-update') -PathType Leaf)) { return }
+            if ($AppDir -ne $current -or $installed -notmatch '^v\d+\.\d+\.\d+$') { return }
+            if ((Get-Item -LiteralPath $current).Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+
+            $stamp = Join-Path $TailorHome 'auto-update.last'
+            $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+            $last = 0L
+            if ((Test-Path $stamp) -and [long]::TryParse([IO.File]::ReadAllText($stamp), [ref] $last) -and
+                $last -ge 0 -and $last -le $now -and ($now - $last) -lt 86400) {
+                return
+            }
+            [IO.File]::WriteAllText($stamp, [string] $now)
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GIT_HTTP_LOW_SPEED_LIMIT = '1'
+            $env:GIT_HTTP_LOW_SPEED_TIME = '8'
+        }
+        else {
+            Test-GitRequirement
+        }
+
+        $staging = Join-Path $TailorHome 'app.new'
+        $old = Join-Path $TailorHome 'app.old'
+        if ($env:TAILOR_SOURCE) {
+            if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+            Write-Caution "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $env:TAILOR_SOURCE."
+            Invoke-Git @('clone', '--quiet', '--depth', '1', $env:TAILOR_SOURCE, $staging) | Out-Null
+        }
+        else {
+            try {
+                $tag = if ($Automatic) { Get-LatestReleaseTag } else { Invoke-TwiceOnFailure { Get-LatestReleaseTag } }
+            }
+            catch {
+                if ($Automatic) { return }
+                throw "could not reach $TailorRepo; check your connection or proxy (HTTPS_PROXY)."
+            }
+            if ($Automatic -and (-not $tag -or (Test-VersionAtLeast $installed $tag))) { return }
+            if (-not $tag) { throw 'no tailor release is published yet.' }
+            if ($tag -eq $installed) {
+                Write-Info "tailor $tag is already the latest version."
+                Update-TailorLink
+                return
+            }
+            $signers = [IO.Path]::Combine($AppDir, 'trust', 'allowed_signers')
+            Assert-TrustedSigner $signers
+            try {
+                Invoke-TwiceOnFailure {
+                    if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
+                    Invoke-Git @('clone', '--quiet', '--no-checkout', '--depth', '1', '--branch', $tag, $TailorRepo, $staging)
+                } | Out-Null
+            }
+            catch {
+                throw 'download failed; the current version keeps working.'
+            }
+            if (-not (Test-SignedTag $staging $tag $signers)) {
+                Remove-Item $staging -Recurse -Force
+                throw "release $tag is not signed by a trusted key; the current version keeps working."
+            }
+            Invoke-Git @('-C', $staging, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $tag) | Out-Null
+        }
+
+        if (Test-Path $old) { throw "an update backup already exists at $old; resolve it before updating." }
+        if (Test-Path $current) { Move-Item $current $old }
+        $newScript = [IO.Path]::Combine($current, 'bin', 'tailor.ps1')
+        $shell = (Get-Process -Id $PID).Path
         try {
-            $tag = Invoke-TwiceOnFailure { Get-LatestReleaseTag }
+            Move-Item $staging $current
+            & $shell -NoProfile -ExecutionPolicy Bypass -File $newScript relink
+            if ($LASTEXITCODE -ne 0) { throw 'relink failed' }
         }
         catch {
-            Exit-Tailor "could not reach $TailorRepo; check your connection or proxy (HTTPS_PROXY)."
+            if (Test-Path $current) { Move-Item $current $staging }
+            if (Test-Path $old) {
+                Move-Item $old $current
+                & $shell -NoProfile -ExecutionPolicy Bypass -File $newScript relink
+                if ($LASTEXITCODE -ne 0) { throw 'the previous version was restored, but its links could not be refreshed.' }
+                throw 'update failed; restored the previous version.'
+            }
+            throw
         }
-
-        if (-not $tag) {
-            Exit-Tailor 'no tailor release is published yet.'
-        }
-
-        if ($tag -eq (Get-CurrentVersion)) {
-            Write-Info "tailor $tag is already the latest version."
-            Update-TailorLink
-            return
-        }
-
-        Assert-TrustedSigner ([IO.Path]::Combine($AppDir, 'trust', 'allowed_signers'))
-        try {
-            Invoke-TwiceOnFailure { Invoke-Git @('clone', '--quiet', '--depth', '1', '--branch', $tag, $TailorRepo, $staging) } | Out-Null
-        }
-        catch {
-            Exit-Tailor 'download failed; the current version keeps working.'
-        }
-
-        if (-not (Test-SignedTag $staging $tag ([IO.Path]::Combine($AppDir, 'trust', 'allowed_signers')))) {
-            Remove-Item $staging -Recurse -Force
-            Exit-Tailor "release $tag is not signed by a trusted key; the current version keeps working."
-        }
+        if (Test-Path $old) { Remove-Item $old -Recurse -Force }
+        Write-Info "tailor updated to $(& $newScript version --short)."
+        if ($Automatic) { Write-Output 'TAILOR_UPDATE_APPLIED' }
     }
-
-    $current = Join-Path $TailorHome 'app'
-    $old = Join-Path $TailorHome 'app.old'
-    if (Test-Path $old) {
-        Remove-Item $old -Recurse -Force
+    finally {
+        Remove-Item -LiteralPath $lock -Force
     }
+}
 
-    if (Test-Path $current) {
-        Move-Item $current $old
+function Invoke-AutomaticUpdate([string] $Mode) {
+    $flag = Join-Path $TailorHome 'auto-update'
+    switch ($Mode) {
+        'on' {
+            New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
+            New-Item -ItemType File -Path $flag -Force | Out-Null
+            Write-Info 'Automatic updates enabled.'
+        }
+        'off' {
+            if (Test-Path $flag) { Remove-Item -LiteralPath $flag }
+            Write-Info 'Automatic updates disabled.'
+        }
+        'check' {
+            if ((Test-Path $flag -PathType Leaf) -and -not (Test-Path '.tailor/session/lock.json')) {
+                try { Invoke-Update -Automatic }
+                catch { Write-Caution "automatic update did not complete: $($_.Exception.Message)" }
+            }
+        }
+        { $_ -in @('', 'status') } {
+            $state = if (Test-Path $flag -PathType Leaf) { 'enabled' } else { 'disabled' }
+            Write-Info "Automatic updates are $state."
+        }
+        default { Exit-Tailor 'usage: tailor auto-update [on|off|status|check]' }
     }
-
-    Move-Item $staging $current
-    if (Test-Path $old) {
-        Remove-Item $old -Recurse -Force
-    }
-
-    $newScript = [IO.Path]::Combine($current, 'bin', 'tailor.ps1')
-    & $newScript relink
-    Write-Info "tailor updated to $(& $newScript version --short)."
 }
 
 function Invoke-Uninstall {
@@ -631,6 +699,7 @@ Usage: tailor <command>
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
   update      Update to the latest signed release and refresh the links.
+  auto-update [on|off|status]  Manage automatic signed updates.
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
@@ -640,7 +709,11 @@ The AI commands (tailor, tailor-new-project, ...) run inside your AI tool, not h
 
 switch ($Command) {
     'install' { Invoke-Install }
-    'update' { Invoke-Update }
+    'update' {
+        try { Invoke-Update }
+        catch { Exit-Tailor $_.Exception.Message }
+    }
+    'auto-update' { Invoke-AutomaticUpdate ($Arguments -join ' ') }
     'uninstall' { Invoke-Uninstall }
     { $_ -in @('version', '--version', '-v') } { Invoke-Version $Arguments }
     'relink' { Update-TailorLink }

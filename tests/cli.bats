@@ -18,10 +18,10 @@ teardown() {
     rm -rf "$SANDBOX"
 }
 
-@test "help lists the four commands" {
+@test "help lists the commands" {
     run "$CLI" help
     [ "$status" -eq 0 ]
-    for command in install update uninstall version; do
+    for command in install update auto-update uninstall version; do
         [[ "$output" == *"$command"* ]]
     done
 }
@@ -160,4 +160,97 @@ teardown() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"trusted"* ]]
     [ -L "$TAILOR_HOME/app" ]
+}
+
+prepare_signed_update() {
+    remote="$SANDBOX/remote"
+    key="$SANDBOX/signing-key"
+    git init --quiet "$remote"
+    ssh-keygen -q -t ed25519 -N '' -f "$key"
+    mkdir -p "$remote/bin" "$remote/trust"
+    cp "$REPO/bin/tailor" "$remote/bin/tailor"
+    printf 'test-release %s\n' "$(cat "$key.pub")" > "$remote/trust/allowed_signers"
+    mkdir -p "$remote/adapters/claude-code" "$remote/commands/tailor"
+    cp "$REPO/adapters/claude-code/adapter.json" "$remote/adapters/claude-code"
+    mkdir -p "$remote/templates/agents/claude-code"
+    cp "$REPO"/templates/agents/claude-code/*.md "$remote/templates/agents/claude-code/"
+    printf 'first version\n' > "$remote/commands/tailor/SKILL.md"
+    git -C "$remote" add .
+    git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm initial
+    git -C "$remote" -c user.name=t -c user.email=t@t -c gpg.format=ssh -c user.signingkey="$key" tag -sm release v1.0.0
+    rm "$TAILOR_HOME/app"
+    git clone --quiet --branch v1.0.0 "$remote" "$TAILOR_HOME/app"
+    mkdir -p "$HOME/.claude"
+    "$CLI" relink
+    export TAILOR_REPO="$remote"
+}
+
+publish_test_update() {
+    git -C "$remote" add .
+    git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm update
+    git -C "$remote" -c user.name=t -c user.email=t@t -c gpg.format=ssh -c user.signingkey="$key" tag -sm release v1.1.0
+}
+
+@test "automatic update requires opt-in, skips interrupted work, and checks once per day" {
+    prepare_signed_update
+    run "$CLI" auto-update status
+    [[ "$output" == *"disabled"* ]]
+    "$CLI" auto-update check
+    [ ! -e "$TAILOR_HOME/auto-update.last" ]
+    "$CLI" auto-update on
+
+    cd "$SANDBOX"
+    mkdir -p .tailor/session
+    touch .tailor/session/lock.json
+    "$CLI" auto-update check
+    [ ! -e "$TAILOR_HOME/auto-update.last" ]
+    rm .tailor/session/lock.json
+    "$CLI" auto-update check
+
+    printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
+    publish_test_update
+    "$CLI" auto-update check
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    printf '1\n' > "$TAILOR_HOME/auto-update.last"
+
+    run "$CLI" auto-update check
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"TAILOR_UPDATE_APPLIED"* ]]
+    [ "$("$CLI" version --short)" = v1.1.0 ]
+    [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
+    [ ! -e "$TAILOR_HOME/app.old" ]
+    "$CLI" auto-update off
+    [ ! -e "$TAILOR_HOME/auto-update" ]
+}
+
+@test "automatic update rolls back when the signed release cannot refresh its links" {
+    prepare_signed_update
+    printf '#!/bin/sh\nexit 1\n' > "$remote/bin/tailor"
+    publish_test_update
+    "$CLI" auto-update on
+    run "$CLI" auto-update check
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"restored the previous version"* ]]
+    [[ "$output" != *"TAILOR_UPDATE_APPLIED"* ]]
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'first version' ]
+    [ ! -e "$TAILOR_HOME/update.lock" ]
+}
+
+@test "automatic update leaves the installation intact when offline or offered an unsigned release" {
+    prepare_signed_update
+    "$CLI" auto-update on
+    TAILOR_REPO="$SANDBOX/unavailable" run "$CLI" auto-update check
+    [ "$status" -eq 0 ]
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ -s "$TAILOR_HOME/auto-update.last" ]
+
+    git -C "$remote" -c tag.gpgsign=false tag v1.1.0
+    printf '1\n' > "$TAILOR_HOME/auto-update.last"
+    run "$CLI" auto-update check
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"not signed by a trusted key"* ]]
+    [[ "$output" != *"TAILOR_UPDATE_APPLIED"* ]]
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ ! -e "$TAILOR_HOME/app.old" ]
 }

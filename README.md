@@ -151,8 +151,17 @@ Everything below is for developers and for anyone curious about how Tailor works
 |---|---|
 | `tailor install` | Links Tailor into every supported AI tool found on this computer. |
 | `tailor update` | Updates to the latest signed release and links any AI tool installed since. |
+| `tailor auto-update` | Manage automatic updates for this installation. |
 | `tailor uninstall` | Removes Tailor from this computer. Your projects are never touched. |
 | `tailor version` | Shows the installed version; `--report` prints details to paste into an issue. |
+
+### Automatic updates
+
+Run `tailor auto-update on` to let Tailor check for new signed releases when a fresh AI session starts
+a Tailor command. Tailor checks at most once per 24 hours. An update includes the CLI and global skills.
+After an update, start a fresh AI session to load them. Use `tailor auto-update off` to disable the
+check or `tailor auto-update status` to inspect the setting. Existing installations need one manual
+`tailor update` to gain this option.
 
 ### ⚙️ How it works
 

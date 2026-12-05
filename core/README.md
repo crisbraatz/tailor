@@ -26,6 +26,14 @@ Every Tailor command skill follows this protocol. Read the files below before ac
 | [resume.md](resume.md) | Checkpoints, the session lock and resuming in another AI tool. |
 | [migrations.md](migrations.md) | Converting `.tailor/` written by an older Tailor version. |
 
+## Start of a fresh session
+
+Before starting a Tailor command, run `tailor auto-update check` from the project root if the CLI is
+available. Do this once per AI session. An interrupted command with a project lock can be resumed
+without checking for updates. If the CLI prints `TAILOR_UPDATE_APPLIED`, tell the user to start a new
+AI session so it loads the updated commands and global skills. Stop before starting the project work.
+If the CLI is missing or returns a warning, continue with the installed version.
+
 ## The team in one paragraph
 
 The current session is the **orchestrator**: it talks to the user, runs the interview and keeps the
