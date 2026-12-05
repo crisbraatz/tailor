@@ -21,6 +21,7 @@ Every Tailor command skill follows this protocol. Read the files below before ac
 | [design.md](design.md) | Screens: references, design memory, design plan, visual review and screen approval. |
 | [readability.md](readability.md) | How code must look: the exemplar, the style skill format and the readability review. |
 | [safety.md](safety.md) | Machine permissions, shell commands, failures, credentials and what Tailor never does. |
+| [open-source.md](open-source.md) | Community files for new and adopted open-source projects. |
 | [git.md](git.md) | Save modes, remote detection, commits and branches. |
 | [resume.md](resume.md) | Checkpoints, the session lock and resuming in another AI tool. |
 | [migrations.md](migrations.md) | Converting `.tailor/` written by an older Tailor version. |

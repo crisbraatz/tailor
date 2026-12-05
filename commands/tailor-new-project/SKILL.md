@@ -15,9 +15,9 @@ license: MIT
 
 ## 1. Guard
 
-- The current branch (any branch) may contain only `.git*` files at the root (`.git/`, `.gitignore`,
-  `.gitattributes`, …) and project markdown files: `LICENSE*`, `README*`, `CONTRIBUTING*`, `CHANGELOG*`,
-  `SECURITY*`, `CODE_OF_CONDUCT*`. A `.github/` folder or any other file blocks the command.
+- The current branch may contain root `.git*` files and existing community files listed in
+  [open-source.md](~/.tailor/app/core/open-source.md). A `.github/` folder is allowed when it contains
+  only those community files or templates. Workflows, application code and other files block the command.
 - Blocked → explain which files block it and suggest `tailor-adopt-project` instead. Stop.
 - Create `.tailor/session/` with `lock.json` and `checkpoint.json`.
 
@@ -33,6 +33,8 @@ license: MIT
 4. **Environments**: only local and production, or more (for example development, staging, production)?
 5. **Product purpose and license** (always asked, even for a small or personal project): commercial closed source, open source, internal use, … → suggest the most fitting
    license and the protection level of a remote repository (private or public, protected main branch).
+   For open source, use [open-source.md](~/.tailor/app/core/open-source.md) to offer missing community files
+   during the interview.
 6. **Product languages**: one or several? Several → internationalization in the architecture from the start.
 7. **Platforms**: web, mobile, desktop, API, CLI (one or more).
 8. **Brand and references**: the brand (always asked: existing, created by Tailor, approved now or at the
@@ -71,7 +73,8 @@ for one confirmation.
 
 ## 4. Plan
 
-Delegate to the high tier: scaffold tasks in `.tailor/session/plan.md` ([pipeline](~/.tailor/app/core/pipeline.md)).
+Delegate to the high tier: scaffold tasks, including any approved community files, in
+`.tailor/session/plan.md` ([pipeline](~/.tailor/app/core/pipeline.md)).
 With screens, the plan starts with the design direction (tokens, wireframes, signature), checked against the
 references and the generic defaults before any code ([design](~/.tailor/app/core/design.md)).
 
@@ -95,7 +98,8 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
    the first feature arrives through `tailor-add-feature` and becomes the exemplar. If the user described a
    first feature, record it in `project.md` under the next steps and name it in the final message.
 7. Append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
-8. Commit the brand files in `brand/` and generate the platform icons from `brand/icon.svg` (favicon, app
+8. Create the approved missing community files using [open-source.md](~/.tailor/app/core/open-source.md).
+9. Commit the brand files in `brand/` and generate the platform icons from `brand/icon.svg` (favicon, app
    icons). With screens: write `.tailor/design.md` (and copy attached references into
    `.tailor/design/references/`) and put the tokens in the project's theme (CSS variables or the platform's
    theme file). No sample screens.

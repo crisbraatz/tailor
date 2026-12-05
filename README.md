@@ -159,6 +159,9 @@ Everything below is for developers and for anyone curious about how Tailor works
 - **Plan big, execute small** — high-tier models interview, plan and review; medium-tier models implement
   and review code; low-tier models read docs and run mechanical tools. Tailor uses the newest model of
   each tier your tool offers ([models.json](models.json)).
+- **Open-source project setup**. Tailor offers missing community files during project setup or adoption,
+  including support, security, and contribution guides and issue and pull request templates. See the
+  [community files checklist](core/open-source.md).
 - **Three skill levels** — global skills shipped with Tailor; project skills for your technologies and code
   style, taken from each technology's owner or generated from its latest official docs; and business skills
   written from your interview.
@@ -196,7 +199,8 @@ Their licenses are in each folder under `skills/vendor/`.
 ### 🤝 Contributing
 
 Contributions are welcome — new AI tool adapters, fixes and docs. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md). Found a security issue? Please follow [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). For help with Tailor, see the
+[support guide](SUPPORT.md). Report vulnerabilities through the [security policy](SECURITY.md).
 
 ### 📄 License
 
