@@ -27,6 +27,7 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 - **Design** (projects with screens): the current look (colors, typefaces, spacing, components) as a
   draft `.tailor/design.md` ([design](~/.tailor/app/core/design.md)).
 - **Platforms, environments, delivery**: what the CI and deploy files show; repository remote and host.
+- **Community files**: when the project is open source, check what already exists as described in [open-source.md](~/.tailor/app/core/open-source.md).
 - **Quality**: current warnings count with warnings treated as errors, formatter and analyzers present,
   test status, scanners present.
 
@@ -38,7 +39,8 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
    technical background.
 2. Confirm or correct each section of the draft, one at a time, starting with the business summary.
 3. Product purpose (license suggestion), product languages, environments — when the code does not answer
-   them.
+   them. Offer the missing community files for a confirmed open-source project as described in
+   [open-source.md](~/.tailor/app/core/open-source.md).
 4. Design (projects with screens): keep the current look for future screens, or give references (link or
    attachment) for a new direction.
 
@@ -62,7 +64,7 @@ warnings become errors. Missing formatter, analyzers or scanners → propose add
    (marked as recorded at adoption), and the bridges from `~/.tailor/app/templates/bridges/` (merge with
    existing instruction files instead of overwriting them; ask if unsure), and `design.md` when the project
    has screens.
-2. Append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
+2. Create any approved missing community files and append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
 3. Commit and push: `chore: adopt project with tailor`.
 4. Delete `.tailor/session/`. Tell the user that the next `tailor-add-feature` becomes the project's
    exemplar, after which Tailor lists the readability debt to fix gradually.

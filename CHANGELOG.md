@@ -2,6 +2,15 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- Opt-in automatic updates check daily at the start of a Tailor session and install signed releases,
+  including their global skills.
+- New and adopted open-source projects can opt into a checklist of missing community files.
+- Tailor includes support and conduct guides and templates for bugs, feature requests, and pull requests.
+
 ## 1.0.0 — 2026-11-29
 
 First stable release.

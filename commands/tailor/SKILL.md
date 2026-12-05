@@ -15,8 +15,8 @@ Talk in the user's language; adapt to their profile when `.tailor/state.json` ha
 1. **Interrupted session** — `.tailor/session/lock.json` exists → tell the user what was in progress (command,
    tool, when) and offer to resume (`tailor-resume-session`) or discard it (explicit confirmation).
 2. **No `.tailor/state.json`**, or `initialized` is not `true`:
-   - The branch has no files besides `.git*` files at the root and project markdown files (`LICENSE*`,
-     `README*`, `CONTRIBUTING*`, `CHANGELOG*`, `SECURITY*`, `CODE_OF_CONDUCT*`) → suggest
+   - The branch has only root `.git*` files or existing community files described in
+     [open-source.md](~/.tailor/app/core/open-source.md) → suggest
      `tailor-new-project`.
    - Otherwise → suggest `tailor-adopt-project`.
 3. **Initialized project** → summarize the project in two sentences from `project.md`, mention pending items

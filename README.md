@@ -151,14 +151,26 @@ Everything below is for developers and for anyone curious about how Tailor works
 |---|---|
 | `tailor install` | Links Tailor into every supported AI tool found on this computer. |
 | `tailor update` | Updates to the latest signed release and links any AI tool installed since. |
+| `tailor auto-update` | Manage automatic updates for this installation. |
 | `tailor uninstall` | Removes Tailor from this computer. Your projects are never touched. |
 | `tailor version` | Shows the installed version; `--report` prints details to paste into an issue. |
+
+### Automatic updates
+
+Run `tailor auto-update on` to let Tailor check for new signed releases when a fresh AI session starts
+a Tailor command. Tailor checks at most once per 24 hours. An update includes the CLI and global skills.
+After an update, start a fresh AI session to load them. Use `tailor auto-update off` to disable the
+check or `tailor auto-update status` to inspect the setting. Existing installations need one manual
+`tailor update` to gain this option.
 
 ### ⚙️ How it works
 
 - **Plan big, execute small** — high-tier models interview, plan and review; medium-tier models implement
   and review code; low-tier models read docs and run mechanical tools. Tailor uses the newest model of
   each tier your tool offers ([models.json](models.json)).
+- **Open-source project setup**. Tailor offers missing community files during project setup or adoption,
+  including support, security, and contribution guides and issue and pull request templates. See the
+  [community files checklist](core/open-source.md).
 - **Three skill levels** — global skills shipped with Tailor; project skills for your technologies and code
   style, taken from each technology's owner or generated from its latest official docs; and business skills
   written from your interview.
@@ -196,7 +208,8 @@ Their licenses are in each folder under `skills/vendor/`.
 ### 🤝 Contributing
 
 Contributions are welcome — new AI tool adapters, fixes and docs. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md). Found a security issue? Please follow [SECURITY.md](SECURITY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). For help with Tailor, see the
+[support guide](SUPPORT.md). Report vulnerabilities through the [security policy](SECURITY.md).
 
 ### 📄 License
 

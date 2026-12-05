@@ -47,7 +47,7 @@ for group in skills/vendor/*/; do
 done
 
 # 3. Markdown links inside tailor's own files resolve
-for file in README.md CONTRIBUTING.md SECURITY.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md; do
+for file in README.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md; do
     [ -f "$file" ] || continue
     base="$(dirname "$file")"
     grep -oE '\]\([^)#]+' "$file" | sed 's/^](//' | while IFS= read -r target; do

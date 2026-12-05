@@ -24,7 +24,8 @@ Do not open a public issue.
 - **Files**: everything lives in `~/.tailor` (Windows: `%USERPROFILE%\.tailor`), plus links named
   `tailor*` in your AI tools' skill and agent folders and one PATH entry. `tailor uninstall` removes all
   of it. Folders Tailor did not create are never replaced or removed.
-- **Releases**: `tailor update` only installs release tags signed by a key listed in
-  `trust/allowed_signers`; the installers carry the same key.
+- **Releases**: Tailor verifies release tags against `trust/allowed_signers`; the installers carry the
+  same key. Automatic updates are opt-in and only install newer signed releases. The CLI keeps the
+  previous installation until it successfully refreshes the links to the new release.
 - **Your projects**: AI commands never ask for, type or store passwords, keys or tokens, never deploy, and
   ask before anything that needs administrator rights.

@@ -1,6 +1,6 @@
 #!/bin/sh
 # tailor command-line interface for Linux and macOS (POSIX sh).
-# Commands: install, update, uninstall, version. See README.md.
+# Commands: install, update, auto-update, uninstall, version. See README.md.
 
 set -eu
 
@@ -232,14 +232,15 @@ require_trusted_signers() {
 fetch_release() {
     rm -rf "$1"
     git init --quiet "$1" \
-        && git -C "$1" fetch --quiet --depth 1 "$TAILOR_REPO" tag "$2" \
-        && git -C "$1" -c advice.detachedHead=false checkout --quiet "$2"
+        && git -C "$1" fetch --quiet --depth 1 "$TAILOR_REPO" tag "$2"
 }
 
 verify_tag() {
     repo_dir="$1"
     tag="$2"
     signers="$3"
+    signed_name="$(git -C "$repo_dir" cat-file tag "refs/tags/$tag" | sed -n '3s/^tag //p')"
+    [ "$signed_name" = "$tag" ] || return 1
     git -C "$repo_dir" -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signers" tag -v "$tag" > /dev/null 2>&1
 }
 
@@ -460,41 +461,115 @@ cmd_install() {
     say "tailor $(current_version) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
-cmd_update() {
-    check_git
+cmd_update() (
+    update_mode="${1:-manual}"
+    update_lock="$TAILOR_HOME/update.lock"
+    if ! (set -C; : > "$update_lock") 2>/dev/null; then
+        [ "$update_mode" = auto ] && return 0
+        die "another update is running or the update lock could not be created."
+    fi
+    trap 'rm -f "$update_lock"' EXIT
+    trap 'exit 1' HUP INT TERM
+
+    current="$TAILOR_HOME/app"
+    installed="$(current_version)"
+    if [ "$update_mode" = auto ]; then
+        [ -f "$TAILOR_HOME/auto-update" ] && [ -z "${TAILOR_SOURCE:-}" ] || return 0
+        [ "$APP_DIR" = "$(cd "$current" && pwd -P)" ] && [ ! -L "$current" ] || return 0
+        printf '%s\n' "$installed" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' || return 0
+
+        now="$(date +%s)" || return 1
+        last="$(cat "$TAILOR_HOME/auto-update.last" 2>/dev/null || true)"
+        case "$last" in
+            '' | *[!0-9]*) ;;
+            *) [ "$last" -le "$now" ] && [ "$((now - last))" -lt 86400 ] && return 0 ;;
+        esac
+        printf '%s\n' "$now" > "$TAILOR_HOME/auto-update.last" || return 1
+        export GIT_TERMINAL_PROMPT=0
+        export GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=8
+    else
+        check_git
+    fi
+
+    staging="$TAILOR_HOME/app.new"
+    old="$TAILOR_HOME/app.old"
     if [ -n "${TAILOR_SOURCE:-}" ]; then
         warn "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $TAILOR_SOURCE."
-        source_ref=""
-    else
-        tag="$(retry_twice latest_release_tag)" || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
-        [ -n "$tag" ] || die "no tailor release is published yet."
-        if [ "$tag" = "$(current_version)" ]; then
-            say "tailor $tag is already the latest version."
-            link_all
-            return 0
-        fi
-        source_ref="$tag"
-        require_trusted_signers "$APP_DIR/trust/allowed_signers"
-    fi
-    staging="$TAILOR_HOME/app.new"
-    rm -rf "$staging"
-    if [ -n "$source_ref" ]; then
-        retry_twice fetch_release "$staging" "$source_ref" \
-            || die "download failed; the current version keeps working."
-        if ! verify_tag "$staging" "$source_ref" "$APP_DIR/trust/allowed_signers"; then
-            rm -rf "$staging"
-            die "release $source_ref is not signed by a trusted key; the current version keeps working."
-        fi
-    else
+        rm -rf "$staging" || return 1
         git clone --quiet --depth 1 "$TAILOR_SOURCE" "$staging" || die "could not copy $TAILOR_SOURCE."
+    else
+        if [ "$update_mode" = auto ]; then
+            tag="$(latest_release_tag 2>/dev/null)" || return 0
+            [ -n "$tag" ] && ! version_ge "${installed#v}" "${tag#v}" || return 0
+        else
+            tag="$(retry_twice latest_release_tag)" || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
+            [ -n "$tag" ] || die "no tailor release is published yet."
+            if [ "$tag" = "$installed" ]; then
+                say "tailor $tag is already the latest version."
+                link_all
+                return $?
+            fi
+        fi
+        require_trusted_signers "$APP_DIR/trust/allowed_signers"
+        retry_twice fetch_release "$staging" "$tag" \
+            || die "download failed; the current version keeps working."
+        if ! verify_tag "$staging" "$tag" "$APP_DIR/trust/allowed_signers"; then
+            rm -rf "$staging"
+            die "release $tag is not signed by a trusted key; the current version keeps working."
+        fi
+        git -C "$staging" -c advice.detachedHead=false checkout --quiet "$tag" || die "could not check out release $tag."
     fi
-    old="$TAILOR_HOME/app.old"
-    rm -rf "$old"
-    [ -d "$TAILOR_HOME/app" ] && mv "$TAILOR_HOME/app" "$old"
-    mv "$staging" "$TAILOR_HOME/app"
-    rm -rf "$old"
-    "$TAILOR_HOME/app/bin/tailor" relink
-    say "tailor updated to $("$TAILOR_HOME/app/bin/tailor" version --short)."
+
+    if [ -e "$old" ] || [ -L "$old" ]; then
+        die "an update backup already exists at $old; resolve it before updating."
+    fi
+    if [ -d "$current" ]; then
+        mv "$current" "$old" || die "could not back up the current installation."
+    fi
+    if ! mv "$staging" "$current" || ! "$current/bin/tailor" relink; then
+        if [ -e "$current" ] || [ -L "$current" ]; then
+            mv "$current" "$staging" || die "could not move the failed installation; the previous version is at $old."
+        fi
+        if [ -d "$old" ]; then
+            mv "$old" "$current" || die "could not restore the previous installation from $old."
+            "$current/bin/tailor" relink || die "the previous version was restored, but its links could not be refreshed."
+            die "update failed; restored the previous version."
+        fi
+        die "update failed while linking the new installation."
+    fi
+    rm -rf "$old" || warn "could not remove the update backup at $old."
+    say "tailor updated to $("$current/bin/tailor" version --short)."
+    if [ "$update_mode" = auto ]; then
+        say "TAILOR_UPDATE_APPLIED"
+    fi
+)
+
+cmd_auto_update() {
+    case "${1:-status}" in
+        on)
+            mkdir -p "$TAILOR_HOME"
+            touch "$TAILOR_HOME/auto-update"
+            say "Automatic updates enabled."
+            ;;
+        off)
+            rm -f "$TAILOR_HOME/auto-update"
+            say "Automatic updates disabled."
+            ;;
+        status)
+            if [ -f "$TAILOR_HOME/auto-update" ]; then
+                say "Automatic updates are enabled."
+            else
+                say "Automatic updates are disabled."
+            fi
+            ;;
+        check)
+            [ -f "$TAILOR_HOME/auto-update" ] && [ ! -f .tailor/session/lock.json ] || return 0
+            cmd_update auto || warn "automatic update did not complete; see the message above."
+            ;;
+        *)
+            die "usage: tailor auto-update [on|off|status|check]"
+            ;;
+    esac
 }
 
 cmd_uninstall() {
@@ -547,6 +622,7 @@ Usage: tailor <command>
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
   update      Update to the latest signed release and refresh the links.
+  auto-update [on|off|status]  Manage automatic signed updates.
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
@@ -560,6 +636,7 @@ main() {
     case "$command" in
         install) cmd_install ;;
         update) cmd_update ;;
+        auto-update) cmd_auto_update "$@" ;;
         uninstall) cmd_uninstall ;;
         version | --version | -v) cmd_version "$@" ;;
         relink) link_all ;;
