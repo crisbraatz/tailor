@@ -1,10 +1,54 @@
 import type { SiteLocale } from "../lib/site";
 
+export const externalReferences = {
+  git: { label: "Git", href: "https://git-scm.com/downloads/" },
+  powershell: {
+    label: "PowerShell",
+    href: "https://learn.microsoft.com/powershell/",
+  },
+  addy: {
+    label: "Addy Osmani · agent-skills",
+    href: "https://github.com/addyosmani/agent-skills",
+  },
+  webQuality: {
+    label: "Addy Osmani · web-quality-skills",
+    href: "https://github.com/addyosmani/web-quality-skills",
+  },
+  trailOfBits: {
+    label: "Trail of Bits",
+    href: "https://github.com/trailofbits/skills",
+  },
+  owasp: {
+    label: "OWASP Developer Guide",
+    href: "https://devguide.owasp.org/",
+  },
+  anthropic: {
+    label: "Anthropic",
+    href: "https://github.com/anthropics/skills",
+  },
+  vercel: {
+    label: "Vercel",
+    href: "https://github.com/vercel-labs/agent-skills",
+  },
+  emil: {
+    label: "Emil Kowalski",
+    href: "https://github.com/emilkowalski/skills",
+  },
+  osv: { label: "OSV-Scanner", href: "https://github.com/google/osv-scanner" },
+  gitleaks: { label: "Gitleaks", href: "https://github.com/gitleaks/gitleaks" },
+} as const;
+
+type ExternalReference = keyof typeof externalReferences;
+
 interface TechnicalSection {
   id: string;
   title: string;
   intro: string;
-  items: { label: string; description: string }[];
+  items: {
+    label: string;
+    description: string;
+    references?: ExternalReference[];
+  }[];
 }
 
 interface TechnicalCopy {
@@ -14,6 +58,7 @@ interface TechnicalCopy {
   installation: { title: string; prerequisite: string; details: string };
   sections: TechnicalSection[];
   protocol: string;
+  communityGuide: string;
   contribution: { heading: string; body: string };
 }
 
@@ -32,6 +77,7 @@ export const technicalContent = {
         "On macOS or Linux, run the command in your shell. On Windows, open PowerShell. The installer connects every supported AI tool it finds. If you work behind a proxy, set HTTPS_PROXY and, if needed, NO_PROXY before installing.",
     },
     protocol: "Read the Tailor protocol",
+    communityGuide: "Read the community files checklist",
     sections: [
       {
         id: "terminal-commands",
@@ -58,6 +104,29 @@ export const technicalContent = {
             label: "tailor version",
             description:
               "Shows the installed version. Add --report for details you can include in an issue.",
+          },
+        ],
+      },
+      {
+        id: "automatic-updates",
+        title: "Automatic updates",
+        intro:
+          "Run tailor update once if your installation predates automatic updates. Once enabled, Tailor checks for new releases at the start of a fresh AI session, at most once every 24 hours. It keeps your installed version if the network is unavailable or verification fails.",
+        items: [
+          {
+            label: "tailor auto-update on",
+            description:
+              "Enables checks for newer signed releases. The CLI and global skills update together. Start a new AI session after an update.",
+          },
+          {
+            label: "tailor auto-update status",
+            description:
+              "Shows whether automatic updates are enabled on this machine.",
+          },
+          {
+            label: "tailor auto-update off",
+            description:
+              "Turns off automatic checks. You can still run tailor update manually.",
           },
         ],
       },
@@ -170,21 +239,25 @@ export const technicalContent = {
             label: "Engineering",
             description:
               "Tailor policies, design patterns, refactoring, and Addy Osmani skills for planning, testing, review, documentation, and delivery.",
+            references: ["addy"],
           },
           {
             label: "Security",
             description:
               "OWASP-based secure coding guidance and Trail of Bits skills for security audits.",
+            references: ["owasp", "trailOfBits"],
           },
           {
             label: "Design and interaction",
             description:
               "Anthropic’s visual design guidance, Vercel’s web interface guidelines, and Emil Kowalski’s skills for interaction, motion, gestures, and prototyping.",
+            references: ["anthropic", "vercel", "emil"],
           },
           {
             label: "Accessibility and performance",
             description:
               "Mobile and desktop accessibility guidance, plus web accessibility and Core Web Vitals skills.",
+            references: ["webQuality"],
           },
         ],
       },
@@ -198,11 +271,40 @@ export const technicalContent = {
             label: "Before saving",
             description:
               "Tailor checks formatting, treats analyzer warnings as errors, runs the full test suite, and reviews readability against the project exemplar. It reviews security and accessibility, scans dependencies with OSV-Scanner, and checks for secrets with gitleaks.",
+            references: ["osv", "gitleaks"],
           },
           {
             label: "Between changes",
             description:
               "The repository’s .tailor/ directory records the project decisions, skills, and delivered features. Tailor checkpoints each interview answer and task locally, so you can resume an interruption.",
+          },
+        ],
+      },
+      {
+        id: "open-source",
+        title: "Files for open-source projects",
+        intro:
+          "When you start or adopt an open-source project, Tailor suggests the community files that are missing. Approve all, choose a subset, or skip the checklist. Tailor preserves existing files and license terms.",
+        items: [
+          {
+            label: "Project essentials",
+            description:
+              "README.md introduces the project. LICENSE records its terms. CHANGELOG.md lists notable changes.",
+          },
+          {
+            label: "Help and contribution",
+            description:
+              "CONTRIBUTING.md, CODE_OF_CONDUCT.md, SUPPORT.md, and SECURITY.md cover participation, support, and private vulnerability reporting.",
+          },
+          {
+            label: "Repository templates",
+            description:
+              "Bug report, feature request, and pull request templates follow the repository host’s conventions.",
+          },
+          {
+            label: "Optional files",
+            description:
+              "ACCESSIBILITY.md is suggested for public interfaces. CODEOWNERS is suggested when the host supports it and people or teams own specific areas.",
           },
         ],
       },
@@ -226,6 +328,7 @@ export const technicalContent = {
         "No macOS ou Linux, rode o comando no shell. No Windows, abra o PowerShell. O instalador conecta todas as ferramentas de IA compatíveis que encontrar. Se você usa um proxy, configure HTTPS_PROXY e, se necessário, NO_PROXY antes de instalar.",
     },
     protocol: "Leia o protocolo do Tailor",
+    communityGuide: "Veja o checklist de arquivos de comunidade",
     sections: [
       {
         id: "terminal-commands",
@@ -252,6 +355,29 @@ export const technicalContent = {
             label: "tailor version",
             description:
               "Mostra a versão instalada. Adicione --report para obter detalhes que você pode incluir em uma issue.",
+          },
+        ],
+      },
+      {
+        id: "automatic-updates",
+        title: "Atualizações automáticas",
+        intro:
+          "Se a sua instalação ainda não tem auto-update, rode tailor update uma vez. Depois de ativar, o Tailor verifica se há uma nova versão no início de uma sessão de IA, no máximo uma vez a cada 24 horas. Se estiver offline ou a verificação falhar, ele mantém a versão instalada.",
+        items: [
+          {
+            label: "tailor auto-update on",
+            description:
+              "Ativa a busca por versões assinadas. O CLI e as skills globais são atualizados juntos. Abra uma nova sessão de IA depois de atualizar.",
+          },
+          {
+            label: "tailor auto-update status",
+            description:
+              "Mostra se as atualizações automáticas estão ativadas nesta máquina.",
+          },
+          {
+            label: "tailor auto-update off",
+            description:
+              "Desativa a verificação automática. Você ainda pode rodar tailor update manualmente.",
           },
         ],
       },
@@ -363,21 +489,25 @@ export const technicalContent = {
             label: "Engenharia",
             description:
               "Políticas do Tailor, padrões de projeto, refatoração e skills do Addy Osmani para planejamento, testes, revisão, documentação e entrega.",
+            references: ["addy"],
           },
           {
             label: "Segurança",
             description:
               "Orientações de programação segura baseadas na OWASP e skills da Trail of Bits para auditorias de segurança.",
+            references: ["owasp", "trailOfBits"],
           },
           {
             label: "Design e interação",
             description:
               "Orientações de design visual da Anthropic, diretrizes da Vercel para interfaces web e skills do Emil Kowalski para interação, movimento, gestos e protótipos.",
+            references: ["anthropic", "vercel", "emil"],
           },
           {
             label: "Acessibilidade e desempenho",
             description:
               "Orientações de acessibilidade em dispositivos móveis e computadores, além de skills de acessibilidade web e Core Web Vitals.",
+            references: ["webQuality"],
           },
         ],
       },
@@ -391,11 +521,40 @@ export const technicalContent = {
             label: "Antes de salvar",
             description:
               "O Tailor verifica a formatação, trata os avisos dos analisadores como erros, executa todos os testes e revisa a legibilidade com base no código de referência do projeto. Também revisa segurança e acessibilidade, analisa dependências com OSV-Scanner e procura segredos com gitleaks.",
+            references: ["osv", "gitleaks"],
           },
           {
             label: "Entre mudanças",
             description:
               "O diretório .tailor/ do repositório registra decisões, skills e funcionalidades entregues. O Tailor registra localmente cada resposta da entrevista e cada tarefa para que você possa retomar o trabalho após uma interrupção.",
+          },
+        ],
+      },
+      {
+        id: "open-source",
+        title: "Arquivos para projetos open source",
+        intro:
+          "Ao criar ou adotar um projeto open source, o Tailor sugere os arquivos de comunidade que faltam. Aprove todos, escolha alguns ou pule a lista. Os arquivos existentes e os termos da licença são preservados.",
+        items: [
+          {
+            label: "Arquivos essenciais",
+            description:
+              "README.md apresenta o projeto. LICENSE registra os termos da licença. CHANGELOG.md lista as mudanças relevantes.",
+          },
+          {
+            label: "Ajuda e contribuição",
+            description:
+              "CONTRIBUTING.md, CODE_OF_CONDUCT.md, SUPPORT.md e SECURITY.md explicam como participar, pedir ajuda e relatar vulnerabilidades de forma privada.",
+          },
+          {
+            label: "Templates do repositório",
+            description:
+              "Os templates de bug, pedido de funcionalidade e pull request seguem as convenções da plataforma do repositório.",
+          },
+          {
+            label: "Arquivos opcionais",
+            description:
+              "O Tailor sugere ACCESSIBILITY.md quando há uma interface pública e CODEOWNERS quando há responsáveis por áreas específicas e a plataforma aceita esse arquivo.",
           },
         ],
       },
@@ -419,6 +578,7 @@ export const technicalContent = {
         "En macOS o Linux, ejecuta el comando en tu shell. En Windows, abre PowerShell. El instalador conecta todas las herramientas de IA compatibles que encuentra. Si usas un proxy, configura HTTPS_PROXY y, si hace falta, NO_PROXY antes de instalar.",
     },
     protocol: "Lee el protocolo de Tailor",
+    communityGuide: "Consulta la lista de archivos de comunidad",
     sections: [
       {
         id: "terminal-commands",
@@ -445,6 +605,29 @@ export const technicalContent = {
             label: "tailor version",
             description:
               "Muestra la versión instalada. Añade --report para obtener detalles que puedes incluir en un reporte.",
+          },
+        ],
+      },
+      {
+        id: "automatic-updates",
+        title: "Actualizaciones automáticas",
+        intro:
+          "Si tu instalación todavía no incluye esta opción, ejecuta tailor update una vez. Una vez activada, Tailor busca versiones nuevas al iniciar una sesión de IA, como máximo una vez cada 24 horas. Si no hay conexión o la verificación falla, conserva la versión instalada.",
+        items: [
+          {
+            label: "tailor auto-update on",
+            description:
+              "Activa la búsqueda de versiones firmadas. El CLI y las skills globales se actualizan juntos. Abre una sesión de IA nueva después de actualizar.",
+          },
+          {
+            label: "tailor auto-update status",
+            description:
+              "Muestra si las actualizaciones automáticas están activadas en este equipo.",
+          },
+          {
+            label: "tailor auto-update off",
+            description:
+              "Desactiva la comprobación automática. Puedes seguir ejecutando tailor update de forma manual.",
           },
         ],
       },
@@ -558,21 +741,25 @@ export const technicalContent = {
             label: "Ingeniería",
             description:
               "Políticas de Tailor, patrones de diseño, refactorización y skills de Addy Osmani para planificación, pruebas, revisión, documentación y entrega.",
+            references: ["addy"],
           },
           {
             label: "Seguridad",
             description:
               "Pautas de desarrollo seguro basadas en OWASP y skills de Trail of Bits para auditorías de seguridad.",
+            references: ["owasp", "trailOfBits"],
           },
           {
             label: "Diseño e interacción",
             description:
               "Pautas de diseño visual de Anthropic, directrices de Vercel para interfaces web y skills de Emil Kowalski para interacción, movimiento, gestos y prototipos.",
+            references: ["anthropic", "vercel", "emil"],
           },
           {
             label: "Accesibilidad y rendimiento",
             description:
               "Pautas de accesibilidad para móviles y equipos de escritorio, además de skills de accesibilidad web y Core Web Vitals.",
+            references: ["webQuality"],
           },
         ],
       },
@@ -586,11 +773,40 @@ export const technicalContent = {
             label: "Antes de guardar",
             description:
               "Tailor comprueba el formato, trata las advertencias de los analizadores como errores, ejecuta todas las pruebas y revisa la legibilidad con el código de referencia del proyecto. También revisa la seguridad y la accesibilidad, analiza las dependencias con OSV-Scanner y busca secretos con gitleaks.",
+            references: ["osv", "gitleaks"],
           },
           {
             label: "Entre cambios",
             description:
               "El directorio .tailor/ del repositorio guarda las decisiones, las skills y las funcionalidades entregadas. Tailor registra localmente cada respuesta de la entrevista y cada tarea para que puedas retomar el trabajo después de una interrupción.",
+          },
+        ],
+      },
+      {
+        id: "open-source",
+        title: "Archivos para proyectos de código abierto",
+        intro:
+          "Cuando creas o adoptas un proyecto de código abierto, Tailor propone los archivos de comunidad que faltan. Aprueba todos, elige algunos u omite la lista. Tailor conserva los archivos existentes y los términos de la licencia.",
+        items: [
+          {
+            label: "Archivos esenciales",
+            description:
+              "README.md presenta el proyecto. LICENSE registra los términos de la licencia. CHANGELOG.md enumera los cambios relevantes.",
+          },
+          {
+            label: "Ayuda y contribución",
+            description:
+              "CONTRIBUTING.md, CODE_OF_CONDUCT.md, SUPPORT.md y SECURITY.md explican cómo participar, pedir ayuda y notificar vulnerabilidades en privado.",
+          },
+          {
+            label: "Plantillas del repositorio",
+            description:
+              "Las plantillas para errores, solicitudes de funciones y pull requests siguen las convenciones de la plataforma del repositorio.",
+          },
+          {
+            label: "Archivos opcionales",
+            description:
+              "Tailor sugiere ACCESSIBILITY.md si hay una interfaz pública y CODEOWNERS si hay responsables de áreas concretas y la plataforma admite este archivo.",
           },
         ],
       },

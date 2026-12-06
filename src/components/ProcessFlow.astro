@@ -1,0 +1,231 @@
+---
+import { processContent } from "../content/process";
+import { localPath, type SiteLocale } from "../lib/site";
+import ScenarioTabs from "./ScenarioTabs.astro";
+
+interface Props {
+  locale: SiteLocale;
+}
+const { locale } = Astro.props;
+const copy = processContent[locale];
+const scenarios = ["feature", "scaffold"] as const;
+const skillLevels = ["global", "technology", "business"] as const;
+---
+
+<section id="process" class="process-band" aria-labelledby="process-title">
+  <div class="wrap">
+    <div class="process-heading">
+      <h2 id="process-title">{copy.title}</h2>
+      <p>{copy.intro}</p>
+    </div>
+    <ScenarioTabs
+      id="process-scenarios"
+      label={copy.label}
+      feature={copy.feature}
+      scaffold={copy.scaffold}
+    >
+      {scenarios.map((scenario) => (
+        <ol class="process-steps" role="list" slot={scenario}>
+          {copy.flows[scenario].map((step, index) => (
+            <li>
+              <span class="step-position" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+              <ul class="step-skills" role="list">
+                {step.skills.map((skill) => (
+                  <li>{copy.skills[skill]}</li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+      ))}
+    </ScenarioTabs>
+    <dl class="skill-key">
+      {skillLevels.map((skill) => (
+        <div>
+          <dt>{copy.skills[skill]}</dt>
+          <dd>{copy.skillDescriptions[skill]}</dd>
+        </div>
+      ))}
+    </dl>
+    <a
+      class="process-docs"
+      href={`${localPath(locale, "technical")}#skill-levels`}
+    >
+      {copy.docs} <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .process-band {
+    padding-block: var(--space-7) var(--space-8);
+    border-block: 1px solid var(--color-rule);
+    background: repeating-linear-gradient(
+      0deg,
+      transparent 0 23px,
+      color-mix(in srgb, var(--color-text) 6%, transparent) 23px 24px
+    );
+  }
+
+  .process-heading {
+    margin-block-end: var(--space-5);
+  }
+
+  .process-heading h2 {
+    max-inline-size: 25ch;
+    margin: 0;
+    font: 400 var(--text-display) / 1.02 var(--font-display);
+    text-wrap: balance;
+  }
+
+  .process-heading p {
+    max-inline-size: 58ch;
+    margin-block: var(--space-3) 0;
+    color: var(--color-muted);
+    font-size: var(--text-medium);
+  }
+
+  .process-steps {
+    --step-gap: var(--space-6);
+
+    display: grid;
+    gap: var(--step-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .process-steps > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-5);
+    border: 1px solid var(--color-rule);
+    box-shadow: var(--space-1) var(--space-1) 0
+      color-mix(in srgb, var(--color-text) 8%, transparent);
+    background: var(--color-surface);
+  }
+
+  .process-steps > li:not(:last-child)::after {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: var(--space-6);
+    block-size: var(--step-gap);
+    border-inline-start: 2px dashed var(--color-accent);
+    content: "";
+    pointer-events: none;
+  }
+
+  .step-position {
+    display: grid;
+    align-items: center;
+    inline-size: max-content;
+    min-inline-size: 2.5rem;
+    min-block-size: 2rem;
+    margin-block-end: var(--space-1);
+    border-block-end: 2px solid var(--color-accent);
+    font: 700 0.875rem / 1 var(--font-code);
+  }
+
+  .process-steps h3 {
+    margin: 0;
+    font: 400 var(--text-large) / 1.1 var(--font-display);
+    text-wrap: balance;
+  }
+
+  .process-steps p {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .step-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .step-skills > li {
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-small);
+    font-size: 0.8125rem;
+    font-weight: 650;
+  }
+
+  .skill-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-4) var(--space-5);
+    margin-block: var(--space-6) 0;
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-rule);
+  }
+
+  .skill-key dt {
+    font-weight: 700;
+  }
+
+  .skill-key dd {
+    margin: var(--space-1) 0 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .process-docs {
+    display: inline-flex;
+    gap: var(--space-2);
+    margin-block-start: var(--space-5);
+    font-weight: 650;
+    text-underline-offset: 0.22em;
+  }
+
+  @media (width >= 58rem) {
+    .process-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .process-steps > li:nth-child(4) {
+      grid-area: 2 / 3;
+    }
+
+    .process-steps > li:nth-child(5) {
+      grid-area: 2 / 2;
+    }
+
+    .process-steps > li:nth-child(6) {
+      grid-area: 2 / 1;
+    }
+
+    .process-steps
+      > li:is(
+        :nth-child(1),
+        :nth-child(2),
+        :nth-child(4),
+        :nth-child(5)
+      )::after {
+      inset-block-start: var(--space-6);
+      inset-inline-start: 100%;
+      inline-size: var(--step-gap);
+      block-size: 0;
+      border-block-start: 2px dashed var(--color-accent);
+      border-inline-start: 0;
+    }
+
+    .process-steps > li:is(:nth-child(4), :nth-child(5))::after {
+      inset-inline: auto 100%;
+    }
+
+    .process-steps > li:nth-child(3)::after {
+      inset-inline: auto var(--space-6);
+    }
+  }
+</style>

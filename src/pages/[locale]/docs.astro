@@ -3,7 +3,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import Installation from "../../components/Installation.astro";
 import { homeContent } from "../../content/home";
 import { shellCopy } from "../../content/shell";
-import { technicalContent } from "../../content/technical";
+import { externalReferences, technicalContent } from "../../content/technical";
 import { localizedPaths, publicPath } from "../../lib/site";
 import type { SiteLocale } from "../../lib/site";
 
@@ -55,6 +55,15 @@ const installationCopy = {
       <div id="installation" class="technical-section">
         <Installation copy={installationCopy} />
         <p>{copy.installation.details}</p>
+        <p>
+          <a href={externalReferences.git.href}>
+            {externalReferences.git.label}
+          </a>
+          ·{" "}
+          <a href={externalReferences.powershell.href}>
+            {externalReferences.powershell.label}
+          </a>
+        </p>
       </div>
       {copy.sections.map((section) => (
         <section id={section.id} class="technical-section">
@@ -65,16 +74,38 @@ const installationCopy = {
               <div>
                 <dt>
                   {section.id === "ai-commands" ||
-                  section.id === "terminal-commands" ? (
+                  section.id === "terminal-commands" ||
+                  section.id === "automatic-updates" ? (
                     <code>{item.label}</code>
                   ) : (
                     item.label
                   )}
                 </dt>
-                <dd>{item.description}</dd>
+                <dd>
+                  {item.description}
+                  {item.references && (
+                    <p class="technical-references">
+                      {item.references.map((reference, index) => (
+                        <>
+                          {index > 0 && " · "}
+                          <a href={externalReferences[reference].href}>
+                            {externalReferences[reference].label}
+                          </a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
+          {section.id === "open-source" && (
+            <p>
+              <a href={`${repository}/blob/main/core/open-source.md`}>
+                {copy.communityGuide} <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
           {section.id === "quality-and-memory" && (
             <p>
               <a href={`${repository}/blob/main/core/README.md`}>
@@ -116,3 +147,9 @@ const installationCopy = {
     </div>
   </div>
 </SiteLayout>
+
+<style>
+  .technical-section .technical-references {
+    margin-block: var(--space-2) 0;
+  }
+</style>

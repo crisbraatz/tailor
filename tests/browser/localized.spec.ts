@@ -19,16 +19,54 @@ for (const [path, language] of [
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           "Docs",
         );
+        await expect(page.locator(".technical-index li a")).toHaveCount(10);
         const sections = await page
-          .locator("#installation, #terminal-commands, #ai-commands")
+          .locator(".technical-article > [id]")
           .evaluateAll((elements) => elements.map((element) => element.id));
         expect(sections).toEqual([
           "installation",
           "terminal-commands",
+          "automatic-updates",
           "ai-commands",
+          "agent-roles",
+          "skill-levels",
+          "bundled-skills",
+          "quality-and-memory",
+          "open-source",
+          "contribution",
+        ]);
+        const bundledLinks = await page
+          .locator("#bundled-skills dd a")
+          .evaluateAll((links) =>
+            links.map((link) => link.getAttribute("href")),
+          );
+        expect(bundledLinks).toEqual([
+          "https://github.com/addyosmani/agent-skills",
+          "https://devguide.owasp.org/",
+          "https://github.com/trailofbits/skills",
+          "https://github.com/anthropics/skills",
+          "https://github.com/vercel-labs/agent-skills",
+          "https://github.com/emilkowalski/skills",
+          "https://github.com/addyosmani/web-quality-skills",
+        ]);
+        await expect(page.locator("#quality-and-memory dd a")).toHaveText([
+          "OSV-Scanner",
+          "Gitleaks",
         ]);
         await expect(page.locator("#ai-commands dt")).toHaveCount(10);
         await expect(page.locator("#terminal-commands dt")).toHaveCount(4);
+        const updates = page.locator("#automatic-updates");
+        await expect(updates.locator("dt code")).toHaveText([
+          "tailor auto-update on",
+          "tailor auto-update status",
+          "tailor auto-update off",
+        ]);
+        const community = page.locator("#open-source");
+        await expect(community).toContainText("ACCESSIBILITY.md");
+        await expect(community).toContainText("CODEOWNERS");
+        await expect(
+          community.locator('a[href$="/main/core/open-source.md"]'),
+        ).toBeVisible();
         await expect(
           page.locator('main a[href$="/main/CONTRIBUTING.md"]'),
         ).toBeVisible();

@@ -1,0 +1,155 @@
+---
+interface Props {
+  id: string;
+  label: string;
+  feature: string;
+  scaffold: string;
+}
+
+const { id, label, feature, scaffold } = Astro.props;
+const scenarios = [
+  { name: "scaffold", title: scaffold },
+  { name: "feature", title: feature },
+] as const;
+---
+
+<div class="scenario-tabs" data-scenario-tabs>
+  <div class="tab-list" role="tablist" aria-label={label} hidden>
+    {scenarios.map(({ name, title }, index) => (
+      <button
+        type="button"
+        role="tab"
+        id={`${id}-${name}-tab`}
+        aria-controls={`${id}-${name}-panel`}
+        aria-selected={index === 0 ? "true" : "false"}
+        tabindex={index === 0 ? 0 : -1}
+      >
+        {title}
+      </button>
+    ))}
+  </div>
+  {scenarios.map(({ name, title }) => (
+    <section
+      class="scenario-panel"
+      id={`${id}-${name}-panel`}
+      data-scenario-panel
+      aria-labelledby={`${id}-${name}-fallback`}
+    >
+      <p class="fallback-title" id={`${id}-${name}-fallback`}>
+        {title}
+      </p>
+      <slot name={name} />
+    </section>
+  ))}
+</div>
+
+<script>
+  for (const group of document.querySelectorAll<HTMLElement>(
+    "[data-scenario-tabs]",
+  )) {
+    const tabList = group.querySelector<HTMLElement>(":scope > [role=tablist]");
+    const tabs = Array.from(
+      tabList?.querySelectorAll<HTMLButtonElement>("[role=tab]") ?? [],
+    );
+    const panels = Array.from(
+      group.querySelectorAll<HTMLElement>(":scope > [data-scenario-panel]"),
+    );
+    const entries = tabs.flatMap((tab) => {
+      const panel = panels.find(
+        ({ id }) => id === tab.getAttribute("aria-controls"),
+      );
+      return panel ? [{ tab, panel }] : [];
+    });
+    const first = entries[0];
+    if (!tabList || !first || entries.length !== panels.length) continue;
+
+    function selectTab(selected: HTMLButtonElement) {
+      for (const { tab, panel } of entries) {
+        const isSelected = tab === selected;
+        tab.setAttribute("aria-selected", String(isSelected));
+        tab.tabIndex = isSelected ? 0 : -1;
+        panel.hidden = !isSelected;
+      }
+    }
+
+    for (const { tab, panel } of entries) {
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", tab.id);
+      panel.tabIndex = 0;
+      tab.addEventListener("click", () => selectTab(tab));
+    }
+
+    const directions = new Map([
+      ["ArrowLeft", -1],
+      ["ArrowRight", 1],
+    ]);
+    tabList.addEventListener("keydown", (event) => {
+      const current = entries.findIndex(({ tab }) => tab === event.target);
+      if (current < 0) return;
+
+      const direction = directions.get(event.key);
+      const destinations = new Map([
+        ["Home", 0],
+        ["End", entries.length - 1],
+      ]);
+      const next =
+        direction === undefined
+          ? destinations.get(event.key)
+          : (current + direction + entries.length) % entries.length;
+      const destination = next === undefined ? undefined : entries[next];
+      if (!destination) return;
+
+      event.preventDefault();
+      selectTab(destination.tab);
+      destination.tab.focus();
+    });
+
+    selectTab(first.tab);
+    tabList.hidden = false;
+  }
+</script>
+
+<style>
+  .tab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--color-rule);
+    background: var(--color-surface);
+  }
+
+  button {
+    min-block-size: 2.75rem;
+    flex: 1;
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid transparent;
+    background: transparent;
+    color: inherit;
+    font-size: 0.9375rem;
+    font-weight: 650;
+  }
+
+  button:hover {
+    border-color: var(--color-rule);
+  }
+
+  button[aria-selected="true"] {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-surface);
+  }
+
+  .scenario-panel {
+    margin-block-start: var(--space-4);
+  }
+
+  .fallback-title {
+    margin-block-end: var(--space-3);
+    font-weight: 650;
+  }
+
+  [role="tabpanel"] > .fallback-title {
+    display: none;
+  }
+</style>

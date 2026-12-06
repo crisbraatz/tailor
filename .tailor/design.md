@@ -27,7 +27,7 @@ Use Georgia for editorial headings, system sans for reading and controls, and sy
 
 Use a separate introduction and demo, with the hero focused on Tailor's promise and the first-use path. Place the tool strip directly below the hero. Center its heading and use the row itself as the accessible animation control. Arrange the benefits as icon-led editorial lists. Keep the navbar fixed at the top and compact on small screens.
 
-Give the coding demo a macOS-inspired window frame, a reset on the right, and an internally scrolling transcript. Keep the composer and Send the same height, with fixed replies inside the field. Keep explicit plan approval visible in the composer before implementation. Preserve the Docs sidebar and installation-first reading order. Give the brief locale entry a centered mark, a progress stitch, and a direct link for each supported locale.
+Give the coding demo a macOS-inspired window frame, a reset on the right, and an internally scrolling transcript. Keep the composer and Send the same height, with fixed replies inside the field. Give the demo and workflow diagram independent tab sets, with project creation first in each. Keep interview confirmation visible in the composer before planning begins. Place the workflow diagram after the demo and attach skill labels to the stages where they apply. Preserve the Docs sidebar and installation-first reading order. Give the brief locale entry a centered mark, a progress stitch, and a direct link for each supported locale.
 
 ## Signature
 

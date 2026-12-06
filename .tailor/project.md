@@ -25,7 +25,7 @@ The website uses `gh-pages` in `crisbraatz/tailor` as its source and save branch
 
 ## Features
 
-- [Official website experience](features/official-website.md) includes the three localized home and Docs pages, the branded language entry, the bakery demo, installation and first use, and links to the website source and project memory.
+- [Official website experience](features/official-website.md) includes the three localized home and Docs pages, the branded language entry, the Encore Festival demos and workflow diagrams, installation and first use, automatic updates, and open-source community files.
 - [Project exemplar](exemplar.md) identifies the reference files for future changes.
 
 ## Pending
@@ -36,3 +36,4 @@ Readability debt is zero. There is no inherited warnings baseline.
 
 - 2026-11-29 · `tailor-new-project` · Scaffold the official Tailor website on `gh-pages`.
 - 2026-11-30 · `tailor-add-feature` · Implement and approve the official website experience.
+- 2026-12-06 · `tailor-change-feature` · Expand the demos, explain both workflows and add Docs references.

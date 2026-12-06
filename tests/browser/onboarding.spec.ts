@@ -7,7 +7,11 @@ test("the guided feature interview records choices, completes delivery and resta
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tailor/en/");
-  const demo = page.locator("#demo");
+  await page
+    .locator("#demo")
+    .getByRole("tab", { name: "Add a feature" })
+    .click();
+  const demo = page.locator('#demo [data-demo-scenario="feature"]');
   await expect(page.locator(".hero #demo")).toHaveCount(0);
   const send = demo.locator("[data-demo-send]");
   const composer = demo.locator("[data-demo-composer]");
@@ -19,11 +23,7 @@ test("the guided feature interview records choices, completes delivery and resta
   await expect(composer).toHaveValue("");
   const transcript = demo.locator("[data-demo-transcript]");
   await expect(transcript).toContainText(initialRequest);
-  for (const choice of [
-    "Email",
-    "Two hours before pickup",
-    "Only when the customer opts in",
-  ]) {
+  for (const choice of ["Email", "First to join", "15 minutes to claim"]) {
     await expect(send).toBeDisabled();
     const before = await transcript.innerText();
     await demo.getByRole("button", { name: choice, exact: true }).click();
@@ -34,17 +34,26 @@ test("the guided feature interview records choices, completes delivery and resta
     await expect(transcript).toContainText(choice);
   }
   await expect(demo.locator("[data-demo-stage]")).toHaveCount(1);
-  await expect(transcript).toContainText("Plan");
+  await expect(transcript).toContainText("Interview summary");
+  await expect(demo.locator('[data-demo-stage="plan"]')).toHaveCount(0);
   const approve = demo.locator("[data-demo-approve]");
   await expect(approve).toHaveCount(1);
   await expect(approve).toBeVisible();
   await approve.click();
   await expect(demo.locator("[data-demo-complete]")).toBeVisible();
-  await expect(demo.locator("[data-demo-stage]")).toHaveCount(4);
-  for (const stage of ["Plan", "Implementation", "Review", "Complete"]) {
+  await expect(demo.locator("[data-demo-stage]")).toHaveCount(8);
+  for (const stage of [
+    "Plan",
+    "Project skills",
+    "Implementation",
+    "Tests",
+    "Fix and rerun",
+    "Review",
+    "Save",
+  ]) {
     await expect(transcript).toContainText(stage);
   }
-  await expect(demo).toContainText("feat: add pickup reminders");
+  await expect(demo).toContainText("feat: add a waitlist for sold-out sets");
   await scanAccessibility();
   await demo.locator("[data-demo-restart]").click();
   await expect(demo.locator("[data-demo-complete]")).toBeHidden();
@@ -156,7 +165,11 @@ test("normal motion types the interview and scrolls only the transcript during d
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/tailor/en/");
   await expect(page.locator("html")).toHaveCSS("scroll-behavior", "smooth");
-  const demo = page.locator("#demo");
+  await page
+    .locator("#demo")
+    .getByRole("tab", { name: "Add a feature" })
+    .click();
+  const demo = page.locator('#demo [data-demo-scenario="feature"]');
   const transcript = demo.locator("[data-demo-transcript]");
   const send = demo.locator("[data-demo-send]");
   await send.evaluate((button) => {
@@ -172,13 +185,17 @@ test("normal motion types the interview and scrolls only the transcript during d
   await expect(typing).toHaveText(/\S/);
   const partialQuestion = await typing.innerText();
   await expect(
-    demo.getByRole("button", { name: "SMS", exact: true }),
+    demo.getByRole("button", { name: "In-app alert", exact: true }),
   ).toBeVisible();
   const question = await demo.locator("[data-demo-status]").innerText();
   expect(question.startsWith(partialQuestion)).toBe(true);
   expect(partialQuestion.length).toBeLessThan(question.length);
 
-  for (const choice of ["SMS", "The day before pickup", "Ask at checkout"]) {
+  for (const choice of [
+    "In-app alert",
+    "Fans without another booking first",
+    "30 minutes to claim",
+  ]) {
     await demo.getByRole("button", { name: choice, exact: true }).click();
     await send.click();
     expect(await page.evaluate(() => window.scrollY)).toBe(documentPosition);
@@ -217,14 +234,19 @@ test.describe("without JavaScript", () => {
 
   test("the example remains readable", async ({ page }) => {
     await page.goto("/tailor/en/");
-    const transcript = page.locator("#demo [data-demo-transcript]");
+    const transcript = page.locator(
+      '#demo [data-demo-scenario="feature"] [data-demo-transcript]',
+    );
     await expect(
       transcript.getByText("Implementation", { exact: true }),
     ).toBeVisible();
     await expect(
       transcript.getByText("Saved project memory", { exact: true }),
     ).toBeVisible();
-    await expect(page.locator("#demo [data-demo-send]")).toBeHidden();
+    await expect(page.locator("#demo [data-demo-send]:visible")).toHaveCount(0);
+    await expect(
+      page.getByText("Project foundation saved", { exact: true }),
+    ).toBeVisible();
   });
 });
 
@@ -234,7 +256,11 @@ test("reset cancels the active typing turn and restores the prepared request", a
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install();
   await page.goto("/tailor/en/");
-  const demo = page.locator("#demo");
+  await page
+    .locator("#demo")
+    .getByRole("tab", { name: "Add a feature" })
+    .click();
+  const demo = page.locator('#demo [data-demo-scenario="feature"]');
   const composer = demo.locator("[data-demo-composer]");
   const send = demo.locator("[data-demo-send]");
   const reset = demo.locator("[data-demo-restart]");
@@ -258,7 +284,11 @@ test("fixed choices fit inside an equally tall mobile composer", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tailor/pt-br/");
-  const demo = page.locator("#demo");
+  await page
+    .locator("#demo")
+    .getByRole("tab", { name: "Adicionar uma funcionalidade" })
+    .click();
+  const demo = page.locator('#demo [data-demo-scenario="feature"]');
   const send = demo.locator("[data-demo-send]");
   const field = demo.locator(".composer-field");
   await send.click();
@@ -278,4 +308,78 @@ test("fixed choices fit inside an equally tall mobile composer", async ({
   );
   await choices.first().click();
   await expect(send).toBeEnabled();
+});
+
+test("the scaffold demo and workflow tabs are independent and keyboard accessible", async ({
+  page,
+  scanAccessibility,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tailor/en/");
+
+  const demoTabs = page.locator("#demo").getByRole("tablist");
+  const processTabs = page.locator("#process").getByRole("tablist");
+  const featureTab = demoTabs.getByRole("tab", { name: "Add a feature" });
+  const scaffoldTab = demoTabs.getByRole("tab", { name: "Start a project" });
+  const processScaffold = processTabs.getByRole("tab", {
+    name: "Start a project",
+  });
+  for (const tabs of [demoTabs, processTabs]) {
+    await expect(tabs.getByRole("tab")).toHaveText([
+      "Start a project",
+      "Add a feature",
+    ]);
+    await expect(tabs.getByRole("tab").first()).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  }
+  await scaffoldTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(featureTab).toBeFocused();
+  await expect(featureTab).toHaveAttribute("aria-selected", "true");
+  await expect(processScaffold).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowLeft");
+  await expect(scaffoldTab).toBeFocused();
+
+  const demo = page.locator('[data-demo-scenario="scaffold"]');
+  const composer = demo.locator("[data-demo-composer]");
+  const send = demo.locator("[data-demo-send]");
+  const initialRequest = await composer.inputValue();
+  await send.click();
+  for (const choice of [
+    "Mobile website",
+    "Festival pass and set reservations",
+    "Preview and production",
+  ]) {
+    await demo.getByRole("button", { name: choice, exact: true }).click();
+    await send.click();
+  }
+  await expect(demo.locator('[data-demo-stage="implementation"]')).toHaveCount(
+    0,
+  );
+  await demo.getByRole("button", { name: "Confirm decisions" }).click();
+  await expect(demo.locator("[data-demo-complete]")).toContainText(
+    "chore: scaffold Encore Festival",
+  );
+  await scaffoldTab.focus();
+  await page.keyboard.press("End");
+  await expect(featureTab).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(demo.locator("[data-demo-complete]")).toBeVisible();
+  await demo.getByRole("button", { name: "Restart session" }).click();
+  await expect(composer).toHaveValue(initialRequest);
+
+  const workflow = page.locator("#process");
+  await processTabs.getByRole("tab", { name: "Start a project" }).click();
+  const panel = workflow.getByRole("tabpanel", { name: "Start a project" });
+  await expect(panel.getByRole("heading", { level: 3 })).toHaveCount(6);
+  await expect(panel).toContainText("Global skills");
+  await expect(panel).toContainText("Technology and style");
+  await expect(panel).toContainText("Business skills");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await scanAccessibility();
 });
