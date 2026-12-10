@@ -7,6 +7,8 @@ license: MIT
 
 # tailor-resume-session
 
+Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of this command.
+
 1. Read `~/.tailor/app/core/README.md`, every file it lists, and the policies skill.
 2. Identify the running tool ([tiers](~/.tailor/app/core/tiers.md)).
 3. No `.tailor/session/lock.json` → tell the user there is nothing to resume and run the `tailor` entry

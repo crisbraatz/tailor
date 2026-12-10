@@ -201,9 +201,16 @@ verify_tag() {
 main() {
     say "Installing tailor into $TAILOR_HOME"
     ensure_git
-    if [ -x "$TAILOR_HOME/app/bin/tailor" ]; then
-        say "tailor is already installed; updating instead."
-        exec "$TAILOR_HOME/app/bin/tailor" update
+    cli="$TAILOR_HOME/app/bin/tailor"
+    if [ ! -x "$cli" ] && [ -x "$TAILOR_HOME/app.old/bin/tailor" ]; then
+        cli="$TAILOR_HOME/app.old/bin/tailor"
+    fi
+    if [ -x "$cli" ]; then
+        # Tailor 1.1 and earlier need their signed-release bridge once, before normal preflight exists.
+        if [ ! -f "$(dirname "$cli")/../core/start.md" ]; then
+            "$cli" update || exit $?
+        fi
+        exec "$cli" install
     fi
     mkdir -p "$TAILOR_HOME"
     staging="$TAILOR_HOME/app.new"
@@ -211,6 +218,7 @@ main() {
     if [ -n "${TAILOR_SOURCE:-}" ]; then
         warn "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $TAILOR_SOURCE."
         git clone --quiet --depth 1 "$TAILOR_SOURCE" "$staging" || die "could not copy $TAILOR_SOURCE."
+        touch "$staging/.tailor-development"
     else
         refs="$(retry_twice git ls-remote --tags --refs "$TAILOR_REPO" 'v*')" \
             || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
@@ -225,7 +233,7 @@ main() {
         fi
     fi
     mv "$staging" "$TAILOR_HOME/app"
-    exec "$TAILOR_HOME/app/bin/tailor" install
+    TAILOR_PREFLIGHT_DONE=1 exec "$TAILOR_HOME/app/bin/tailor" install
 }
 
 main "$@"

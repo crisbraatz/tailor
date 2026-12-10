@@ -209,9 +209,18 @@ Confirm-Git
 
 $app = Join-Path $TailorHome 'app'
 $cli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
+if (-not (Test-Path $cli)) {
+    $backup = Join-Path $TailorHome 'app.old/bin/tailor.ps1'
+    if (Test-Path $backup) { $cli = $backup }
+}
 if (Test-Path $cli) {
-    Write-Info 'tailor is already installed; updating instead.'
-    & $cli update
+    # Tailor 1.1 and earlier need their signed-release bridge once, before normal preflight exists.
+    if (-not (Test-Path (Join-Path (Split-Path -Parent $cli) '../core/start.md'))) {
+        & $cli update
+        if (-not $?) { Exit-Tailor 'could not migrate the existing installation.' }
+    }
+    & $cli install
+    if (-not $?) { Exit-Tailor 'could not refresh the existing installation.' }
     return
 }
 
@@ -224,6 +233,7 @@ if (Test-Path $staging) {
 if ($env:TAILOR_SOURCE) {
     Write-Caution "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $env:TAILOR_SOURCE."
     Invoke-Git @('clone', '--quiet', '--depth', '1', $env:TAILOR_SOURCE, $staging) | Out-Null
+    New-Item -ItemType File -Path (Join-Path $staging '.tailor-development') | Out-Null
 }
 else {
     try {
@@ -253,5 +263,13 @@ else {
 }
 
 Move-Item $staging $app
-& $cli install
+$previousPreflight = $env:TAILOR_PREFLIGHT_DONE
+try {
+    $env:TAILOR_PREFLIGHT_DONE = '1'
+    & $cli install
+    if (-not $?) { Exit-Tailor 'could not finish linking the installation.' }
+}
+finally {
+    $env:TAILOR_PREFLIGHT_DONE = $previousPreflight
+}
 }

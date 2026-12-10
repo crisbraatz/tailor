@@ -7,7 +7,7 @@ license: MIT
 
 # tailor-save-mode
 
-1. Follow the fresh-session check in [core/README.md](~/.tailor/app/core/README.md), then read
+1. Follow the command startup procedure in [core/README.md](~/.tailor/app/core/README.md), then read
    `~/.tailor/app/core/git.md` and the policies skill.
 2. Read `.tailor/state.json` → `saveMode` (missing project state → explain that the project needs
    `tailor-new-project` or `tailor-adopt-project` first, and stop).

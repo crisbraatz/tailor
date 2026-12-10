@@ -7,7 +7,8 @@ license: MIT
 
 # Tailor
 
-Read `~/.tailor/app/core/README.md` and `~/.tailor/app/skills/own/tailor-policies/SKILL.md` first.
+Follow command startup in `~/.tailor/app/core/README.md` first, then read the policies skill from
+the selected directory.
 Talk in the user's language; adapt to their profile when `.tailor/state.json` has one.
 
 ## Decide the next step

@@ -7,6 +7,8 @@ license: MIT
 
 # tailor-new-project
 
+Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of this command.
+
 ## 0. Start
 
 1. Read `~/.tailor/app/core/README.md` and every file it lists, and the policies skill.

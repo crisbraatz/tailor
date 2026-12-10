@@ -35,9 +35,15 @@ Describe 'tailor.ps1' {
     It 'lists the commands in help' {
         $result = Invoke-Tailor @('help')
         $result.ExitCode | Should -Be 0
-        foreach ($command in 'install', 'update', 'auto-update', 'uninstall', 'version') {
+        foreach ($command in 'install', 'uninstall', 'version') {
             $result.Output | Should -Match $command
         }
+    }
+
+    It 'omits and rejects manual self-update commands' {
+        (Invoke-Tailor @('help')).Output | Should -Not -Match 'auto-update|Update to'
+        (Invoke-Tailor @('update')).ExitCode | Should -Be 2
+        (Invoke-Tailor @('auto-update')).ExitCode | Should -Be 2
     }
 
     It 'exits with status 2 for an unknown command' {
@@ -102,7 +108,7 @@ Describe 'tailor.ps1' {
         $env:TAILOR_HOME | Should -Not -Exist
         [Environment]::GetEnvironmentVariable('Path', 'User') | Should -Not -Match '\.tailor'
     }
-    It 'updates signed releases only after opt-in and the daily interval' {
+    It 'shares the automatic check and retains a consistent protocol across signed releases' {
         $remote = Join-Path $script:Sandbox 'remote'
         $key = Join-Path $script:Sandbox 'test-key'
         $emptyPassphrase = if ($PSVersionTable.PSVersion.Major -le 5) { '""' } else { '' }
@@ -112,6 +118,9 @@ Describe 'tailor.ps1' {
         New-Item -ItemType Directory -Path (Join-Path $remote 'bin'), (Join-Path $remote 'trust'),
             (Join-Path $remote 'commands'), (Join-Path $remote 'adapters') | Out-Null
         Copy-Item $script:Cli (Join-Path $remote 'bin/tailor.ps1')
+        foreach ($entry in 'core', 'skills', 'templates', 'models.json') {
+            Copy-Item -LiteralPath (Join-Path $script:Repo $entry) -Destination $remote -Recurse
+        }
         Set-Content (Join-Path $remote 'commands/.keep') ''
         Set-Content (Join-Path $remote 'adapters/.keep') ''
         Set-Content (Join-Path $remote 'trust/allowed_signers') "test-release $(Get-Content "$key.pub")" -Encoding Ascii
@@ -132,10 +141,28 @@ Describe 'tailor.ps1' {
         $env:TAILOR_REPO = $remote
         Push-Location $script:Sandbox
         try {
-            & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update check
+            # TAILOR_HOME is the sandbox's .tailor. Use a separate working directory for the project.
+            $projectRoot = Join-Path $script:Sandbox 'project'
+            $project = Join-Path $projectRoot '.tailor/session'
+            New-Item -ItemType Directory -Path $project -Force | Out-Null
+            Set-Location $projectRoot
+            Set-Content (Join-Path $project 'lock.json') 'checkpoint'
+            $first = (& $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start | Out-String).Trim()
+            $first | Should -Be (Join-Path $env:TAILOR_HOME 'snapshots/v1.0.0')
             $stamp | Should -Not -Exist
-            & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update on
-            & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update check
+            Remove-Item (Join-Path $project 'lock.json')
+            $lockFile = [IO.File]::Open((Join-Path $env:TAILOR_HOME 'release.lock'), [IO.FileMode]::OpenOrCreate,
+                [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            try {
+                $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli version --short 2>&1 | Out-String
+                $result.Trim() | Should -Be 'v1.0.0'
+                $stamp | Should -Not -Exist
+            }
+            finally {
+                $lockFile.Dispose()
+            }
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli version --short 2>&1 | Out-String
+            $result.Trim() | Should -Be 'v1.0.0'
             $stamp | Should -Exist
 
             Set-Content (Join-Path $remote 'release-marker') 'second'
@@ -143,24 +170,40 @@ Describe 'tailor.ps1' {
             & git @fixtureGit commit --quiet -m second
             & git @fixtureGit tag -s -m second v1.1.0
             $LASTEXITCODE | Should -Be 0
-            & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update check
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start | Out-String
+            $result.Trim() | Should -Be $first
             (Get-Content (Join-Path $installed 'release-marker')) | Should -Be 'first'
-            Set-Content $stamp '1'
-            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update check 2>&1 | Out-String
-            $result | Should -Match 'TAILOR_UPDATE_APPLIED'
+            Set-Content (Join-Path $project 'lock.json') 'checkpoint'
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start --schema 2>&1 | Out-String
+            $result.Trim() | Should -Be (Join-Path $env:TAILOR_HOME 'snapshots/v1.1.0')
             (Get-Content (Join-Path $installed 'release-marker')) | Should -Be 'second'
+            (Get-Content (Join-Path $project 'lock.json')) | Should -Be 'checkpoint'
+            Set-Content (Join-Path $project 'app-version') 'v1.0.0'
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start | Out-String
+            $result.Trim() | Should -Be $first
+            Remove-Item (Join-Path $project 'lock.json')
             Join-Path $env:TAILOR_HOME 'app.old' | Should -Not -Exist
 
-            Set-Content (Join-Path $remote 'bin/tailor.ps1') 'exit 1'
+            Set-Content (Join-Path $remote 'release-marker') 'third'
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m third
             & git @fixtureGit tag -s -m third v1.2.0
             $LASTEXITCODE | Should -Be 0
             Set-Content $stamp '1'
-            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli auto-update check 2>&1 | Out-String
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli version --short 2>&1 | Out-String
+            $result.Trim() | Should -Be 'v1.2.0'
+            (Get-Content (Join-Path $installed 'release-marker')) | Should -Be 'third'
+
+            Set-Content (Join-Path $remote 'bin/tailor.ps1') 'exit 1'
+            & git @fixtureGit add .
+            & git @fixtureGit commit --quiet -m fourth
+            & git @fixtureGit tag -s -m fourth v1.3.0
+            $LASTEXITCODE | Should -Be 0
+            Set-Content $stamp '1'
+            $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start 2>&1 | Out-String
             $result | Should -Match 'restored the previous version'
-            $result | Should -Not -Match 'TAILOR_UPDATE_APPLIED'
-            (Get-Content (Join-Path $installed 'release-marker')) | Should -Be 'second'
+            ($result.Trim() -split '\r?\n')[-1] | Should -Be (Join-Path $env:TAILOR_HOME 'snapshots/v1.2.0')
+            (Get-Content (Join-Path $installed 'release-marker')) | Should -Be 'third'
         }
         finally {
             Pop-Location
