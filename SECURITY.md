@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release receives security fixes. `tailor update` moves you to it.
+Only the latest release receives security fixes. Release installations apply signed updates automatically.
 
 | Version | Supported |
 |---|---|

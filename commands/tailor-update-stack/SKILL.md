@@ -7,6 +7,8 @@ license: MIT
 
 # tailor-update-stack
 
+Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of this command.
+
 ## 0. Start
 
 Same as `tailor-add-feature` step 0 (`initialized: true` required; lock and checkpoint).

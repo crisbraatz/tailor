@@ -4,6 +4,7 @@
 setup() {
     REPO="$(cd "$BATS_TEST_DIRNAME/.." && pwd -P)"
     SANDBOX="$(mktemp -d)"
+    SANDBOX="$(cd "$SANDBOX" && pwd -P)"
     export HOME="$SANDBOX"
     export TAILOR_HOME="$SANDBOX/.tailor"
     export TAILOR_SKIP_GIT_CHECK=1
@@ -21,7 +22,7 @@ teardown() {
 @test "help lists the commands" {
     run "$CLI" help
     [ "$status" -eq 0 ]
-    for command in install update auto-update uninstall version; do
+    for command in install uninstall version; do
         [[ "$output" == *"$command"* ]]
     done
 }
@@ -151,15 +152,14 @@ teardown() {
     [ -d "$TAILOR_HOME" ]
 }
 
-@test "update refuses releases when no trusted key is configured" {
-    remote="$SANDBOX/remote"
-    git init --quiet "$remote"
-    git -C "$remote" -c user.name=t -c user.email=t@t commit --quiet --allow-empty -m init
-    git -C "$remote" tag v9.9.9
-    TAILOR_REPO="$remote" run "$CLI" update
-    [ "$status" -eq 1 ]
-    [[ "$output" == *"trusted"* ]]
-    [ -L "$TAILOR_HOME/app" ]
+@test "manual self-update commands are absent from help and dispatch" {
+    run "$CLI" help
+    [[ "$output" != *"auto-update"* ]]
+    [[ "$output" != *"Update to"* ]]
+    run "$CLI" update
+    [ "$status" -eq 2 ]
+    run "$CLI" auto-update
+    [ "$status" -eq 2 ]
 }
 
 prepare_signed_update() {
@@ -168,6 +168,7 @@ prepare_signed_update() {
     git init --quiet "$remote"
     ssh-keygen -q -t ed25519 -N '' -f "$key"
     mkdir -p "$remote/bin" "$remote/trust"
+    cp -R "$REPO/core" "$REPO/skills" "$REPO/templates" "$REPO/models.json" "$remote/"
     cp "$REPO/bin/tailor" "$remote/bin/tailor"
     printf 'test-release %s\n' "$(cat "$key.pub")" > "$remote/trust/allowed_signers"
     mkdir -p "$remote/adapters/claude-code" "$remote/commands/tailor"
@@ -191,66 +192,186 @@ publish_test_update() {
     git -C "$remote" -c user.name=t -c user.email=t@t -c gpg.format=ssh -c user.signingkey="$key" tag -sm release v1.1.0
 }
 
-@test "automatic update requires opt-in, skips interrupted work, and checks once per day" {
+@test "CLI and agent share the daily check without opt-in and installed snapshots stay readable" {
     prepare_signed_update
-    run "$CLI" auto-update status
-    [[ "$output" == *"disabled"* ]]
-    "$CLI" auto-update check
-    [ ! -e "$TAILOR_HOME/auto-update.last" ]
-    "$CLI" auto-update on
-
     cd "$SANDBOX"
     mkdir -p .tailor/session
     touch .tailor/session/lock.json
-    "$CLI" auto-update check
+    first="$TAILOR_HOME/snapshots/v1.0.0"
+    [ "$("$CLI" __agent-start)" = "$first" ]
     [ ! -e "$TAILOR_HOME/auto-update.last" ]
     rm .tailor/session/lock.json
-    "$CLI" auto-update check
 
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ -s "$TAILOR_HOME/auto-update.last" ]
     printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
     publish_test_update
-    "$CLI" auto-update check
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$("$CLI" __agent-start)" = "$first" ]
     printf '1\n' > "$TAILOR_HOME/auto-update.last"
 
-    run "$CLI" auto-update check
+    run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [[ "$output" == *"TAILOR_UPDATE_APPLIED"* ]]
-    [ "$("$CLI" version --short)" = v1.1.0 ]
+    [ "$output" = v1.1.0 ]
+    second="$TAILOR_HOME/snapshots/v1.1.0"
+    [ "$("$CLI" __agent-start)" = "$second" ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
+    [ "$(cat "$first/commands/tailor/SKILL.md")" = 'first version' ]
     [ ! -e "$TAILOR_HOME/app.old" ]
-    "$CLI" auto-update off
     [ ! -e "$TAILOR_HOME/auto-update" ]
+    touch .tailor/session/lock.json
+    printf 'v1.0.0\n' > .tailor/session/app-version
+    [ "$("$CLI" __agent-start)" = "$first" ]
+}
+
+@test "agent schema recovery bypasses the throttle and returns the new protocol in one invocation" {
+    prepare_signed_update
+    cd "$SANDBOX"
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    mkdir -p .tailor/session
+    printf 'checkpoint\n' > .tailor/session/lock.json
+    printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
+    publish_test_update
+    run "$CLI" __agent-start --schema
+    [ "$status" -eq 0 ]
+    [ "$output" = "$TAILOR_HOME/snapshots/v1.1.0" ]
+    [ "$(cat "$output/commands/tailor/SKILL.md")" = 'second version' ]
+    [ "$(cat .tailor/session/lock.json)" = checkpoint ]
 }
 
 @test "automatic update rolls back when the signed release cannot refresh its links" {
     prepare_signed_update
     printf '#!/bin/sh\nexit 1\n' > "$remote/bin/tailor"
     publish_test_update
-    "$CLI" auto-update on
-    run "$CLI" auto-update check
+    run "$CLI" __agent-start
     [ "$status" -eq 0 ]
     [[ "$output" == *"restored the previous version"* ]]
-    [[ "$output" != *"TAILOR_UPDATE_APPLIED"* ]]
     [ "$("$CLI" version --short)" = v1.0.0 ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'first version' ]
-    [ ! -e "$TAILOR_HOME/update.lock" ]
+    [ ! -L "$TAILOR_HOME/release.lock" ]
 }
 
 @test "automatic update leaves the installation intact when offline or offered an unsigned release" {
     prepare_signed_update
-    "$CLI" auto-update on
-    TAILOR_REPO="$SANDBOX/unavailable" run "$CLI" auto-update check
+    TAILOR_REPO="$SANDBOX/unavailable" run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$output" = v1.0.0 ]
     [ -s "$TAILOR_HOME/auto-update.last" ]
 
     git -C "$remote" -c tag.gpgsign=false tag v1.1.0
     printf '1\n' > "$TAILOR_HOME/auto-update.last"
-    run "$CLI" auto-update check
+    run "$CLI" __agent-start
     [ "$status" -eq 0 ]
     [[ "$output" == *"not signed by a trusted key"* ]]
-    [[ "$output" != *"TAILOR_UPDATE_APPLIED"* ]]
     [ "$("$CLI" version --short)" = v1.0.0 ]
     [ ! -e "$TAILOR_HOME/app.old" ]
+}
+
+@test "a recovered installation launch restores the backup and releases an abandoned lock" {
+    prepare_signed_update
+    "$CLI" install
+    printf '%s\n' "$(date +%s)" > "$TAILOR_HOME/auto-update.last"
+    mv "$TAILOR_HOME/app" "$TAILOR_HOME/app.old"
+    sleep 0 &
+    dead_owner=$!
+    wait "$dead_owner"
+    ln -s "$dead_owner" "$TAILOR_HOME/release.lock"
+    run "$TAILOR_HOME/bin/tailor" version --short
+    [ "$status" -eq 0 ]
+    [ "$output" = v1.0.0 ]
+    [ -d "$TAILOR_HOME/app" ]
+    [ ! -e "$TAILOR_HOME/app.old" ]
+    [ ! -L "$TAILOR_HOME/release.lock" ]
+}
+
+@test "development installations skip checking even when the working copy has a stable tag" {
+    prepare_signed_update
+    touch "$TAILOR_HOME/app/.tailor-development"
+    run "$CLI" version --short
+    [ "$status" -eq 0 ]
+    [ "$output" = v1.0.0 ]
+    [ ! -e "$TAILOR_HOME/auto-update.last" ]
+}
+
+@test "a live updater does not block another command or consume its check interval" {
+    prepare_signed_update
+    ln -s "$$" "$TAILOR_HOME/release.lock"
+    run "$CLI" version --short
+    [ "$status" -eq 0 ]
+    [ "$output" = v1.0.0 ]
+    [ ! -e "$TAILOR_HOME/auto-update.last" ]
+    [ "$(readlink "$TAILOR_HOME/release.lock")" = "$$" ]
+}
+
+@test "the linked commands for every adapter can select the same updated agent snapshot" {
+    prepare_signed_update
+    cp -R "$REPO/adapters/." "$remote/adapters/"
+    mkdir -p "$HOME/.codex" "$HOME/.gemini/antigravity-cli" "$HOME/.copilot/session-state" "$HOME/.vscode"
+    printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
+    publish_test_update
+    run "$CLI" __agent-start
+    [ "$status" -eq 0 ]
+    [ "$output" = "$TAILOR_HOME/snapshots/v1.1.0" ]
+    for skills in .claude/skills .agents/skills .gemini/config/skills .copilot/skills; do
+        [ "$(cat "$HOME/$skills/tailor/SKILL.md")" = 'second version' ]
+    done
+    for adapter in claude-code codex antigravity copilot-cli copilot-vscode; do
+        [ -f "$output/adapters/$adapter/adapter.json" ]
+    done
+    [ "$(cat "$output/commands/tailor/SKILL.md")" = 'second version' ]
+    [ -f "$output/core/start.md" ]
+    [ -f "$output/skills/own/tailor-policies/SKILL.md" ]
+    [ -f "$output/templates/agents/claude-code/tailor-planner.md" ]
+    [ -f "$output/templates/agents/copilot/tailor-planner.agent.md" ]
+}
+
+@test "an unreachable Git transport cannot hold up a command indefinitely" {
+    prepare_signed_update
+    export TAILOR_TEST_GIT="$(command -v git)"
+    mkdir -p "$SANDBOX/bin"
+    cat > "$SANDBOX/bin/git" <<'STUB'
+#!/bin/sh
+if [ "${3:-}" = ls-remote ]; then
+    exec sleep 30
+fi
+exec "$TAILOR_TEST_GIT" "$@"
+STUB
+    chmod +x "$SANDBOX/bin/git"
+    started=$SECONDS
+    PATH="$SANDBOX/bin:$PATH" run "$CLI" version --short
+    [ "$status" -eq 0 ]
+    [ "$output" = v1.0.0 ]
+    [ "$((SECONDS - started))" -lt 25 ]
+    [ -s "$TAILOR_HOME/auto-update.last" ]
+}
+
+@test "the installer migrates the Tailor 1.1.0 CLI to a signed release with automatic startup" {
+    prepare_signed_update
+    git -C "$REPO" show v1.1.0:bin/tailor > "$CLI"
+    rm "$TAILOR_HOME/app/core/start.md"
+    printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
+    publish_test_update
+
+    export TAILOR_TEST_GIT="$(command -v git)"
+    mkdir -p "$SANDBOX/bin"
+    cat > "$SANDBOX/bin/git" <<'STUB'
+#!/bin/sh
+if [ "$1" = --version ]; then
+    echo 'git version 99.0.0'
+    exit 0
+fi
+for arg do
+    if [ "$arg" = https://github.com/git/git ]; then exit 0; fi
+done
+exec "$TAILOR_TEST_GIT" "$@"
+STUB
+    cat > "$SANDBOX/bin/brew" <<'STUB'
+#!/bin/sh
+echo '==> git: stable 99.0.0'
+STUB
+    chmod +x "$SANDBOX/bin/git" "$SANDBOX/bin/brew"
+    PATH="$SANDBOX/bin:$PATH" run "$REPO/install.sh"
+    [ "$status" -eq 0 ]
+    [ "$("$TAILOR_HOME/bin/tailor" version --short)" = v1.1.0 ]
+    [ "$("$TAILOR_HOME/bin/tailor" __agent-start)" = "$TAILOR_HOME/snapshots/v1.1.0" ]
+    [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
 }

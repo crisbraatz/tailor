@@ -2,6 +2,14 @@
 
 All notable changes follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Changed
+
+- Tailor checks for signed releases automatically on terminal and agent command startup. Agent
+  commands use one version of Tailor’s instructions throughout the command and can continue in the
+  same conversation. Release installations no longer expose manual self-update commands.
+
 ## 1.1.0 — 2026-12-05
 
 ### Added
@@ -17,12 +25,11 @@ First stable release.
 
 ### Added
 
-- **Command-line tool** for Linux and macOS (POSIX sh) and Windows (PowerShell 5.1+): `install`, `update`,
-  `uninstall` and `version` (`--short`, `--report`).
+- **Command-line tool** for Linux and macOS (POSIX sh) and Windows (PowerShell 5.1+): installation, maintenance, removal and version reporting (`--short`, `--report`).
 - **One-line installers** (`install.sh`, `install.ps1`) that check git, ask before installing or updating
   it, and only install release tags signed by a trusted key.
 - **AI tool adapters** for Claude Code, Codex, Antigravity CLI, GitHub Copilot CLI and GitHub Copilot in
-  VS Code. Tools are detected on every `install` and `update`; links of tools that disappeared are removed,
+  VS Code. Tools are detected on installation and when links are refreshed; links of tools that disappeared are removed,
   and folders Tailor did not create are never replaced.
 - **AI commands**: `tailor`, `tailor-new-project`, `tailor-adopt-project`, `tailor-add-feature`,
   `tailor-change-feature`, `tailor-remove-feature`, `tailor-resume-session`, `tailor-update-stack`,
