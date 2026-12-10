@@ -38,8 +38,9 @@ Same as `tailor-add-feature` step 0.
 5. **Threat modeling** when the change touches sensitive data, money or authentication.
 6. **Pending items**: suggest fixing part of the inherited warnings or readability debt in the touched area.
 
-Design changes, new technologies and breaking data changes follow the same rules as
-`tailor-add-feature` (one decision per question, level 2 skills, ADRs, backup and migration guide).
+Design changes, delivery/repository changes, new technologies and breaking data changes follow the same
+rules as `tailor-add-feature` (one decision per question, level 2 skills, ADRs, backup and migration
+guide, and confirming undecided repository settings only when relevant).
 
 Summarize and ask for one confirmation.
 
@@ -52,6 +53,9 @@ project has no exemplar yet, this change does not create one; the next `tailor-a
 
 ## 6. Save
 
-1. Update `features/<slug>.md` (with the change date), `project.md` → Features and History, business skills.
+1. Update `features/<slug>.md` (with the change date), `project.md` → Features and History, business
+   skills, and backfill any missing additive `.tailor/` fields per
+   [migrations](~/.tailor/app/core/migrations.md) (refreshing `docs/repository.md` only if repository
+   policy was confirmed or updated).
 2. Commit and push: `fix: ...` for bugs, `feat: ...` for behavior changes, `refactor: ...` for debt work.
 3. Delete `.tailor/session/` and tell the user what changed.

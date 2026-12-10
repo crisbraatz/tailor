@@ -30,14 +30,29 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 ```json
 {
   "schemaVersion": 1,
-  "tailorVersion": "v1.0.0",
+  "tailorVersion": "v1.1.0",
   "initialized": true,
   "initializedBy": "tailor-new-project",
   "profile": "layperson",
   "saveMode": "main",
   "platforms": ["web", "api"],
   "environments": ["local", "production"],
-  "repository": { "remote": "origin", "host": "github" },
+  "repository": {
+    "remote": "origin",
+    "host": "github",
+    "provider": "github",
+    "defaultBranch": "main",
+    "visibility": "private",
+    "collaboration": "solo",
+    "protection": {
+      "branchProtected": false,
+      "requirePullRequest": false,
+      "requireReviews": false,
+      "requiredChecks": [],
+      "blockForcePushAndDeletion": true,
+      "releasePermissions": false
+    }
+  },
   "exemplar": null,
   "pending": {
     "warningsBaseline": null,
@@ -50,10 +65,27 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 - `initialized` becomes `true` only when `tailor-new-project` or `tailor-adopt-project` finishes
   successfully. Every other command except `tailor`, `tailor-resume-session` and `tailor-save-mode`
   refuses to run without it.
-- `saveMode`: `main` or `branch` (see [git.md](git.md)).
-- `repository.host`: `github`, `gitlab`, `other` or `none` (local only).
+- `saveMode`: `main` (direct commits on `repository.defaultBranch`) or `branch` (one branch per command
+  from `repository.defaultBranch`; see [git.md](git.md)).
+- `repository.remote`: primary remote name (usually `"origin"`), or `null` when local-only.
+- `repository.host`: `github`, `gitlab`, `other`, or `none` (local-only).
+- `repository.provider`: specific code host name when known (`github`, `gitlab`, `bitbucket`, `gitea`,
+  `self-hosted`, etc.), `none` when local-only, or `unknown` when an unrecognized remote has not been
+  confirmed yet.
+- `repository.defaultBranch`: detected default branch name (for example `main`, `master`, `trunk`); falls
+  back to `main` only when absent in older state or a brand-new unnamed repository.
+- `repository.visibility`: `public`, `private`, `local` (when `host` is `none`), or `unknown` (not yet
+  decided in an older project).
+- `repository.collaboration`: `solo`, `team`, or `unknown` (not yet decided in an older project).
+- `repository.protection`: confirmed protection expectations (`branchProtected`, `requirePullRequest`,
+  `requireReviews`, `requiredChecks` list of expected CI check names, `blockForcePushAndDeletion`,
+  `releasePermissions`), or `null` when not yet decided in an older project.
 - `pending.warningsBaseline`: number of inherited warnings (adopted projects), `null` when zero.
 - `pending.readabilityDebt`: number of open items in the readability debt list of `project.md`.
+
+Older `.tailor/` folders missing newer optional fields remain valid under `schemaVersion: 1`; see
+[migrations.md](migrations.md#additive-state-evolution-same-schemaversion) for backfilling defaults and
+asking only when pertinent.
 
 ## `project.md` (full memory)
 
@@ -63,7 +95,10 @@ Sections, in this order. Keep it current at the end of every successful command.
 2. **Platforms and environments**.
 3. **Stack**: every technology with its version and why it was chosen.
 4. **Architecture**: style, modules or services, main patterns.
-5. **Delivery**: where it runs, CI file, deploy pipeline file, link to the deploy guide.
+5. **Delivery and repository**: who uses the product and how they get it, where it runs, where the code
+   lives (provider, default branch, visibility intent, collaboration, save mode, protection policy), CI
+   file, deploy pipeline file, link to the deploy guide, and link to the repository protection guide
+   (when a remote exists).
 6. **Features**: one line per delivered feature, linking to `features/<slug>.md`.
 7. **Pending**: inherited warnings baseline and the readability debt list (file, rule, short fix).
 8. **History**: one line per finished command (date, command, summary).

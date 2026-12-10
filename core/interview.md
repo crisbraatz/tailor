@@ -12,7 +12,8 @@
    en-US, except the user's answers quoted verbatim in the local, never-committed `session/interview.md`.
 3. **Profile**: `.tailor/state.json` stores `profile` (`layperson` or `professional`). Before it exists,
    the first question of `tailor-new-project` and `tailor-adopt-project` asks it.
-   - Layperson: plain words, no jargon, explain consequences in business terms, offer a recommendation.
+   - Layperson: plain words, no Git/DevOps or technical jargon, explain consequences in everyday
+     business terms, help the user understand what each choice means, and offer a recommendation.
    - Professional: precise technical terms, trade-offs, alternatives and versions.
 4. **Offer a recommendation** whenever there are options, the very first question included: list 2–4
    choices, recommended first and marked, each with a one-line consequence. The user may always answer in
@@ -26,6 +27,10 @@
 8. **Never invent answers.** If an answer is ambiguous, ask a follow-up about that point only.
 9. **Mandatory questions are never skipped.** A question a command marks as *always asked* is asked even
    when the answer seems obvious from earlier answers; offer the inferred answer as the recommendation.
+10. **Speak in outcomes, never narrate files.** During interviews and recommendations, talk about what
+    the user gets or decides (for example "a short protection guide for your repository" or "saving
+    changes through review requests"), not which internal or documentation files Tailor will create or
+    edit. Point to generated guides only in the final message after saving.
 
 ## "You decide" answers
 

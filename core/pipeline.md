@@ -61,7 +61,9 @@ for a professional. Record the failure in the checkpoint first.
 1. **Screen approval** — if the user asked to approve the screens, show them and wait for explicit
    approval before anything below ([design.md](design.md)).
 2. Update `project.md` (and features, ADRs, business skills as the command requires).
-3. Set `state.json` → `lastCommand`.
+3. Set `state.json` → `lastCommand`, and backfill any missing additive `.tailor/` fields or files with
+   verifiable repository facts and explicit undecided defaults
+   ([migrations.md](migrations.md#additive-state-evolution-same-schemaversion)).
 4. Commit and push following [git.md](git.md).
 5. Delete the `.tailor/session/` folder itself, not only its contents (this also releases the lock).
 6. Tell the user, in their language and profile, what was done and what they can do next. State only

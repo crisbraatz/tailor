@@ -41,10 +41,13 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 6. **Pending items**: if `project.md` → Pending lists inherited warnings or readability debt, suggest fixing
    part of it in this feature (only in the areas the feature touches) and ask.
 
-**Design changes**: if the feature needs a new technology, a new architectural element or a new design
-pattern, or changes an existing one, follow the global and project skills and ask one question per
-decision. New technology → find, vet and present level 2 skills as in `tailor-new-project` step 3.
-Every approved change gets an ADR.
+**Design and delivery changes**: if the feature needs a new technology, a new architectural element or a
+new design pattern, or changes an existing one, follow the global and project skills and ask one question
+per decision. New technology → find, vet and present level 2 skills as in `tailor-new-project` step 3.
+Every approved change gets an ADR. If the feature introduces or changes delivery, code hosting, CI, or
+open-source distribution and relevant repository settings are still undecided
+([migrations](~/.tailor/app/core/migrations.md)), confirm them one question at a time in plain outcome
+terms.
 
 **Breaking data changes**: if the feature changes or removes existing data, deliver a backup and migration
 guide for where the project runs before executing ([safety](~/.tailor/app/core/safety.md)).
@@ -67,6 +70,8 @@ Pending, setting `pending.readabilityDebt`.
 ## 6. Save
 
 1. Write `features/<slug>.md`; add the feature to `project.md` → Features and History; update business
-   skills (add or enrich); update Pending counters if debt was paid.
+   skills (add or enrich); update Pending counters if debt was paid; backfill any missing additive
+   `.tailor/` fields per [migrations](~/.tailor/app/core/migrations.md) (and refresh `docs/repository.md`
+   only if repository policy was confirmed or updated).
 2. Commit and push: `feat: <feature in a few words>`.
 3. Delete `.tailor/session/` and tell the user what changed and how to try it.

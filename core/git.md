@@ -1,24 +1,102 @@
 # Git
 
-Tailor never integrates with hosting APIs (GitHub, GitLab or others). It only uses git.
+Tailor never integrates with hosting APIs (GitHub, GitLab or others). It only uses git. Account,
+plan, permission and branch-protection changes always stay with the repository owner.
 
 ## Before the first save
 
 - **Identity**: if `git config user.name` or `user.email` is empty, explain and ask the user for the values
   to set (local to the repository unless they prefer global).
-- **Remote**: run `git remote -v`.
-  - No remote → warn that nothing will be pushed and the code exists only on this computer; record
-    `repository.host = "none"`.
-  - Remote found → record the host (`github`, `gitlab`, `other`) to generate the matching CI file.
+- **Remote and code host**: run `git remote -v` (one command per call).
+  - No remote → warn in plain words that nothing will be pushed and the code stays only on this
+    computer; record `repository.remote = null`, `repository.host = "none"`, `repository.provider = "none"`,
+    and `repository.visibility = "local"`.
+  - One clear remote → record `repository.remote` (usually `origin`), classify `repository.host`:
+    - `github.com` or GitHub Enterprise → `host = "github"`, `provider = "github"`
+    - `gitlab.com` or self-hosted GitLab → `host = "gitlab"`, `provider = "gitlab"`
+    - Another provider (for example Bitbucket, Gitea, Forgejo, Codeberg, Azure DevOps, or a custom
+      self-hosted server) → `host = "other"`, `provider = "<provider-name>"` when identifiable or
+      `"unknown"` until confirmed.
+  - Multiple or ambiguous remotes → prefer `origin` when it is clearly the primary source repository;
+    otherwise ask one plain-language question to pick the primary source remote.
+- **Default branch**: detect it without assuming `main` (run one git command per call):
+  1. When a remote exists, inspect `git symbolic-ref --short refs/remotes/<remote>/HEAD` and strip the
+     `<remote>/` prefix.
+  2. Otherwise inspect `git branch --show-current` (or `git symbolic-ref --short HEAD` on an unborn
+     branch).
+  3. Record the detected name in `repository.defaultBranch` (for example `main`, `master`, `trunk`, or
+     `develop`). Fall back to `main` only when creating a brand-new unnamed repository. Never rename an
+     existing default branch.
+- **Code hosting vs. product hosting**: keep them separate. CI configuration and repository protection
+  guidance always follow the **code host** (`repository.host`), while the deploy pipeline and deploy
+  guide follow the **product delivery target**. For example, a site published on GitHub Pages whose
+  source code is hosted on GitLab or another provider gets CI and protection guidance for the source
+  provider, plus deploy guidance for GitHub Pages.
+
+## Repository decisions and protection recommendations
+
+Treat three decisions as distinct — never assume one answers another:
+
+1. **Product availability**: who can use the product and how they get it.
+2. **Repository visibility**: who can see the source code (`public`, `private`, `local`, or `unknown`).
+3. **Open-source license**: whether others have legal permission to use, modify, or redistribute the
+   code ([open-source.md](open-source.md)).
+
+Recommend protections in plain language (adapted to `profile`) based on visibility, solo vs. team
+collaboration, open-source intent, and delivery/release needs:
+
+| Situation | Recommended protections | Recommended `saveMode` |
+|---|---|---|
+| Local-only (`host = "none"`) | No remote settings apply; remind the owner the code has no remote backup. | `main` (default) |
+| Private, solo | Block accidental force-push and deletion of `defaultBranch` where supported. Pull-request workflow is optional unless the owner wants extra safety. | `main` (default; or `branch` if the owner protects `defaultBranch`) |
+| Private, team | Protect `defaultBranch`, require PR/MR with review before merge, require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
+| Public or open-source (solo or team) | Protect `defaultBranch`, require PR/MR workflow (plus review when collaborators exist; note solo maintainers can use self-merged PRs with passing checks), require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
+
+Map recommendations to the actual provider's current settings and plan without inventing unavailable
+menus or asking for credentials:
+
+- **GitHub**: Repository Rulesets (preferred) or Branch Protection Rules targeting `defaultBranch`,
+  plus tag rulesets or protected environments for releases when warranted. Note clearly that GitHub
+  applies branch protection and rulesets on public repositories on Free plans, while enforcement on
+  private repositories depends on the account or organization plan (Pro, Team, Enterprise).
+- **GitLab**: Protected Branches on `defaultBranch` (restrict direct push, allow merge through MRs,
+  require passing pipelines, require approvals where the plan supports them) and Protected Tags for
+  releases when warranted.
+- **Other / self-hosted / unknown host**: explain the same protection principles in provider-neutral
+  terms; once the owner names the provider, map them to that provider's current branch-protection,
+  merge-check, and tag-permission settings.
+- **First-run required checks**: explain clearly (in plain words for a layperson) when CI checks must
+  run at least once on a push or PR/MR before the provider lists them to be selected as required status
+  checks.
+
+When `repository.host` is not `"none"`, write `docs/repository.md` from
+`~/.tailor/app/templates/project/repository-guide.md`, tailored to the user's `profile`, provider,
+`defaultBranch`, and confirmed protection policy, including a short verification checklist. Never
+narrate file names during the interview; after saving, tell the user where to find the guide.
 
 ## Save modes (`state.json` → `saveMode`)
 
+The target default branch is `repository.defaultBranch` (falling back to `main` if absent in older
+project state).
+
 | Mode | At the end of each command |
 |---|---|
-| `main` (default) | commit on `main`, then push |
-| `branch` | create `tailor/<type>/<slug>` from `main`, commit, push the branch; the user opens the merge request |
+| `main` (default) | commit directly on `defaultBranch`, then push (when a remote exists) |
+| `branch` | create `tailor/<type>/<slug>` from `defaultBranch`, commit, push the branch; the user opens the PR/MR targeting `defaultBranch` |
 
 `<type>`: `project`, `feature`, `change`, `removal`, `skills`, `stack`, `migration`.
+
+- **Policy-guided decision**: saving directly to `defaultBranch` (`main` mode) remains Tailor's default.
+  During `tailor-new-project` and `tailor-adopt-project`, Tailor recommends `branch` mode (with the
+  reason in plain language) when the project's visibility, collaboration, or confirmed protection
+  policy calls for PRs/MRs, and decides this together with the user in the confirmation summary (the
+  user may accept `branch` or keep direct saves to `defaultBranch`).
+- **Greenfield initial scaffold**: `tailor-new-project` always saves the initial scaffold directly on
+  `defaultBranch` (pushing when a remote exists), even when `saveMode` is `branch`, because the
+  repository starts clean with no business features yet (and this first push also seeds the base
+  branch and first CI run). Subsequent commands follow the saved `branch` mode (`tailor/<type>/<slug>`).
+  Only if the remote already rejects direct pushes to `defaultBranch` due to pre-existing host
+  protection, fall back to `tailor/project/<slug>` and explain so the owner can open the PR/MR.
 
 ## Commits
 

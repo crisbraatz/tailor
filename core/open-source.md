@@ -1,9 +1,10 @@
 # Community files for open-source projects
 
 Use this checklist during project setup or adoption when the user confirms the project is open
-source or the repository already declares an open-source license and documents that intent. A public
-remote alone does not establish an open-source license. If the evidence is unclear, confirm the
-project's purpose in the interview.
+source or the repository already declares an open-source license and documents that intent. Treat an
+open-source license, repository visibility (`public` vs. `private`), and product availability (who can
+use the product) as distinct decisions: a public remote or a public website alone does not establish an
+open-source license. If the evidence is unclear, confirm the project's purpose in the interview.
 
 Inspect the root and the host's supported locations for existing files. Recognize equivalent names,
 formats and templates, including translated READMEs, split license files, issue forms and merge request

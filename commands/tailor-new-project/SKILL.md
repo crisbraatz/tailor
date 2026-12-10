@@ -33,10 +33,12 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    three sentences. Do not collect a feature list.
 3. **Volume**: users, transactions, data size, growth expectation. This guides architecture and services.
 4. **Environments**: only local and production, or more (for example development, staging, production)?
-5. **Product purpose and license** (always asked, even for a small or personal project): commercial closed source, open source, internal use, … → suggest the most fitting
-   license and the protection level of a remote repository (private or public, protected main branch).
-   For open source, use [open-source.md](~/.tailor/app/core/open-source.md) to offer missing community files
-   during the interview.
+5. **Product purpose and license** (always asked, even for a small or personal project): commercial closed
+   source, open source, internal use, personal, … → suggest the most fitting license. Keep product
+   purpose and license distinct from repository visibility and product availability (explain the
+   difference in plain words for a layperson). For open source, use
+   [open-source.md](~/.tailor/app/core/open-source.md) to offer missing community files during the
+   interview.
 6. **Product languages**: one or several? Several → internationalization in the architecture from the start.
 7. **Platforms**: web, mobile, desktop, API, CLI (one or more).
 8. **Brand and references**: the brand (always asked: existing, created by Tailor, approved now or at the
@@ -51,14 +53,33 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 10. **Architecture**: same flow, one decision at a time (for example modular monolith, clean architecture,
    vertical slices, DDD, microservices), justified by volume and team. Prefer architectures with
    well-documented use cases for this volume.
-11. **Delivery** (always asked): worded for the profile — static hosting (for example GitHub Pages), a VPS,
-    or a cloud (AWS, Azure, GCP, …).
-12. **Repository**: run `git remote -v`. No remote → warn that nothing will be pushed and the code stays
-    only on this computer. Remote → record the host for the CI file ([git](~/.tailor/app/core/git.md)).
+11. **Delivery** (always asked): start with **who can use the product and how they get it** (for example
+    anyone on the web, signed-in customers, internal team, or a downloadable app/package), then settle
+    where the product will run (static hosting such as GitHub Pages, a VPS, a cloud provider, package
+    registry, or local), worded for the user's `profile` without jargon for a layperson.
+12. **Code repository, visibility, and collaboration**: first inspect `git remote -v` and the default
+    branch ([git](~/.tailor/app/core/git.md)) without asking unnecessarily.
+    - **Where the code will live**: if a single clear remote already exists on a recognized provider,
+      record it. If the remote is absent, multiple/ambiguous, or on an unrecognized provider, ask **one
+      plain-language question** about where the code will live (GitHub, GitLab, another/self-hosted
+      provider, or local-only on this computer). For a layperson, explain what each option means and
+      warn clearly if the code will stay only on this computer without remote backup.
+    - **Who can see the code and who will work on it**: when the repository is not local-only and
+      evidence is incomplete, confirm repository visibility (`public` vs. `private`) and collaboration
+      (`solo` vs. `team`), one question at a time, in plain words for a layperson. Never infer
+      visibility or open-source licensing from product availability alone.
+    - **Protections and save mode**: saving directly to `defaultBranch` (`saveMode: "main"`) remains the
+      default. Based on visibility, solo/team collaboration, open-source intent, and delivery needs,
+      derive plain-language protection recommendations mapped to the actual provider and plan, and
+      recommend `branch` mode when the policy calls for protecting `defaultBranch` or using PRs/MRs
+      ([git](~/.tailor/app/core/git.md)). Present the recommended protections and save mode in the
+      final summary to decide together with the user (speaking in outcomes, never narrating filenames;
+      the user can always accept or keep direct saves to `defaultBranch`).
 13. **Load testing**: offer it as an optional stack only when the volume justifies it.
 
-Stop criterion: the brand is settled and you can choose technology, architecture and delivery. Summarize every decision and ask
-for one confirmation.
+Stop criterion: the brand is settled and you can choose technology, architecture, delivery, and
+repository policy. Summarize every decision — including code host, default branch, visibility,
+recommended protections, and save mode — and ask for one confirmation.
 
 ## 3. Project skills (level 2) and business skills (level 3)
 
@@ -90,11 +111,18 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
    rule as an error), the test frameworks, OSV-Scanner and gitleaks in a local git hook, axe-core tests for
    web frontends, internationalization when several languages were chosen, observability basics and a
    health check per service.
-4. **CI file** for the recorded host (GitHub Actions, GitLab CI, …): formatter check, build with warnings
-   as errors, tests, analyzers, OSV-Scanner, gitleaks. No API calls to the host.
+4. **CI file** for the recorded **code host** (`repository.host`: GitHub Actions, GitLab CI, …), even
+   when the product deploys to a different platform (for example a GitHub Pages site whose source lives
+   on GitLab or another provider still gets CI guidance/config for the source provider): formatter check,
+   build with warnings as errors, tests, analyzers, OSV-Scanner, gitleaks. Skip hosted CI files for
+   local-only repositories (`host = "none"`); for an unknown host, keep CI guidance provider-neutral
+   until the provider is confirmed. No API calls to the host.
 5. **Deploy pipeline file** for the chosen delivery target and `docs/deploy.md` from
-   `~/.tailor/app/templates/project/deploy-guide.md`, written for the user's profile. Never create accounts,
-   handle credentials or deploy.
+   `~/.tailor/app/templates/project/deploy-guide.md`, written for the user's profile. When
+   `repository.host` is not `"none"`, also write `docs/repository.md` from
+   `~/.tailor/app/templates/project/repository-guide.md`, tailored to the user's profile, provider,
+   `defaultBranch`, and confirmed protection policy (including when checks must run once before they can
+   be made required). Never create accounts, change repository permissions, handle credentials, or deploy.
 6. **Scaffold only.** Do not write sample features, example code or any behavior the user described,
    even when it is small enough to fit in the scaffold. The scaffold builds, runs and has empty test suites;
    the first feature arrives through `tailor-add-feature` and becomes the exemplar. If the user described a
@@ -113,11 +141,17 @@ suites must pass with zero warnings).
 
 ## 7. Save
 
-1. Write `.tailor/state.json` (`initialized: true`, profile, platforms, environments, repository, saveMode
-   `main`), `project.md`, one ADR per approved technology and architecture decision, and the bridges
-   (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) from
-   `~/.tailor/app/templates/bridges/`.
-2. Commit and push ([git](~/.tailor/app/core/git.md)): `feat: scaffold <project name>`.
+1. Write `.tailor/state.json` (`initialized: true`, `profile`, `platforms`, `environments`, full
+   `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
+   `collaboration`, and `protection`, plus the confirmed `saveMode` — `main` by default, or `branch`
+   when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology and
+   architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`)
+   from `~/.tailor/app/templates/bridges/`.
+2. Commit and push directly on `defaultBranch` ([git](~/.tailor/app/core/git.md)): `feat: scaffold
+   <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
+   `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection
+   rejects the push; subsequent commands follow the recorded `saveMode`).
 3. Delete `.tailor/session/`.
-4. Tell the user what exists now, how to run it locally, where the deploy guide is, and that the next step
-   is `tailor-add-feature`.
+4. Tell the user what exists now, how to run it locally, where the deploy guide is, where the repository
+   protection guide is (when generated, noting if checks must run once before being made required), and
+   that the next step is `tailor-add-feature`.

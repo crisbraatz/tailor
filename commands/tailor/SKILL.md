@@ -21,7 +21,10 @@ Talk in the user's language; adapt to their profile when `.tailor/state.json` ha
      `tailor-new-project`.
    - Otherwise → suggest `tailor-adopt-project`.
 3. **Initialized project** → summarize the project in two sentences from `project.md`, mention pending items
-   (inherited warnings, readability debt) when present, and explain the commands:
+   (inherited warnings, readability debt) when present, and if newer Tailor project settings remain
+   undecided ([migrations](~/.tailor/app/core/migrations.md)), add one short, non-blocking sentence in
+   plain words (without naming internal files) letting the user know they can configure them whenever
+   relevant. Then explain the commands:
 
 | Command | When to use it (say it in the user's words) |
 |---|---|
@@ -30,7 +33,7 @@ Talk in the user's language; adapt to their profile when `.tailor/state.json` ha
 | `tailor-remove-feature` | Take something out of the product. |
 | `tailor-update-stack` | Check and apply new versions of the technologies. |
 | `tailor-update-skills` | Refresh the project's technology and style guidance. |
-| `tailor-save-mode` | Choose between saving straight to main or to a branch per change. |
+| `tailor-save-mode` | Choose between saving straight to the default branch or to a branch per change. |
 | `tailor-resume-session` | Continue something that stopped (quota, closed window). |
 
 If the user describes what they want instead of picking a command, classify it (new, change, removal) and

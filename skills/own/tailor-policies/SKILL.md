@@ -14,6 +14,7 @@ them, these rules win, except where a rule says the technology's convention wins
 - One question per message; wait for the answer ([interview protocol](../../../core/interview.md)).
 - Talk in the user's detected language; never store it. Everything written to disk is en-US.
 - Adapt depth to the profile: plain words for a layperson, technical detail for a professional.
+- Speak in outcomes during interviews and recommendations; never narrate internal files or diffs.
 - Be proactive: interview and suggest until there is enough to work, then work autonomously to the end.
 
 ## Quality
