@@ -39,8 +39,9 @@ At most two attempts for any failure; then stop and explain (see [pipeline.md](p
 
 - Never ask for, type or store passwords, API keys, tokens or cloud credentials. Secrets live in the
   platform's secret store or in a git-ignored local file the user fills in.
-- Tailor generates the deploy pipeline file and a step-by-step guide for the external platform
-  (account, credentials, secrets, first deploy). It never creates accounts and never deploys.
+- Tailor generates the deploy pipeline file, a step-by-step deploy guide for the external platform
+  (account, credentials, secrets, first deploy), and a repository protection guide when a remote host
+  exists. It never creates accounts, changes repository permissions or settings, or deploys.
 - Breaking data changes (schema change or removal): before executing, deliver a backup and migration guide
   for where the project runs (for example a cloud snapshot, a database dump on a VPS).
 

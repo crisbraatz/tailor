@@ -4,8 +4,22 @@ All notable changes follow [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+### Added
+
+- Repository protection guide template (`templates/project/repository-guide.md`) and provider-mapped
+  protection recommendations (GitHub, GitLab, and other/self-hosted hosts), including a verification
+  checklist and first-run required-checks guidance.
+- Additive `.tailor/` state evolution rules so projects created with earlier Tailor versions backfill
+  verifiable repository facts and explicit undecided defaults without inventing answers, asking only
+  when a command depends on the undecided setting.
+
 ### Changed
 
+- Tailor separates product delivery (who uses the product and how they get it), code hosting,
+  repository visibility, collaboration, and open-source licensing during new-project and adoption
+  interviews, adapts explanations for laypersons, detects non-`main` default branches, records
+  repository policy in `.tailor/state.json`, and selects branch save mode automatically when policy
+  requires it.
 - Tailor checks for signed releases automatically on terminal and agent command startup. Agent
   commands use one version of Tailor’s instructions throughout the command and can continue in the
   same conversation. Release installations no longer expose manual self-update commands.

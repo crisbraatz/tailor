@@ -143,7 +143,7 @@ Everything below is for developers and for anyone curious about how Tailor works
 | `tailor-resume-session` | Continues where it stopped — even in another AI tool, for example after a usage limit. |
 | `tailor-update-stack` | Shows available technology updates and their impact, upgrades what you approve, runs every test. |
 | `tailor-update-skills` | Refreshes the project's technology and style guidance from its official sources. |
-| `tailor-save-mode` | Switches between saving to `main` (default) and one branch per change. |
+| `tailor-save-mode` | Switches between saving to the default branch and one branch per change. |
 
 ### 💻 Commands in the terminal
 
@@ -185,8 +185,9 @@ once after the new signed release is available. The new updater works regardless
 - **Two attempts, then ask** — any failure gets at most two attempts before Tailor stops and explains.
 - **Memory** — `.tailor/` in your repository keeps what the project is and has delivered. An interrupted
   command is checkpointed after every answer and every task, so it can be resumed in another tool.
-- **Git only** — Tailor commits with Conventional Commits and pushes with plain git. It never calls the
-  APIs of GitHub, GitLab or any other host.
+- **Git only** — Tailor commits with Conventional Commits and pushes with plain git, recommends
+  provider-specific repository protections with a setup and verification guide, and selects a branch
+  workflow when policy requires it. It never calls the APIs of GitHub, GitLab or any other host.
 
 The full protocol every command follows is in [core/README.md](core/README.md).
 

@@ -19,6 +19,38 @@
 
 | Version | Changes |
 |---|---|
-| 1 | Initial format ([state.md](state.md)). |
+| 1 | Initial format ([state.md](state.md)), including additive optional fields in `repository`. |
 
-Each future migration adds a row here and a section describing the exact file changes.
+Each future breaking migration adds a row here and a section describing the exact file changes.
+
+## Additive state evolution (same `schemaVersion`)
+
+When a newer Tailor release adds optional fields to `.tailor/state.json`, new sections to `project.md`,
+or new metadata files inside `.tailor/` without breaking older projects:
+
+1. **Backfill on the next mutating command**: create missing `.tailor/` files and fill missing fields
+   using two sources:
+   - **Verifiable repository facts** first (for example `repository.host`, `repository.provider` when
+     recognizable from the remote URL, and `repository.defaultBranch` from git).
+   - **Explicit undecided defaults** (`null` or `"unknown"`) for anything that requires a human
+     decision and has not been confirmed yet. Never invent answers.
+   Save these backfilled defaults as part of that command's normal commit. Read-only commands (such as
+   the `tailor` entry point) do not write files or create commits.
+2. **Never dump unrequested project files**: user-facing documents outside `.tailor/` (such as a
+   repository protection guide or open-source community files) are created or updated only after the
+   user confirms the related decision.
+3. **Ask only when pertinent**: never interrupt an unrelated command with a questionnaire about
+   undecided defaults. Ask about an undecided setting — one question at a time, adapted to `profile`,
+   and phrased in outcomes rather than filenames — only when the current command depends on that
+   decision:
+   - `tailor-save-mode`: when repository visibility, collaboration, or protection policy is still
+     undecided.
+   - `tailor-add-feature` or `tailor-change-feature`: when the change introduces or modifies delivery,
+     code hosting, CI, or open-source distribution and related repository settings are still undecided.
+   - `tailor-adopt-project`: during adoption confirmation.
+   - Future additive settings follow the same rule: ask only in the commands whose decisions or outputs
+     depend on them.
+4. **Persist confirmed answers**: once confirmed, replace the undecided default in `.tailor/` so Tailor
+   does not ask again.
+5. **Lightweight awareness**: the `tailor` entry point may show one short, non-blocking sentence in
+   plain words when newer project settings remain undecided, without naming internal files.

@@ -28,7 +28,10 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 - **Features**: one line each, with the modules that implement them.
 - **Design** (projects with screens): the current look (colors, typefaces, spacing, components) as a
   draft `.tailor/design.md` ([design](~/.tailor/app/core/design.md)).
-- **Platforms, environments, delivery**: what the CI and deploy files show; repository remote and host.
+- **Platforms, environments, delivery, and repository**: who uses the product and how they get it, what
+  the CI and deploy files show, git remote, code host/provider, detected `defaultBranch` (never assuming
+  `main`), whether code hosting and product hosting differ, and any existing clues on visibility,
+  collaboration, or branch protection.
 - **Community files**: when the project is open source, check what already exists as described in [open-source.md](~/.tailor/app/core/open-source.md).
 - **Quality**: current warnings count with warnings treated as errors, formatter and analyzers present,
   test status, scanners present.
@@ -40,9 +43,16 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 1. Profile (layperson or professional). Recommend layperson unless the user's own words already show
    technical background.
 2. Confirm or correct each section of the draft, one at a time, starting with the business summary.
-3. Product purpose (license suggestion), product languages, environments — when the code does not answer
-   them. Offer the missing community files for a confirmed open-source project as described in
-   [open-source.md](~/.tailor/app/core/open-source.md).
+3. Product purpose (license suggestion), product languages, environments, delivery (who uses the product
+   and how they get it), and code repository context — when the code does not answer them. If the remote
+   is absent, ambiguous, or on an unrecognized provider, clarify where the code lives. For non-local
+   repositories with incomplete evidence, confirm repository visibility (`public` vs. `private`) and
+   collaboration (`solo` vs. `team`), one question at a time, adapted to `profile` and keeping
+   open-source license, visibility, and product availability distinct. Offer the missing community files
+   for a confirmed open-source project as described in [open-source.md](~/.tailor/app/core/open-source.md).
+   Recommend repository protections and the matching `saveMode` (`branch` when policy protects
+   `defaultBranch` or requires PRs/MRs; `main` otherwise) in the confirmation summary, speaking in
+   outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
 4. Design (projects with screens): keep the current look for future screens, or give references (link or
    attachment) for a new direction.
 
@@ -61,12 +71,19 @@ warnings become errors. Missing formatter, analyzers or scanners → propose add
 
 ## 5. Save
 
-1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, `exemplar: null`),
+1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, full `repository`
+   details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`, `collaboration`, and
+   `protection`, plus the confirmed `saveMode`, and `exemplar: null`),
    `project.md`, `features/<slug>.md` for each confirmed feature, ADRs for the existing key decisions
    (marked as recorded at adoption), and the bridges from `~/.tailor/app/templates/bridges/` (merge with
    existing instruction files instead of overwriting them; ask if unsure), and `design.md` when the project
    has screens.
 2. Create any approved missing community files and append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
-3. Commit and push: `chore: adopt project with tailor`.
-4. Delete `.tailor/session/`. Tell the user that the next `tailor-add-feature` becomes the project's
-   exemplar, after which Tailor lists the readability debt to fix gradually.
+   When `repository.host` is not `"none"`, write `docs/repository.md` from
+   `~/.tailor/app/templates/project/repository-guide.md` tailored to the user's `profile`, provider,
+   `defaultBranch`, and confirmed protection policy (preserving or updating any existing equivalent guide
+   carefully).
+3. Commit and push following [git](~/.tailor/app/core/git.md): `chore: adopt project with tailor`.
+4. Delete `.tailor/session/`. Point the user to the repository protection guide when generated (noting if
+   checks must run once before being made required), and tell them that the next `tailor-add-feature`
+   becomes the project's exemplar, after which Tailor lists the readability debt to fix gradually.
