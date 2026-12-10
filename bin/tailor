@@ -381,11 +381,11 @@ link_all() {
                 ;;
         esac
     done
-    state_links | while IFS= read -r old; do
-        grep -qxF "$old" "$links_file" && continue
-        if is_ours "$old"; then
-            rm -f "$old"
-            say "removed $old"
+    state_links | while IFS= read -r old_link; do
+        grep -qxF "$old_link" "$links_file" && continue
+        if is_ours "$old_link"; then
+            rm -f "$old_link"
+            say "removed $old_link"
         fi
     done
     if [ ! -s "$targets_file" ]; then
