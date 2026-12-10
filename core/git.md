@@ -91,11 +91,12 @@ project state).
   reason in plain language) when the project's visibility, collaboration, or confirmed protection
   policy calls for PRs/MRs, and decides this together with the user in the confirmation summary (the
   user may accept `branch` or keep direct saves to `defaultBranch`).
-- **Empty repository edge case**: when `saveMode` is `branch` on a brand-new repository whose
-  `defaultBranch` has no commits yet (an unborn branch), commit the initial scaffold on `defaultBranch`
-  so a base commit exists for future PRs/MRs, push if a remote exists, and note that subsequent
-  commands will use `tailor/<type>/<slug>` branches. When `defaultBranch` already has commits (for
-  example a host-initialized README or license), follow `branch` mode right away.
+- **Greenfield initial scaffold**: `tailor-new-project` always saves the initial scaffold directly on
+  `defaultBranch` (pushing when a remote exists), even when `saveMode` is `branch`, because the
+  repository starts clean with no business features yet (and this first push also seeds the base
+  branch and first CI run). Subsequent commands follow the saved `branch` mode (`tailor/<type>/<slug>`).
+  Only if the remote already rejects direct pushes to `defaultBranch` due to pre-existing host
+  protection, fall back to `tailor/project/<slug>` and explain so the owner can open the PR/MR.
 
 ## Commits
 

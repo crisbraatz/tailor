@@ -147,7 +147,10 @@ suites must pass with zero warnings).
    when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology and
    architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`)
    from `~/.tailor/app/templates/bridges/`.
-2. Commit and push ([git](~/.tailor/app/core/git.md)): `feat: scaffold <project name>`.
+2. Commit and push directly on `defaultBranch` ([git](~/.tailor/app/core/git.md)): `feat: scaffold
+   <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
+   `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection
+   rejects the push; subsequent commands follow the recorded `saveMode`).
 3. Delete `.tailor/session/`.
 4. Tell the user what exists now, how to run it locally, where the deploy guide is, where the repository
    protection guide is (when generated, noting if checks must run once before being made required), and
