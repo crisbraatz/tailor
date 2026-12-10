@@ -45,12 +45,12 @@ Treat three decisions as distinct — never assume one answers another:
 Recommend protections in plain language (adapted to `profile`) based on visibility, solo vs. team
 collaboration, open-source intent, and delivery/release needs:
 
-| Situation | Recommended protections | Default `saveMode` |
+| Situation | Recommended protections | Recommended `saveMode` |
 |---|---|---|
-| Local-only (`host = "none"`) | No remote settings apply; remind the owner the code has no remote backup. | `main` |
-| Private, solo | Block accidental force-push and deletion of `defaultBranch` where supported. Pull-request workflow is optional unless the owner wants extra safety. | `main` (or `branch` if protected) |
-| Private, team | Protect `defaultBranch`, require PR/MR with review before merge, require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` |
-| Public or open-source (solo or team) | Protect `defaultBranch`, require PR/MR workflow (plus review when collaborators exist; note solo maintainers can use self-merged PRs with passing checks), require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` |
+| Local-only (`host = "none"`) | No remote settings apply; remind the owner the code has no remote backup. | `main` (default) |
+| Private, solo | Block accidental force-push and deletion of `defaultBranch` where supported. Pull-request workflow is optional unless the owner wants extra safety. | `main` (default; or `branch` if the owner protects `defaultBranch`) |
+| Private, team | Protect `defaultBranch`, require PR/MR with review before merge, require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
+| Public or open-source (solo or team) | Protect `defaultBranch`, require PR/MR workflow (plus review when collaborators exist; note solo maintainers can use self-merged PRs with passing checks), require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
 
 Map recommendations to the actual provider's current settings and plan without inventing unavailable
 menus or asking for credentials:
@@ -81,14 +81,16 @@ project state).
 
 | Mode | At the end of each command |
 |---|---|
-| `main` | commit on `defaultBranch`, then push (when a remote exists) |
+| `main` (default) | commit directly on `defaultBranch`, then push (when a remote exists) |
 | `branch` | create `tailor/<type>/<slug>` from `defaultBranch`, commit, push the branch; the user opens the PR/MR targeting `defaultBranch` |
 
 `<type>`: `project`, `feature`, `change`, `removal`, `skills`, `stack`, `migration`.
 
-- **Initial policy choice**: during `tailor-new-project` and `tailor-adopt-project`, choose `branch`
-  automatically in the confirmation summary whenever the confirmed policy protects `defaultBranch` or
-  requires PRs/MRs; otherwise use `main`.
+- **Policy-guided decision**: saving directly to `defaultBranch` (`main` mode) remains Tailor's default.
+  During `tailor-new-project` and `tailor-adopt-project`, Tailor recommends `branch` mode (with the
+  reason in plain language) when the project's visibility, collaboration, or confirmed protection
+  policy calls for PRs/MRs, and decides this together with the user in the confirmation summary (the
+  user may accept `branch` or keep direct saves to `defaultBranch`).
 - **Empty repository edge case**: when `saveMode` is `branch` on a brand-new repository whose
   `defaultBranch` has no commits yet (an unborn branch), commit the initial scaffold on `defaultBranch`
   so a base commit exists for future PRs/MRs, push if a remote exists, and note that subsequent

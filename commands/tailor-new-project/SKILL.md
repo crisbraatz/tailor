@@ -68,11 +68,13 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
       evidence is incomplete, confirm repository visibility (`public` vs. `private`) and collaboration
       (`solo` vs. `team`), one question at a time, in plain words for a layperson. Never infer
       visibility or open-source licensing from product availability alone.
-    - **Protections and save mode**: derive plain-language protection recommendations mapped to the
-      actual provider and plan, and choose `saveMode` (`branch` when policy protects the default branch
-      or requires PRs/MRs; `main` for direct commits on `defaultBranch` otherwise), following
-      [git](~/.tailor/app/core/git.md). Present the recommended protections and save workflow in the
-      final summary for confirmation (speaking in outcomes, never narrating filenames).
+    - **Protections and save mode**: saving directly to `defaultBranch` (`saveMode: "main"`) remains the
+      default. Based on visibility, solo/team collaboration, open-source intent, and delivery needs,
+      derive plain-language protection recommendations mapped to the actual provider and plan, and
+      recommend `branch` mode when the policy calls for protecting `defaultBranch` or using PRs/MRs
+      ([git](~/.tailor/app/core/git.md)). Present the recommended protections and save mode in the
+      final summary to decide together with the user (speaking in outcomes, never narrating filenames;
+      the user can always accept or keep direct saves to `defaultBranch`).
 13. **Load testing**: offer it as an optional stack only when the volume justifies it.
 
 Stop criterion: the brand is settled and you can choose technology, architecture, delivery, and
@@ -141,10 +143,10 @@ suites must pass with zero warnings).
 
 1. Write `.tailor/state.json` (`initialized: true`, `profile`, `platforms`, `environments`, full
    `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
-   `collaboration`, and `protection`, plus the confirmed `saveMode` — `branch` when policy requires it,
-   `main` otherwise), `project.md`, one ADR per approved technology and architecture decision, and the
-   bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) from
-   `~/.tailor/app/templates/bridges/`.
+   `collaboration`, and `protection`, plus the confirmed `saveMode` — `main` by default, or `branch`
+   when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology and
+   architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`)
+   from `~/.tailor/app/templates/bridges/`.
 2. Commit and push ([git](~/.tailor/app/core/git.md)): `feat: scaffold <project name>`.
 3. Delete `.tailor/session/`.
 4. Tell the user what exists now, how to run it locally, where the deploy guide is, where the repository

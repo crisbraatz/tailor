@@ -18,8 +18,8 @@ All notable changes follow [Semantic Versioning](https://semver.org).
 - Tailor separates product delivery (who uses the product and how they get it), code hosting,
   repository visibility, collaboration, and open-source licensing during new-project and adoption
   interviews, adapts explanations for laypersons, detects non-`main` default branches, records
-  repository policy in `.tailor/state.json`, and selects branch save mode automatically when policy
-  requires it.
+  repository policy in `.tailor/state.json`, and keeps direct saves on the default branch as the
+  default while recommending branch save mode to confirm with the user when policy calls for it.
 - Tailor checks for signed releases automatically on terminal and agent command startup. Agent
   commands use one version of Tailor’s instructions throughout the command and can continue in the
   same conversation. Release installations no longer expose manual self-update commands.

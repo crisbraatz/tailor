@@ -50,9 +50,10 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
    collaboration (`solo` vs. `team`), one question at a time, adapted to `profile` and keeping
    open-source license, visibility, and product availability distinct. Offer the missing community files
    for a confirmed open-source project as described in [open-source.md](~/.tailor/app/core/open-source.md).
-   Recommend repository protections and the matching `saveMode` (`branch` when policy protects
-   `defaultBranch` or requires PRs/MRs; `main` otherwise) in the confirmation summary, speaking in
-   outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
+   Recommend repository protections and the matching `saveMode` (`main` for direct saves to
+   `defaultBranch` remains the default; recommend `branch` when policy calls for protecting
+   `defaultBranch` or using PRs/MRs) in the confirmation summary so you decide together with the user,
+   speaking in outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
 4. Design (projects with screens): keep the current look for future screens, or give references (link or
    attachment) for a new direction.
 
