@@ -105,28 +105,42 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
 
 1. **Toolchains**: for each tool needed, installed and current → continue; outdated → explain the impact and
    ask to update; missing → ask to install. Follow [safety](~/.tailor/app/core/safety.md) for administrator rights.
-2. Generate the solution and projects for the chosen architecture with the technology's official
-   generators, install packages at LTS versions, commit lockfiles.
+2. Generate the minimum runnable solution and projects for the chosen architecture with the technology's
+   official generators, install packages at LTS versions, commit lockfiles, and verify a clean locked
+   install plus startup or build check ([ci](~/.tailor/app/core/ci.md)).
 3. Configure: warnings as errors everywhere, the formatter and analyzers from the style skills (every style
-   rule as an error), the test frameworks, OSV-Scanner and gitleaks in a local git hook, axe-core tests for
-   web frontends, internationalization when several languages were chosen, observability basics and a
-   health check per service.
+   rule as an error), the test frameworks (using the runner's documented empty-suite mode or a single
+   minimal startup/health-check smoke test when the runner fails without tests — never product behavior),
+   OSV-Scanner and gitleaks in a local git hook, axe-core tests for web frontends, internationalization
+   when several languages were chosen, observability basics and a health check per service.
 4. **CI file** for the recorded **code host** (`repository.host`: GitHub Actions, GitLab CI, …), even
    when the product deploys to a different platform (for example a GitHub Pages site whose source lives
-   on GitLab or another provider still gets CI guidance/config for the source provider): formatter check,
-   build with warnings as errors, tests, analyzers, OSV-Scanner, gitleaks. Skip hosted CI files for
-   local-only repositories (`host = "none"`); for an unknown host, keep CI guidance provider-neutral
-   until the provider is confirmed. No API calls to the host.
-5. **Deploy pipeline file** for the chosen delivery target and `docs/deploy.md` from
+   on GitLab or another provider still gets CI guidance/config for the source provider), following
+   [ci](~/.tailor/app/core/ci.md):
+   - Credential-free validation only (formatter check, clean locked install, build with warnings as
+     errors, tests, analyzers, OSV-Scanner, gitleaks — using the exact commands verified locally).
+   - Model `push` on `repository.defaultBranch`, PR/MR events, least-privilege permissions, fork safety,
+     and supported runners; validate the generated config before saving.
+   - Resolve current stable compatible CI action, plugin, reusable job, container, and runner versions at
+     generation time and pin them with the safest provider-native mechanism (verified full commit SHA +
+     version comment for GitHub Actions, digest for containers), recording any compatibility exception.
+   - Skip hosted CI files for local-only repositories (`host = "none"`); for an unknown host, keep CI
+     guidance provider-neutral until the provider is confirmed. No direct API calls to the host.
+5. **Deploy pipeline file** separated from credential-free validation so missing deploy secrets never
+   fail the first validation CI run, plus `docs/deploy.md` from
    `~/.tailor/app/templates/project/deploy-guide.md`, written for the user's profile. When
    `repository.host` is not `"none"`, also write `docs/repository.md` from
    `~/.tailor/app/templates/project/repository-guide.md`, tailored to the user's profile, provider,
    `defaultBranch`, and confirmed protection policy (including when checks must run once before they can
-   be made required). Never create accounts, change repository permissions, handle credentials, or deploy.
+   be made required). Surface required accounts, runners, permissions, or secrets only when they matter
+   and cannot be inferred. Never create accounts, change repository permissions, handle credentials, or
+   deploy.
 6. **Scaffold only.** Do not write sample features, example code or any behavior the user described,
-   even when it is small enough to fit in the scaffold. The scaffold builds, runs and has empty test suites;
-   the first feature arrives through `tailor-add-feature` and becomes the exemplar. If the user described a
-   first feature, record it in `project.md` under the next steps and name it in the final message.
+   even when it is small enough to fit in the scaffold. The scaffold installs cleanly from its lockfile,
+   builds, runs, and passes its test command (via empty-suite mode or one startup/health-check smoke
+   test); the first feature arrives through `tailor-add-feature` and becomes the exemplar. If the user
+   described a first feature, record it in `project.md` under the next steps and name it in the final
+   message.
 7. Append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
 8. Create the approved missing community files using [open-source.md](~/.tailor/app/core/open-source.md).
 9. Commit the brand files in `brand/` and generate the platform icons from `brand/icon.svg` (favicon, app
@@ -136,8 +150,10 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
 
 ## 6. Review
 
-Run the gates in [pipeline](~/.tailor/app/core/pipeline.md) on the scaffold (the build, analyzers and empty test
-suites must pass with zero warnings).
+Run the gates in [pipeline](~/.tailor/app/core/pipeline.md) and the scaffold parity and CI config checks
+in [ci](~/.tailor/app/core/ci.md): clean locked install, startup/build check, formatter, analyzers,
+first-run test command, OSV-Scanner, and gitleaks must all pass locally with zero warnings using the
+exact commands configured in CI.
 
 ## 7. Save
 
@@ -151,7 +167,11 @@ suites must pass with zero warnings).
    <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
    `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection
    rejects the push; subsequent commands follow the recorded `saveMode`).
-3. Delete `.tailor/session/`.
-4. Tell the user what exists now, how to run it locally, where the deploy guide is, where the repository
-   protection guide is (when generated, noting if checks must run once before being made required), and
-   that the next step is `tailor-add-feature`.
+3. When a remote push succeeded and host checks are observable, follow the first validation run and
+   diagnose any in-scope failure or report external blockers per [ci](~/.tailor/app/core/ci.md);
+   otherwise record the verified local parity result and label remote CI status as unverified (or not
+   applicable for local-only repositories).
+4. Delete `.tailor/session/`.
+5. Tell the user what exists now, how to run it locally, the verified local/remote CI status, where the
+   deploy guide is, where the repository protection guide is (when generated, noting if checks must run
+   once before being made required), and that the next step is `tailor-add-feature`.

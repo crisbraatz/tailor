@@ -177,8 +177,11 @@ once after the new signed release is available. The new updater works regardless
 - **Three skill levels** — global skills shipped with Tailor; project skills for your technologies and code
   style, taken from each technology's owner or generated from its latest official docs; and business skills
   written from your interview.
-- **Quality gates** — formatter, analyzers with warnings as errors, the full test suite, a readability
-  review against the project's exemplar, security and accessibility reviews, then OSV-Scanner and gitleaks.
+- **Quality gates & first-run CI** — formatter, clean locked install, build and analyzers with warnings as
+  errors, tests (using empty-suite mode or a scaffold smoke test before the first feature), a readability
+  review against the project's exemplar, security and accessibility reviews, OSV-Scanner and gitleaks,
+  and credential-free CI workflows pinned by commit SHA or container digest separated from deploy jobs
+  ([core/ci.md](core/ci.md)).
 - **Brand and design** — your brand or one Tailor creates for you, references from you (link or attachment), a design plan checked against generic
   defaults before any code, a visual review of screenshots at every breakpoint, and optional approval of
   the screens before saving ([core/design.md](core/design.md)).

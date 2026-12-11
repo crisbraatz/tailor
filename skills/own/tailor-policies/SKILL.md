@@ -20,8 +20,12 @@ them, these rules win, except where a rule says the technology's convention wins
 ## Quality
 
 - **Warnings are errors** in every technology: compiler, analyzers, linters, type checkers, tests.
-- **Versions**: latest LTS → otherwise latest STS → never beta, RC, preview or nightly. For every
-  technology, framework, library and package.
+- **Product stack versions**: latest LTS → otherwise latest STS → never beta, RC, preview or nightly.
+  For every product technology, framework, library and package.
+- **CI infrastructure versions**: resolve current stable compatible releases at generation time and pin
+  with the safest provider-native mechanism (full commit SHA with version comment for GitHub Actions,
+  digest for containers; see [ci protocol](../../../core/ci.md)). Verify independently from the product
+  stack's LTS policy.
 - Every change ships with the tests that prove it; the full suite passes before saving.
 - Code must read as if written by the technology's owner ([readability](../../../core/readability.md)).
 

@@ -6,6 +6,12 @@ All notable changes follow [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- First-run CI and scaffold parity protocol (`core/ci.md`) covering clean locked installs,
+  empty-suite mode or minimal startup/health-check smoke tests, independent CI version pinning
+  (commit SHAs with version comments for GitHub Actions, immutable digests for containers),
+  credential-free validation separated from deploy jobs, observable first-run diagnosis, and
+  representative scaffold verification fixtures (`scripts/check-ci-scaffold.sh`,
+  `tests/scaffold-pipeline.bats`).
 - Repository protection guide template (`templates/project/repository-guide.md`) and provider-mapped
   protection recommendations (GitHub, GitLab, and other/self-hosted hosts), including a verification
   checklist and first-run required-checks guidance.

@@ -35,7 +35,7 @@ Code settings.
 ```sh
 scripts/validate.sh            # skills, links, adapters, installers, network allow-list
 shellcheck bin/tailor install.sh scripts/*.sh
-bats tests/cli.bats
+bats tests/*.bats
 ```
 
 On Windows: `Invoke-ScriptAnalyzer` on the PowerShell files and `Invoke-Pester tests/cli.Tests.ps1`.

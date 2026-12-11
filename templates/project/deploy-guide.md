@@ -1,7 +1,8 @@
 # Deploy guide
 
-Step by step to put <Project name> online on <platform>. Tailor generated the pipeline file
-`<path>`; these steps happen in <platform> and are done by you.
+Step by step to put <Project name> online on <platform>. Validation CI runs without credentials;
+Tailor generated the separate deploy pipeline file `<path>`, and these account, secret, and first-deploy
+steps happen in <platform> and are done by you.
 
 ## 1. Account
 

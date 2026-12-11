@@ -38,14 +38,14 @@ Statuses: `todo`, `doing`, `done`, `failed`. Update the status as each task move
 
 Run in this order. A gate that fails sends the work back to execution; see the attempt limit below.
 
-1. **Formatter** — the project's formatter leaves no diff.
-2. **Analyzers** — build and lint with every warning treated as an error.
-3. **Tests** — the full suite passes; regression included.
+1. **Formatter** — the project's formatter leaves no diff (using the same command as CI).
+2. **Analyzers** — clean locked dependency install, build/startup check, and lint with every warning treated as an error (using the same commands as CI).
+3. **Tests** — the full suite passes; regression included (at scaffold time, verify documented empty-suite mode or a single startup/health-check smoke test per [ci.md](ci.md)).
 4. **Readability review** — high tier, see [readability.md](readability.md).
 5. **Security, accessibility and correctness review** — `differential-review` and `insecure-defaults`
    (Trail of Bits), `owasp-secure-coding`, `accessibility-engineering` (web) or `platform-accessibility`,
-   acceptance criteria and project rules.
-6. **Scanners** — OSV-Scanner (dependencies) and gitleaks (secrets) when the project has them.
+   CI config validation ([ci.md](ci.md)) when workflows changed, acceptance criteria and project rules.
+6. **Scanners** — OSV-Scanner (dependencies) and gitleaks (secrets) when the project has them (using the same commands as CI).
 7. **Visual review** — when screens changed: screenshots at every breakpoint, critiqued against
    `.tailor/design.md` and the references ([design.md](design.md)).
 
@@ -66,6 +66,9 @@ for a professional. Record the failure in the checkpoint first.
    ([migrations.md](migrations.md#additive-state-evolution-same-schemaversion)).
 4. Commit and push following [git.md](git.md).
 5. Delete the `.tailor/session/` folder itself, not only its contents (this also releases the lock).
-6. Tell the user, in their language and profile, what was done and what they can do next. State only
-   what you verified: never say something was installed, updated, pushed or deployed unless you ran it
-   and saw it succeed, and never refer to versions or installations that do not exist.
+6. Tell the user, in their language and profile, what was done and what they can do next. When a remote
+   push triggers a first CI run and host checks are observable, follow and diagnose it per
+   [ci.md](ci.md#4-observing-the-first-run-and-diagnosing-failures). State only what you verified: never
+   say something was installed, updated, pushed, passed in CI, or deployed unless you ran or observed it
+   succeed, label unverified remote CI explicitly, and never refer to versions or installations that do
+   not exist.

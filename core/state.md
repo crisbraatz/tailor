@@ -97,8 +97,9 @@ Sections, in this order. Keep it current at the end of every successful command.
 4. **Architecture**: style, modules or services, main patterns.
 5. **Delivery and repository**: who uses the product and how they get it, where it runs, where the code
    lives (provider, default branch, visibility intent, collaboration, save mode, protection policy), CI
-   file, deploy pipeline file, link to the deploy guide, and link to the repository protection guide
-   (when a remote exists).
+   file, CI verification status (local parity verified; remote status verified, unverified, or not
+   applicable) and any pinned-version compatibility exceptions, deploy pipeline file, link to the deploy
+   guide, and link to the repository protection guide (when a remote exists).
 6. **Features**: one line per delivered feature, linking to `features/<slug>.md`.
 7. **Pending**: inherited warnings baseline and the readability debt list (file, rule, short fix).
 8. **History**: one line per finished command (date, command, summary).

@@ -32,7 +32,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then brew install bats-core; else sudo apt-get update && sudo apt-get install -y bats; fi
       - name: Tests
-        run: bats tests/cli.bats
+        run: bats tests/*.bats
 
   windows:
     runs-on: windows-latest

@@ -7,7 +7,15 @@
   "saveMode": "main",
   "platforms": [],
   "environments": [],
-  "repository": { "remote": "", "host": "none" },
+  "repository": {
+    "remote": null,
+    "host": "none",
+    "provider": "none",
+    "defaultBranch": "main",
+    "visibility": "local",
+    "collaboration": "solo",
+    "protection": null
+  },
   "exemplar": null,
   "pending": { "warningsBaseline": null, "readabilityDebt": 0 },
   "lastCommand": null
