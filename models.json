@@ -1,22 +1,28 @@
 {
-  "schemaVersion": 1,
-  "updated": "2026-11-27",
-  "policy": "Always the most recent model of each tier. Prefer a provider alias that tracks the latest model; otherwise use the id below; otherwise fall back to the current session model.",
+  "schemaVersion": 2,
+  "updated": "2026-12-11",
+  "policy": "Plan big, execute small: two tiers (plan and execute) at the highest usable effort supported by each surface. Prefer official family aliases or abstract tiers; otherwise resolve the newest stable model in the target family while excluding ultra-extreme burn-rate families (astra, fable, carbon); otherwise inherit the session model and report the fallback once.",
+  "avoidFamilies": ["astra", "fable", "carbon"],
   "tiers": {
-    "high": "Interviews, decisions, planning, readability review and final review.",
-    "medium": "Implementation, tests and code review.",
-    "low": "Search, reading docs, lint, formatting and summaries."
+    "plan": "Interviews, architecture trade-offs, planning, readability review, and final review.",
+    "execute": "Bounded implementation, tests, code review, search, reading docs, formatting, linting, and evidence collection."
+  },
+  "legacyTierMap": {
+    "high": "plan",
+    "medium": "execute",
+    "low": "execute"
   },
   "providers": {
-    "claude-code": { "high": "opus", "medium": "sonnet", "low": "haiku", "kind": "alias" },
-    "codex": { "high": "gpt-6.2-astra", "medium": "gpt-6.2-sol", "low": "gpt-6-luna", "kind": "id" },
-    "antigravity": { "high": "pro", "medium": "flash", "low": "flash_lite", "kind": "alias" },
-    "copilot-cli": { "high": null, "medium": null, "low": null, "kind": "id" },
-    "copilot-vscode": { "high": null, "medium": null, "low": null, "kind": "id" }
+    "claude-code": { "plan": "opus", "execute": "sonnet", "effort": "max", "kind": "alias", "avoid": "fable", "autoSwitchSkill": true, "switchHint": "/model opus" },
+    "codex": { "plan": "gpt-6.2-sol", "execute": "gpt-6.1-terra", "planFamily": "sol", "executeFamily": "terra", "effort": "ultra", "apiEffort": "max", "kind": "id", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "/model gpt-6.2-sol" },
+    "antigravity": { "plan": "pro", "execute": "flash", "sessionPlan": "gemini-4-neon", "sessionExecute": "gemini-4-hydrogen", "effort": "xhigh", "kind": "tier", "avoid": "carbon", "autoSwitchSkill": false, "switchHint": "select Gemini 4 Neon (Extra effort) in the model picker" },
+    "copilot-cli": { "plan": null, "execute": null, "proposedPlan": "gpt-6.2-sol", "proposedExecute": "gpt-6.1-terra", "effort": "max", "kind": "id", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "copilot --model gpt-6.2-sol --reasoning-effort max (or /model)" },
+    "copilot-vscode": { "plan": null, "execute": null, "proposedPlan": "GPT-6.2 Sol", "proposedExecute": "GPT-6.1 Terra", "effort": "max", "kind": "picker", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "pick GPT-6.2 Sol (or your plan's top non-extreme model) in the Copilot model picker" }
   },
   "notes": {
-    "codex": "Ids from Codex CLI 0.172.0's own model list; spawn_agent accepts a model field.",
-    "antigravity": "Antigravity CLI 1.5.18 subagents take a model tier (pro, flash, flash_lite), not a model id.",
-    "copilot": "Model availability depends on the Copilot plan (the free plan accepts only auto). Left empty so the custom agents inherit the session model instead of failing on a model the plan does not offer."
+    "claude-code": "Family aliases opus and sonnet always track the latest model in each family without pinning version numbers and avoid fable. Heavy command skills receive model: opus when installed for Claude Code.",
+    "codex": "Verified in local Codex CLI 0.172.0 (~/.codex/models_cache.json): gpt-6.2-sol and gpt-6.1-terra both support reasoning efforts up to ultra (public API lists max). Prefer the newest stable model in planFamily/executeFamily from the local catalog while excluding astra.",
+    "antigravity": "Antigravity CLI 1.5.26 invoke_subagent accepts abstract model tiers (pro for plan, flash for execute) without hardcoding version numbers. On desktop/session surfaces, recommend Gemini 4 Neon at Extra (xhigh) effort and avoid Carbon.",
+    "copilot": "Verified in GitHub Copilot CLI 1.0.117 (--reasoning-effort accepts up to max). Model availability varies by account/organization entitlement (Free plans may only allow auto), so plan/execute stay null by default to inherit the session model safely without breaking restricted plans; proposedPlan/proposedExecute guide users whose plan entitles them."
   }
 }

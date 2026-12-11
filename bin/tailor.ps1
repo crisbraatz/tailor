@@ -264,11 +264,21 @@ function Test-OwnedByTailor([string] $Path) {
     }
 
     $definition = if ($item.PSIsContainer) { Join-Path $Path 'SKILL.md' } else { $Path }
-    if (-not (Test-Path $definition)) {
+    if (-not (Test-Path -LiteralPath $definition -PathType Leaf)) {
         return $false
     }
 
-    return [bool] (Select-String -Path $definition -Pattern '^name: tailor' -Quiet)
+    if (Select-String -Path $definition -Pattern '<!-- tailor-managed' -Quiet) {
+        return $true
+    }
+
+    if (-not $item.PSIsContainer -and $Path -like '*.agent.md') {
+        $isLegacyName = Select-String -Path $definition -Pattern '^name: tailor-' -Quiet
+        $isLegacyBody = Select-String -Path $definition -Pattern '^You are (the high-tier planner and reviewer|a medium-tier worker|a low-tier scout) of Tailor\.$' -Quiet
+        return [bool] ($isLegacyName -and $isLegacyBody)
+    }
+
+    return $false
 }
 
 function Remove-OwnedItem {
@@ -325,6 +335,61 @@ function New-TailorLink {
     $Links.Add($Destination)
 }
 
+function New-ClaudeSkill {
+    [CmdletBinding(SupportsShouldProcess)]
+    param([string] $Source, [string] $Destination, [System.Collections.Generic.List[string]] $Links)
+
+    if (-not $PSCmdlet.ShouldProcess($Destination, 'Generate Claude Code skill')) {
+        return
+    }
+
+    $name = Split-Path -Leaf $Source
+    if ($name -eq 'tailor' -or $name -eq 'tailor-save-mode') {
+        New-TailorLink $Source $Destination $Links
+        return
+    }
+
+    $models = Get-Content (Join-Path $AppDir 'models.json') -Raw | ConvertFrom-Json
+    $planModel = $models.providers.'claude-code'.plan
+    if (-not $planModel) {
+        New-TailorLink $Source $Destination $Links
+        return
+    }
+
+    if (Test-Path -LiteralPath $Destination) {
+        if (-not (Test-OwnedByTailor $Destination)) {
+            Write-Caution "skipping ${Destination}: it exists and was not created by tailor."
+            return
+        }
+
+        Remove-OwnedItem $Destination
+    }
+
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    $lines = Get-Content (Join-Path $Source 'SKILL.md')
+    $output = New-Object System.Collections.Generic.List[string]
+    $inFrontmatter = $false
+    for ($index = 0; $index -lt $lines.Count; $index++) {
+        $line = $lines[$index]
+        if ($index -eq 0 -and $line -eq '---') {
+            $inFrontmatter = $true
+            $output.Add($line)
+        }
+        elseif ($inFrontmatter -and $line -eq '---') {
+            $output.Add("model: $planModel")
+            $inFrontmatter = $false
+            $output.Add($line)
+        }
+        else {
+            $output.Add($line)
+        }
+    }
+    $output.Add('')
+    $output.Add('<!-- tailor-managed: remove this line to keep custom edits -->')
+    Set-Content -Path (Join-Path $Destination 'SKILL.md') -Value $output -Encoding UTF8
+    $Links.Add($Destination)
+}
+
 function New-CopilotAgent {
     [CmdletBinding(SupportsShouldProcess)]
     param([string] $Template, [string] $Destination, [string] $Provider, [System.Collections.Generic.List[string]] $Links)
@@ -338,18 +403,34 @@ function New-CopilotAgent {
         return
     }
 
-    $content = Get-Content $Template
-    $tier = ($content | Where-Object { $_ -match '^tier: ' } | Select-Object -First 1) -replace '^tier: ', ''
-    $models = Get-Content (Join-Path $AppDir 'models.json') -Raw | ConvertFrom-Json
-    $model = $models.providers.$Provider.$tier
-    if ($model) {
-        $content = $content -replace '^tier: .*', "model: $model"
-    }
-    else {
-        $content = $content | Where-Object { $_ -notmatch '^tier: ' }
+    if (Test-Path -LiteralPath $Destination) {
+        Remove-OwnedItem $Destination
     }
 
-    Set-Content -Path $Destination -Value $content -Encoding UTF8
+    $content = @(Get-Content $Template)
+    $tier = ($content | Where-Object { $_ -match '^tier: ' } | Select-Object -First 1) -replace '^tier: ', ''
+    $models = Get-Content (Join-Path $AppDir 'models.json') -Raw | ConvertFrom-Json
+    $providerConfig = $models.providers.$Provider
+    $model = if ($providerConfig) { $providerConfig.$tier } else { $null }
+    $effort = if ($providerConfig) { $providerConfig.effort } else { $null }
+    $output = New-Object System.Collections.Generic.List[string]
+    foreach ($line in $content) {
+        if ($line -match '^tier: ') {
+            if ($model) {
+                $output.Add("model: $model")
+                if ($effort) {
+                    $output.Add("reasoningEffort: $effort")
+                }
+            }
+        }
+        else {
+            $output.Add($line)
+        }
+    }
+    $output.Add('')
+    $output.Add('<!-- tailor-managed: remove this line to keep custom edits -->')
+
+    Set-Content -Path $Destination -Value $output -Encoding UTF8
     $Links.Add($Destination)
 }
 
@@ -392,7 +473,12 @@ function Update-TailorLink {
                     continue
                 }
 
-                New-TailorLink $command.FullName $destination $links
+                if ($adapter.id -eq 'claude-code') {
+                    New-ClaudeSkill $command.FullName $destination $links
+                }
+                else {
+                    New-TailorLink $command.FullName $destination $links
+                }
             }
         }
 
@@ -406,6 +492,11 @@ function Update-TailorLink {
             foreach ($template in Get-ChildItem ([IO.Path]::Combine($AppDir, 'templates', 'agents', 'claude-code')) -Filter '*.md') {
                 New-TailorLink $template.FullName (Join-Path $agentsDirectory $template.Name) $links
             }
+            $legacyScout = Join-Path $agentsDirectory 'tailor-scout.md'
+            if ((Test-Path -LiteralPath $legacyScout) -and (Test-OwnedByTailor $legacyScout)) {
+                Remove-OwnedItem $legacyScout
+                Write-Info "removed $legacyScout"
+            }
         }
         elseif ($adapter.id -like 'copilot-*') {
             foreach ($template in Get-ChildItem ([IO.Path]::Combine($AppDir, 'templates', 'agents', 'copilot')) -Filter '*.agent.md') {
@@ -413,6 +504,11 @@ function Update-TailorLink {
                 if (-not $links.Contains($destination)) {
                     New-CopilotAgent $template.FullName $destination $adapter.id $links
                 }
+            }
+            $legacyScout = Join-Path $agentsDirectory 'tailor-scout.agent.md'
+            if ((Test-Path -LiteralPath $legacyScout) -and (Test-OwnedByTailor $legacyScout)) {
+                Remove-OwnedItem $legacyScout
+                Write-Info "removed $legacyScout"
             }
         }
     }

@@ -7,10 +7,15 @@
   "envHints": ["CLAUDECODE"],
   "invocation": "Type /tailor-new-project (any tailor command works as a slash command).",
   "projectInstructionsFile": "CLAUDE.md",
+  "sessionModel": {
+    "autoSwitch": "skill-frontmatter",
+    "switchHint": "Run `/model opus` (effort: max) before starting heavy Tailor commands.",
+    "avoid": ["fable"]
+  },
   "subagents": {
     "supported": true,
     "modelSelection": "alias",
-    "how": "Delegate with the Agent/Task tool to the subagents tailor-planner (high), tailor-worker (medium) and tailor-scout (low), installed in ~/.claude/agents with model aliases opus, sonnet and haiku, which always resolve to the latest model of each family."
+    "how": "Delegate with the Agent/Task tool to tailor-planner (plan tier, model alias opus, effort max) and tailor-worker (execute tier, model alias sonnet, effort max) in ~/.claude/agents. Aliases track the newest version in each family and avoid fable."
   },
-  "verified": ["skillsDirs", "agentsDir", "modelSelection"]
+  "verified": ["skillsDirs", "agentsDir", "modelSelection", "skill-frontmatter-model"]
 }

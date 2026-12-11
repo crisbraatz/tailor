@@ -15,14 +15,14 @@ Same as `tailor-add-feature` step 0 (`initialized: true` required; lock and chec
 
 ## 1. Read the stack
 
-A low-tier scout reads the real stack from the code (project files, lockfiles, toolchain files, CI and
+An `execute`-tier worker reads the real stack from the code (project files, lockfiles, toolchain files, CI and
 container images) — not only from `project.md`, since features may have changed it — and checks, for each
 item, the latest version allowed by the policy: latest LTS → otherwise latest STS → never beta, RC or
 preview. Also flag versions that are out of support.
 
 ## 2. Impact and approval
 
-The high tier explains each available update: current → target version, why it matters (support, security,
+The `plan` tier explains each available update: current → target version, why it matters (support, security,
 features), likely impact (breaking changes from the official migration guide, code to change, data
 migrations), in the user's words. Ask for approval one item at a time; major upgrades of the main runtime
 or framework get an ADR.

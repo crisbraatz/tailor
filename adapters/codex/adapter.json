@@ -7,10 +7,15 @@
   "envHints": ["CODEX_HOME", "CODEX_SANDBOX"],
   "invocation": "Type $tailor-new-project, or ask Codex to use the tailor-new-project skill.",
   "projectInstructionsFile": "AGENTS.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Run `/model gpt-6.2-sol` (or the newest stable `sol` model, avoiding `astra`) at the highest supported reasoning effort.",
+    "avoid": ["astra"]
+  },
   "subagents": {
     "supported": "spawn_agent",
     "modelSelection": "spawn_agent",
-    "how": "Delegate with spawn_agent and set its model field to the models.json id for the tier (the tailor protocol is the user's explicit request for per-tier models). If the model is refused, retry without it and say so once."
+    "how": "Delegate with spawn_agent using the newest stable model in models.json's planFamily (sol) or executeFamily (terra) from ~/.codex/models_cache.json (falling back to models.json plan/execute ids, never selecting astra) at the highest reasoning effort supported by the surface (ultra in CLI, max in public API). If refused, fall back to the session model and report once."
   },
-  "verified": ["Codex CLI 0.172.0 offers spawn_agent with an optional model field.", "Model ids come from the CLI's own model list (~/.codex/models_cache.json)."]
+  "verified": ["Codex CLI 0.172.0 offers spawn_agent with model and reasoning effort controls.", "Verified gpt-6.2-sol and gpt-6.1-terra support ultra effort in ~/.codex/models_cache.json."]
 }

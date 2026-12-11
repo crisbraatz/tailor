@@ -59,14 +59,36 @@ Describe 'tailor.ps1' {
         $output.Trim() | Should -Be 'dev'
     }
 
-    It 'links every command and the tier agents into Claude Code' {
+    It 'links every command and the two-tier agents into Claude Code with model: opus on heavy skills' {
         New-Item -ItemType Directory -Path (Join-Path $script:Sandbox '.claude') | Out-Null
         (Invoke-Tailor @('install')).ExitCode | Should -Be 0
         foreach ($command in Get-ChildItem (Join-Path $script:Repo 'commands') -Directory) {
-            Join-Path $script:Sandbox ".claude/skills/$($command.Name)/SKILL.md" | Should -Exist
+            $skillFile = Join-Path $script:Sandbox ".claude/skills/$($command.Name)/SKILL.md"
+            $skillFile | Should -Exist
+            if ($command.Name -ne 'tailor' -and $command.Name -ne 'tailor-save-mode') {
+                Select-String -Path $skillFile -Pattern '^model: opus$' -Quiet | Should -BeTrue
+            }
         }
 
+        Join-Path $script:Sandbox '.claude/agents/tailor-planner.md' | Should -Exist
         Join-Path $script:Sandbox '.claude/agents/tailor-worker.md' | Should -Exist
+        Join-Path $script:Sandbox '.claude/agents/tailor-scout.md' | Should -Not -Exist
+    }
+
+    It 'retires Tailor-owned scout definitions while preserving user-customized agent files' {
+        $copilotAgents = Join-Path $script:Sandbox '.copilot/agents'
+        New-Item -ItemType Directory -Path (Join-Path $script:Sandbox '.copilot/session-state'), $copilotAgents -Force | Out-Null
+        Set-Content -Path (Join-Path $copilotAgents 'tailor-scout.agent.md') -Value @(
+            '---', 'name: tailor-scout', 'description: Tailor low-tier agent.', '---', '',
+            'You are a low-tier scout of Tailor.'
+        )
+        Set-Content -Path (Join-Path $copilotAgents 'tailor-worker.agent.md') -Value @(
+            '---', 'name: tailor-worker', 'description: Custom worker.', '---', '',
+            'Custom worker instructions.'
+        )
+        (Invoke-Tailor @('install')).ExitCode | Should -Be 0
+        Join-Path $copilotAgents 'tailor-scout.agent.md' | Should -Not -Exist
+        (Get-Content (Join-Path $copilotAgents 'tailor-worker.agent.md') -Raw) | Should -Match 'Custom worker instructions\.'
     }
 
     It 'never replaces folders it did not create' {

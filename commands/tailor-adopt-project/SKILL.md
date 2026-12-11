@@ -19,7 +19,7 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 ## 1. Map (autonomous)
 
-Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps). Produce a draft of:
+`execute`-tier workers read; the `plan` tier synthesizes (`audit-context-building` helps). Produce a draft of:
 
 - **Stack**: languages, frameworks, libraries, versions, build tools, test frameworks; which versions are not
   the latest LTS (or STS) and which are beta/RC.

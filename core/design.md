@@ -144,7 +144,7 @@ assets only after explicit approval:
 
 ### Phase 1 — Logo concept approval (minimal tokens)
 
-The high tier creates the concept, loading `frontend-design`, from the business summary and any
+The `plan` tier creates the concept, loading `frontend-design`, from the business summary and any
 available references:
 
 - **Name** (when not yet chosen): three options, each with its meaning, one recommended. Tailor cannot
@@ -179,7 +179,7 @@ Only **after** explicit logo approval in Phase 1:
 
 ## Plan: design direction before code
 
-The high tier loads `frontend-design` and writes, for a new project or a new look:
+The `plan` tier loads `frontend-design` and writes, for a new project or a new look:
 
 - **Color**: 4–6 named hex values. **Type**: typefaces and roles, type scale. **Layout**: the concept in a
   sentence plus ASCII wireframes of the main screens. **Principles** and the **signature** element.
@@ -205,7 +205,7 @@ Runs with the quality gates in [pipeline.md](pipeline.md) whenever screens chang
 1. Render every touched screen at 390, 768, 1024 and 1440 px wide (apps: the platform's simulator at a
    phone and a large size), light and dark when supported, with the project's browser test tool or
    simulator. Save the screenshots in `.tailor/session/screens/`.
-2. The high tier critiques the screenshots against `design.md`, the references and the generic defaults.
+2. The `plan` tier critiques the screenshots against `design.md`, the references and the generic defaults.
    Web code also gets a `web-design-guidelines` review; changed motion gets `review-animations`;
    components with user data get `break-ui` worst-case data; `find-animation-opportunities` and
    `remove-animations` check where motion is missing or has no purpose.

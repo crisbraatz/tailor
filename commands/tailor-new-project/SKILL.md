@@ -99,7 +99,7 @@ host, default branch, visibility, recommended protections, and save mode — and
 
 ## 4. Plan
 
-Delegate to the high tier: scaffold tasks, including any approved community files, in
+Delegate to the `plan` tier: scaffold tasks, including any approved community files, in
 `.tailor/session/plan.md` ([pipeline](~/.tailor/app/core/pipeline.md)).
 With screens, the plan starts with the design direction (tokens, wireframes, signature), checked against the
 references and the generic defaults before any code ([design](~/.tailor/app/core/design.md)).

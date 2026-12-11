@@ -51,6 +51,7 @@ or context is about to run out. There is no token budget; checkpoints exist to p
 2. Tell the user in one or two sentences where things stopped ("You were on question 7 of the new project
    interview, about the frontend").
 3. Update `lock.json` → `tool` to the current tool.
-4. Continue from `next`, following the original command's skill. If the user has only typed the command in
-   this tool, talk in the language of the user's earlier answers quoted in `session/interview.md`; switch as
-   soon as the user writes.
+4. Continue from `next`, following the original command's skill. If `plan.md` contains legacy tier labels
+   (`high`, `medium`, `low`), map `high` to `plan` and `medium`/`low` to `execute` ([tiers.md](tiers.md)).
+   If the user has only typed the command in this tool, talk in the language of the user's earlier answers
+   quoted in `session/interview.md`; switch as soon as the user writes.

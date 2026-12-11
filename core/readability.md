@@ -57,7 +57,7 @@ The technology's convention wins when it says otherwise.
 
 ## Readability review
 
-A dedicated step, separate from correctness and security, run by the **high tier**.
+A dedicated step, separate from correctness and security, run by the **`plan` tier**.
 
 **Criterion**: "Would a maintainer of this technology's official repository accept this code as it is,
 looking only at its form?"

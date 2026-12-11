@@ -16,7 +16,7 @@ Same as `tailor-add-feature` step 0 (`initialized: true` required; lock and chec
 ## 1. Check each skill
 
 For every folder in `.tailor/skills/tech/` and `.tailor/skills/style/`, and every entry in
-`.tailor/skills/references.json`, read `SOURCE.md` and delegate to a low-tier scout:
+`.tailor/skills/references.json`, read `SOURCE.md` and delegate to an `execute`-tier worker:
 
 - **Official skill**: is there a newer version or commit at the same source?
 - **Generated skill**: is the official documentation now for a newer version of the technology the project

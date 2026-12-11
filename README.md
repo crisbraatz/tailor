@@ -166,9 +166,10 @@ checkpoint can continue with the version it started on.
 
 ### ⚙️ How it works
 
-- **Plan big, execute small** — high-tier models interview, plan and review; medium-tier models implement
-  and review code; low-tier models read docs and run mechanical tools. Tailor uses the newest model of
-  each tier your tool offers ([models.json](models.json)).
+- **Plan big, execute small** — two model tiers (`plan` for interviews, architecture, planning and final
+  review; `execute` for bounded implementation, tests, research and checks) at the highest usable effort,
+  preferring family aliases and avoiding ultra-extreme burn-rate models ([core/tiers.md](core/tiers.md),
+  [models.json](models.json)).
 - **Open-source project setup and audience-first READMEs**. Tailor writes and refreshes `README.md` for
   its actual reader (with honest current availability, verified examples, and open-source badges in a
   fixed order omitting unavailable ones; [core/project-readme.md](core/project-readme.md)), and offers

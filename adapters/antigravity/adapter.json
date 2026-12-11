@@ -7,10 +7,15 @@
   "envHints": [],
   "invocation": "Ask Antigravity CLI (agy) to use the tailor-new-project skill.",
   "projectInstructionsFile": "AGENTS.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Select Gemini 4 Neon (or the latest Neon family model, avoiding Carbon) at Extra (`xhigh`) effort in the model selector.",
+    "avoid": ["carbon"]
+  },
   "subagents": {
     "supported": "invoke_subagent",
     "modelSelection": "model_tier",
-    "how": "Delegate with invoke_subagent and set model_tier to the models.json value for the tier (pro, flash or flash_lite). If invoke_subagent is not available in this session, run every role in the current session and say so once."
+    "how": "Delegate with invoke_subagent setting Model to the models.json abstract tier for the role (pro for plan, flash for execute). If invoke_subagent is unavailable or a tier is unsupported, keep the two-role separation in the current session and report the fallback once."
   },
-  "verified": ["Antigravity CLI 1.5.18 reads global skills from ~/.gemini/config/skills (and ~/.agents/skills).", "Antigravity CLI 1.5.18 reads AGENTS.md as project instructions.", "Antigravity CLI 1.5.18 invoke_subagent takes model_tier flash_lite, flash or pro."]
+  "verified": ["Antigravity CLI 1.5.26 reads global skills from ~/.gemini/config/skills (and ~/.agents/skills).", "Antigravity CLI 1.5.26 reads AGENTS.md as project instructions.", "invoke_subagent accepts abstract model tiers pro (plan) and flash (execute)."]
 }
