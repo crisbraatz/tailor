@@ -70,8 +70,11 @@ Pending, setting `pending.readabilityDebt`.
 ## 6. Save
 
 1. Write `features/<slug>.md`; add the feature to `project.md` → Features and History; update business
-   skills (add or enrich); update Pending counters if debt was paid; backfill any missing additive
-   `.tailor/` fields per [migrations](~/.tailor/app/core/migrations.md) (and refresh `docs/repository.md`
-   only if repository policy was confirmed or updated).
+   skills (add or enrich); update Pending counters if debt was paid; refresh `README.md` per
+   [project-readme.md](~/.tailor/app/core/project-readme.md) (required when the first feature lands,
+   and whenever installation, quickstart, examples, or delivered claims change — never claiming a
+   published release before one exists); backfill any missing additive `.tailor/` fields per
+   [migrations](~/.tailor/app/core/migrations.md) (and refresh `docs/repository.md` only if repository
+   policy was confirmed or updated).
 2. Commit and push: `feat: <feature in a few words>`.
 3. Delete `.tailor/session/` and tell the user what changed and how to try it.

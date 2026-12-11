@@ -47,7 +47,9 @@ pass; remove tests that only covered the removed feature.
 ## 6. Save
 
 1. Remove `features/<slug>.md` content (keep the file with a "Removed on <date>" note and the reason),
-   update `project.md` → Features, Stack and History.
+   update `project.md` → Features, Stack and History, and refresh `README.md` per
+   [project-readme.md](~/.tailor/app/core/project-readme.md) if the removed feature was documented for
+   readers.
 2. Remove level 2 skills that are no longer used; update business skills.
 3. ADR when a technology or architectural element was removed (the old ADR becomes "Superseded by").
 4. Commit and push: `feat!: remove <feature>` when behavior visible to users disappears, otherwise

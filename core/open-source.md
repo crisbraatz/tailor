@@ -20,7 +20,7 @@ protocol. Preserve existing files and their license terms.
 
 | File | What it should cover |
 | --- | --- |
-| `README.md` | What the project does, who benefits, installation and a verified example. |
+| `README.md` | Audience-first overview, current availability, verified next action, and authoritative badges in order ([project-readme.md](project-readme.md)). |
 | `LICENSE` | The full standard text of the license approved by the user. Use the applicable copyright details. |
 | `CHANGELOG.md` | Notable released changes or an Unreleased section before the first release. |
 | `CONTRIBUTING.md` | How to build, test, and submit changes. |

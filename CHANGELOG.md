@@ -6,6 +6,12 @@ All notable changes follow [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- Audience-first README protocol (`core/project-readme.md`) with additive `readmeAudience` tracking in
+  `.tailor/state.json`, honest scaffold availability separated from planned work, automatic README
+  refreshes on the first feature and user-visible changes (never claiming unpublished releases),
+  preservation of existing wording on adoption, consistent open-source badge ordering (License → CI →
+  Release/Version → Ecosystem), and representative validation fixtures (`scripts/check-readme.sh`,
+  `tests/readme.bats`).
 - First-run CI and scaffold parity protocol (`core/ci.md`) covering clean locked installs,
   empty-suite mode or minimal startup/health-check smoke tests, independent CI version pinning
   (commit SHAs with version comments for GitHub Actions, immutable digests for containers),

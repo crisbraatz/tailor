@@ -33,7 +33,10 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
   actions/images are pinned), git remote, code host/provider, detected `defaultBranch` (never assuming
   `main`), whether code hosting and product hosting differ, and any existing clues on visibility,
   collaboration, or branch protection.
-- **Community files**: when the project is open source, check what already exists as described in [open-source.md](~/.tailor/app/core/open-source.md).
+- **Community files and README**: inspect the existing `README.md` (structure, audience, wording to
+  preserve) per [project-readme.md](~/.tailor/app/core/project-readme.md); when the project is open
+  source, check what community files already exist as described in
+  [open-source.md](~/.tailor/app/core/open-source.md).
 - **Quality**: current warnings count with warnings treated as errors, formatter and analyzers present,
   test status, scanners present.
 
@@ -74,14 +77,17 @@ propose adding them, one question each, following [ci](~/.tailor/app/core/ci.md)
 
 ## 5. Save
 
-1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, full `repository`
-   details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`, `collaboration`, and
-   `protection`, plus the confirmed `saveMode`, and `exemplar: null`),
+1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, `readmeAudience`,
+   full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
+   `collaboration`, and `protection`, plus the confirmed `saveMode`, and `exemplar: null`),
    `project.md`, `features/<slug>.md` for each confirmed feature, ADRs for the existing key decisions
    (marked as recorded at adoption), and the bridges from `~/.tailor/app/templates/bridges/` (merge with
    existing instruction files instead of overwriting them; ask if unsure), and `design.md` when the project
    has screens.
-2. Create any approved missing community files and append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
+2. Create any approved missing community files, preserve useful existing `README.md` wording and
+   structure while updating only inaccurate or missing pieces per
+   [project-readme.md](~/.tailor/app/core/project-readme.md), and append
+   `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
    When `repository.host` is not `"none"`, write `docs/repository.md` from
    `~/.tailor/app/templates/project/repository-guide.md` tailored to the user's `profile`, provider,
    `defaultBranch`, and confirmed protection policy (preserving or updating any existing equivalent guide

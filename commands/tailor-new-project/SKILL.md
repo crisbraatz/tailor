@@ -78,8 +78,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 13. **Load testing**: offer it as an optional stack only when the volume justifies it.
 
 Stop criterion: the brand is settled and you can choose technology, architecture, delivery, and
-repository policy. Summarize every decision — including code host, default branch, visibility,
-recommended protections, and save mode — and ask for one confirmation.
+repository policy. Derive `readmeAudience` from the answers already given (asking one focused follow-up
+only if the README's primary reader remains ambiguous; see
+[project-readme.md](~/.tailor/app/core/project-readme.md)). Summarize every decision — including code
+host, default branch, visibility, recommended protections, and save mode — and ask for one confirmation.
 
 ## 3. Project skills (level 2) and business skills (level 3)
 
@@ -142,7 +144,11 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
    described a first feature, record it in `project.md` under the next steps and name it in the final
    message.
 7. Append `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
-8. Create the approved missing community files using [open-source.md](~/.tailor/app/core/open-source.md).
+8. Create the audience-first scaffold `README.md` following
+   [project-readme.md](~/.tailor/app/core/project-readme.md) (lead with product/library outcome, honest
+   current availability, verified next action, planned capabilities visibly separate, links to existing
+   guides, and open-source badges in order omitting unavailable ones), plus any approved missing
+   community files using [open-source.md](~/.tailor/app/core/open-source.md).
 9. Commit the brand files in `brand/` and generate the platform icons from `brand/icon.svg` (favicon, app
    icons). With screens: write `.tailor/design.md` (and copy attached references into
    `.tailor/design/references/`) and put the tokens in the project's theme (CSS variables or the platform's
@@ -157,12 +163,12 @@ exact commands configured in CI.
 
 ## 7. Save
 
-1. Write `.tailor/state.json` (`initialized: true`, `profile`, `platforms`, `environments`, full
-   `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
-   `collaboration`, and `protection`, plus the confirmed `saveMode` — `main` by default, or `branch`
-   when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology and
-   architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`)
-   from `~/.tailor/app/templates/bridges/`.
+1. Write `.tailor/state.json` (`initialized: true`, `profile`, `readmeAudience`, `platforms`,
+   `environments`, full `repository` details including `remote`, `host`, `provider`, `defaultBranch`,
+   `visibility`, `collaboration`, and `protection`, plus the confirmed `saveMode` — `main` by default,
+   or `branch` when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology
+   and architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`,
+   `.github/copilot-instructions.md`) from `~/.tailor/app/templates/bridges/`.
 2. Commit and push directly on `defaultBranch` ([git](~/.tailor/app/core/git.md)): `feat: scaffold
    <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
    `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection

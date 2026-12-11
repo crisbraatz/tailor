@@ -24,6 +24,7 @@ the command and the files below from the selected directory.
 | [readability.md](readability.md) | How code must look: the exemplar, the style skill format and the readability review. |
 | [safety.md](safety.md) | Machine permissions, shell commands, failures, credentials and what Tailor never does. |
 | [open-source.md](open-source.md) | Community files for new and adopted open-source projects. |
+| [project-readme.md](project-readme.md) | Audience-first READMEs, lifecycle refreshes, and open-source badge order. |
 | [git.md](git.md) | Save modes, remote detection, commits and branches. |
 | [ci.md](ci.md) | First-run scaffold parity, CI version/pinning policy, deploy separation and failure diagnosis. |
 | [resume.md](resume.md) | Checkpoints, the session lock and resuming in another AI tool. |
