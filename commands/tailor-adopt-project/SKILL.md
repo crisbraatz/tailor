@@ -26,7 +26,9 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 - **Architecture**: structure, layers or modules, patterns in use, conventions already followed.
 - **Business summary**: what the product does, inferred from code, docs and names.
 - **Features**: one line each, with the modules that implement them.
-- **Design** (projects with screens): the current look (colors, typefaces, spacing, components) as a
+- **Design and brand**: discover where existing logo, icon, and Open Graph assets already live
+  (`brand/`, `public/`, `assets/`, `static/`, HTML/manifest references) without moving or deleting them;
+  for projects with screens, also map the current look (colors, typefaces, spacing, components) as a
   draft `.tailor/design.md` ([design](~/.tailor/app/core/design.md)).
 - **Platforms, environments, delivery, and repository**: who uses the product and how they get it, what
   the CI and deploy files show (including whether validation is separated from deploy and how CI
@@ -58,8 +60,13 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
    `defaultBranch` remains the default; recommend `branch` when policy calls for protecting
    `defaultBranch` or using PRs/MRs) in the confirmation summary so you decide together with the user,
    speaking in outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
-4. Design (projects with screens): keep the current look for future screens, or give references (link or
-   attachment) for a new direction.
+4. Brand and design: confirm the discovered existing brand paths (preserving them at adoption so nothing
+   breaks; non-standard paths outside `brand/` can be migrated into `brand/` later when a feature touches
+   that area). If brand assets are missing (or lack a needed icon, theme variant, or social image), ask
+   whether to keep as-is, provide copies in `brand/`, or let Tailor generate the missing asset with
+   explicit approval ([design](~/.tailor/app/core/design.md)). For projects with screens, also confirm
+   whether to keep the current look for future screens or give references (link or attachment) for a new
+   direction.
 
 ## 3. Skills
 
@@ -79,7 +86,8 @@ propose adding them, one question each, following [ci](~/.tailor/app/core/ci.md)
 
 1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, `readmeAudience`,
    full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
-   `collaboration`, and `protection`, plus the confirmed `saveMode`, and `exemplar: null`),
+   `collaboration`, and `protection`, `brand` with actual recorded paths and `themeModes`, plus the
+   confirmed `saveMode`, and `exemplar: null`),
    `project.md`, `features/<slug>.md` for each confirmed feature, ADRs for the existing key decisions
    (marked as recorded at adoption), and the bridges from `~/.tailor/app/templates/bridges/` (merge with
    existing instruction files instead of overwriting them; ask if unsure), and `design.md` when the project

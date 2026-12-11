@@ -54,6 +54,14 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
       "releasePermissions": false
     }
   },
+  "brand": {
+    "slug": "my-app",
+    "source": "tailor",
+    "themeModes": "light-dark",
+    "logo": { "single": null, "light": "brand/my-app-logo-light.svg", "dark": "brand/my-app-logo-dark.svg" },
+    "icon": { "single": "brand/my-app-icon.svg", "light": null, "dark": null },
+    "openGraph": "brand/my-app.png"
+  },
   "exemplar": null,
   "pending": {
     "warningsBaseline": null,
@@ -83,6 +91,10 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 - `repository.protection`: confirmed protection expectations (`branchProtected`, `requirePullRequest`,
   `requireReviews`, `requiredChecks` list of expected CI check names, `blockForcePushAndDeletion`,
   `releasePermissions`), or `null` when not yet decided in an older project.
+- `brand`: recorded visual identity paths (`slug`, `source`: `existing` | `tailor` | `unknown`,
+  `themeModes`: `light-dark` | `single`, `logo` and `icon` objects each holding either `single` or
+  `light`/`dark` paths independently, and `openGraph` path or `null`), or `null` when no brand exists
+  yet ([design.md](design.md#asset-naming-and-storage-contract)).
 - `pending.warningsBaseline`: number of inherited warnings (adopted projects), `null` when zero.
 - `pending.readabilityDebt`: number of open items in the readability debt list of `project.md`.
 

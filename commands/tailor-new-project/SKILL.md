@@ -41,9 +41,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    interview.
 6. **Product languages**: one or several? Several → internationalization in the architecture from the start.
 7. **Platforms**: web, mobile, desktop, API, CLI (one or more).
-8. **Brand and references**: the brand (always asked: existing, created by Tailor, approved now or at the
-   end of the interview) and, when platforms include web, mobile or desktop, references by link or
-   attachment, one question each, as in [design](~/.tailor/app/core/design.md).
+8. **Brand and references**: the brand (always asked: existing brand placed as copies in `brand/` and
+   normalized, or created by Tailor with immediate 3-option logo approval followed by final `brand/`
+   assets — never HTML previews) and, when platforms include web, mobile or desktop, references by link
+   or attachment, one question each, as in [design](~/.tailor/app/core/design.md).
 9. **Technologies**: ask whether Tailor may suggest them or the user will specify. Either way, decide
    **one at a time**, only what the business needs: backend, frontend, database, messaging, cache,
    object storage, observability (proportional to the business), … For each: recommendation, why it
@@ -149,10 +150,12 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
    current availability, verified next action, planned capabilities visibly separate, links to existing
    guides, and open-source badges in order omitting unavailable ones), plus any approved missing
    community files using [open-source.md](~/.tailor/app/core/open-source.md).
-9. Commit the brand files in `brand/` and generate the platform icons from `brand/icon.svg` (favicon, app
-   icons). With screens: write `.tailor/design.md` (and copy attached references into
-   `.tailor/design/references/`) and put the tokens in the project's theme (CSS variables or the platform's
-   theme file). No sample screens.
+9. Commit the approved brand assets in `brand/` (recorded in `state.json` → `brand`) and generate the
+   platform icons (favicon, app icons) from the recorded icon path, plus wire the recorded logo and
+   `brand/<project-slug>.png` Open Graph image into `README.md` and site metadata where available.
+   With screens: write `.tailor/design.md` (and copy attached references into `.tailor/design/references/`)
+   and put the tokens in the project's theme (respecting `brand.themeModes: "single"` when brand
+   guidelines restrict theme switching). No sample screens.
 
 ## 6. Review
 
@@ -165,10 +168,11 @@ exact commands configured in CI.
 
 1. Write `.tailor/state.json` (`initialized: true`, `profile`, `readmeAudience`, `platforms`,
    `environments`, full `repository` details including `remote`, `host`, `provider`, `defaultBranch`,
-   `visibility`, `collaboration`, and `protection`, plus the confirmed `saveMode` — `main` by default,
-   or `branch` when confirmed for a protected/PR workflow), `project.md`, one ADR per approved technology
-   and architecture decision, and the bridges (`AGENTS.md`, `CLAUDE.md`,
-   `.github/copilot-instructions.md`) from `~/.tailor/app/templates/bridges/`.
+   `visibility`, `collaboration`, and `protection`, `brand` with actual recorded asset paths and
+   `themeModes`, plus the confirmed `saveMode` — `main` by default, or `branch` when confirmed for a
+   protected/PR workflow), `project.md`, one ADR per approved technology and architecture decision, and
+   the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) from
+   `~/.tailor/app/templates/bridges/`.
 2. Commit and push directly on `defaultBranch` ([git](~/.tailor/app/core/git.md)): `feat: scaffold
    <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
    `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection
