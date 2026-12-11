@@ -25,6 +25,7 @@ the command and the files below from the selected directory.
 | [safety.md](safety.md) | Machine permissions, shell commands, failures, credentials and what Tailor never does. |
 | [open-source.md](open-source.md) | Community files for new and adopted open-source projects. |
 | [git.md](git.md) | Save modes, remote detection, commits and branches. |
+| [ci.md](ci.md) | First-run scaffold parity, CI version/pinning policy, deploy separation and failure diagnosis. |
 | [resume.md](resume.md) | Checkpoints, the session lock and resuming in another AI tool. |
 | [migrations.md](migrations.md) | Converting `.tailor/` written by an older Tailor version. |
 

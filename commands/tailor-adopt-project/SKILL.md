@@ -29,7 +29,8 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 - **Design** (projects with screens): the current look (colors, typefaces, spacing, components) as a
   draft `.tailor/design.md` ([design](~/.tailor/app/core/design.md)).
 - **Platforms, environments, delivery, and repository**: who uses the product and how they get it, what
-  the CI and deploy files show, git remote, code host/provider, detected `defaultBranch` (never assuming
+  the CI and deploy files show (including whether validation is separated from deploy and how CI
+  actions/images are pinned), git remote, code host/provider, detected `defaultBranch` (never assuming
   `main`), whether code hosting and product hosting differ, and any existing clues on visibility,
   collaboration, or branch protection.
 - **Community files**: when the project is open source, check what already exists as described in [open-source.md](~/.tailor/app/core/open-source.md).
@@ -68,7 +69,8 @@ Low-tier scouts read; the high tier synthesizes (`audit-context-building` helps)
 Do **not** switch warnings to errors in one go. Record the current count as the baseline in
 `state.json` → `pending.warningsBaseline` and in `project.md` → Pending. Configure the build so no new
 warning is accepted, and every add/change suggests reducing the baseline until it reaches zero; then
-warnings become errors. Missing formatter, analyzers or scanners → propose adding them, one question each.
+warnings become errors. Missing formatter, analyzers, scanners, or credential-free CI validation →
+propose adding them, one question each, following [ci](~/.tailor/app/core/ci.md) for any new CI config.
 
 ## 5. Save
 

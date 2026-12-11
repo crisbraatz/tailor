@@ -47,7 +47,7 @@ for group in skills/vendor/*/; do
 done
 
 # 3. Markdown links inside tailor's own files resolve
-for file in README.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do
+for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do
     [ -f "$file" ] || continue
     base="$(dirname "$file")"
     grep -oE '\]\([^)#]+' "$file" | sed 's/^](//' | while IFS= read -r target; do
@@ -63,7 +63,7 @@ for file in README.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md 
 done
 
 # 4. JSON files are valid; models cover every adapter
-for file in adapters/*/adapter.json models.json; do
+for file in adapters/*/adapter.json models.json templates/project/state.json; do
     jq empty "$file" 2> /dev/null || fail "$file: invalid JSON"
 done
 for adapter in adapters/*/adapter.json; do
