@@ -6,21 +6,12 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 
 | Order | Work | Dependency |
 | --- | --- | --- |
-| 6 | [Commit, tag, and release conventions](#6-commit-tag-and-release-conventions) | Apply the repository's confirmed save policy. |
 | 7 | [Two model tiers](#7-two-model-tiers) | Prove each adapter's model and effort controls. |
 | 8 | [Global skill refresh](#8-global-skill-refresh) | Review upstream changes and overlapping guidance. |
 | 9 | [Local catalog for level 2 skills](#9-local-catalog-for-level-2-skills) | Reuse the skill provenance and vetting rules. |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
 | 12 | [AI tool compatibility audit beyond current adapters](#12-ai-tool-compatibility-audit-beyond-current-adapters) | Align with item 7 two-tier model and adapter contracts. |
 | 13 | [Session model detection and top-tier startup guard](#13-session-model-detection-and-top-tier-startup-guard) | Build on item 7 two-tier model and per-adapter capabilities. |
-
-## 6. Commit, tag, and release conventions
-
-The four repositories already use many Conventional Commit subjects. Chronova and MetaphonePtBr usually have subject-only commits. Aspiready mixes detailed bodies with commits that contain only attribution trailers. Tailor has signed release-tag rules and checksum notes, but `v1.0.0` and `v1.1.0` have different annotation summaries. Release notes range from Chronova's changelog link to MetaphonePtBr's categorized content and Tailor's install verification details. Aspiready's local repository has no release tags. Use those differences to define consistent Git messages and project-appropriate publishing. [Chronova releases](https://github.com/crisbraatz/chronova/releases) · [MetaphonePtBr releases](https://github.com/crisbraatz/metaphone-pt-br/releases) · [Tailor releases](https://github.com/crisbraatz/tailor/releases) · [Tailor contribution guide](CONTRIBUTING.md)
-
-- [ ] Own the default convention in Tailor's Git protocol and use the global Git workflow skill for supporting guidance. Use Conventional Commit subjects and a concise body explaining why or covering meaningful changes, migrations, and compatibility for substantive changes. Define when a trivial commit can be subject-only and where breaking-change and authorship trailers belong. Respect an established project convention and retain the existing save and migration boundaries.
-- [ ] For projects that release, define an annotated tag naming convention such as `vX.Y.Z` for SemVer projects, a meaningful tag message, signing where required, and a versioning policy for multiple deliverables. Tag the exact verified release commit and publish notes from the same commit range. Include user-facing changes, breaking changes and upgrade steps where relevant, and verification details for shipped artifacts. A compare link may supplement the notes. Keep tag creation and release publication explicit and independent of routine feature saves.
-- [ ] Keep Git operations provider-neutral. Use host-specific instructions only for publishing or reviewing an already-defined release. Verify the convention with a feature, fix, breaking change, docs-only change, and release tag. Keep Tailor's CI release workflow and installer checksum contract intact.
 
 ## 7. Two model tiers
 

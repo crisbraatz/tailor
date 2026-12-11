@@ -7,6 +7,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Commit, tag, and release conventions in `core/git.md` (Conventional Commits with concise bodies for
+  substantive changes, subject-only allowed for trivial changes, `BREAKING CHANGE:` and attribution
+  trailer placement, Keep a Changelog `CHANGELOG.md` and evergreen `README.md` separation, annotated
+  SemVer tags with optional signing and multi-deliverable prefixes, commit-range release notes, and
+  automated validation in `scripts/check-git-conventions.sh` and `tests/git-conventions.bats`).
 - Automated GitHub Actions release workflow (`.github/workflows/release.yml`) that runs the full CI
   suite on `v*` tags, verifies `main` ancestry, generates `SHA256SUMS` for `install.sh` and
   `install.ps1`, and publishes the GitHub Release automatically.

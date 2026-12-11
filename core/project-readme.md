@@ -47,6 +47,9 @@ audience, product purpose, platforms, license, and delivery):
   - Move delivered capabilities out of any planned/future section.
   - **Never make a published-release claim before a release exists**: do not add a release badge,
     release download command, or package-registry install snippet for an unpublished release or tag.
+  - **Keep `README.md` evergreen**: keep version-specific migration or upgrade notes in `CHANGELOG.md`
+    (Keep a Changelog format) and release notes rather than accumulating version notices in `README.md`
+    ([git.md](git.md#tags-changelogs-and-releases)).
 - **On adoption (`tailor-adopt-project`)**:
   - Inspect the existing `README.md` and **preserve useful wording, tone, and structure** rather than
     overwriting it from scratch.

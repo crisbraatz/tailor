@@ -55,8 +55,8 @@ The `git-check` block must be identical in `bin/tailor` and `install.sh`, and in
    released new models, update `models.json`. Follow [Semantic Versioning](https://semver.org):
    breaking changes to `.tailor/` or to the commands bump the major version and ship a format migration
    ([core/migrations.md](core/migrations.md)).
-2. Create an annotated SemVer tag on the verified commit on `main`:
-   `git tag -a vX.Y.Z -m "Tailor vX.Y.Z"`.
+2. Create an annotated SemVer tag on the verified commit on `main` with a meaningful summary:
+   `git tag -a vX.Y.Z -m "Tailor vX.Y.Z: <short release summary>"`.
 3. Push the tag (`git push origin vX.Y.Z`). The `.github/workflows/release.yml` workflow runs the full CI
    suite, verifies that the tag is a stable SemVer commit on `main`, generates `SHA256SUMS` for
    `install.sh` and `install.ps1`, and publishes the GitHub Release automatically.
