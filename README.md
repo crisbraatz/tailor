@@ -118,7 +118,8 @@ helps you spend less of it by giving the routine work to cheaper, faster models.
 ## 🔒 Your code stays yours
 
 - 🚫 **No telemetry.** Tailor collects nothing and sends nothing anywhere.
-- 🔏 **Signed releases.** The installer and updater only accept releases signed by trusted keys.
+- 🔍 **Auditable CI releases.** Releases are published by GitHub Actions from verified commits on `main`
+  with `SHA256SUMS` checksums for the installers.
 - 🙋 **You stay in control.** Nothing that needs administrator rights runs without your explicit approval,
   and Tailor never creates accounts, handles credentials or deploys on its own.
 
@@ -155,16 +156,13 @@ Everything below is for developers and for anyone curious about how Tailor works
 
 ### Automatic updates
 
-Release installations automatically check for a newer signed version when you run a terminal or AI
+Release installations automatically check for a newer stable version when you run a terminal or AI
 command. A check runs at most once every 24 hours during normal use. An offline or failed check leaves
 the current installation available. Working copies skip automatic checks.
 
 After an interactive terminal update, Tailor asks you to open a new terminal. Inside an AI tool, Tailor
 reloads the command from a single version and continues in the same conversation. A project with a
 checkpoint can continue with the version it started on.
-
-If you use Tailor 1.1.0 or older, run the [installation instructions](#-get-started-in-two-minutes)
-once after the new signed release is available. The new updater works regardless of the old opt-in setting.
 
 ### ⚙️ How it works
 

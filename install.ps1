@@ -3,7 +3,7 @@
 #
 # What it does, in order:
 #   1. Checks git (asks before installing or updating it; stops if you say no).
-#   2. Downloads the latest signed tailor release into %USERPROFILE%\.tailor\app.
+#   2. Downloads the latest tailor release into %USERPROFILE%\.tailor\app.
 #   3. Runs `tailor install`, which adds tailor to your PATH and links it into your AI tools.
 # It sends nothing anywhere and never touches your projects.
 
@@ -13,12 +13,6 @@ $ErrorActionPreference = 'Stop'
 
 $TailorHome = if ($env:TAILOR_HOME) { $env:TAILOR_HOME } else { Join-Path $env:USERPROFILE '.tailor' }
 $TailorRepo = if ($env:TAILOR_REPO) { $env:TAILOR_REPO } else { 'https://github.com/crisbraatz/tailor.git' }
-
-# SSH public key(s) allowed to sign tailor releases, in git "allowed signers" format.
-# Must match trust/allowed_signers in the repository.
-$TrustedSigners = @'
-tailor-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDDNvFZV7kraUw6r+N7VliEc6Nn9zqULfQGPZYuCJmHH tailor release signing
-'@
 
 function Exit-Tailor([string] $Message) {
     throw "tailor: $Message"
@@ -186,39 +180,17 @@ function Confirm-Git {
 }
 # END git-check
 
-function Test-SignedTag([string] $RepoDir, [string] $Tag) {
-    $ErrorActionPreference = 'Continue'
-    $keys = @($TrustedSigners -split "`n" | Where-Object { $_ -match '\S' -and $_ -notmatch '^\s*#' })
-    if ($keys.Count -eq 0) {
-        Exit-Tailor 'this installer has no trusted signing key; refusing to install an unverified release.'
-    }
-
-    $signersFile = [IO.Path]::GetTempFileName()
-    try {
-        Set-Content -Path $signersFile -Value $keys -Encoding ASCII
-        & git -C $RepoDir -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$signersFile" tag -v $Tag *> $null
-        return $LASTEXITCODE -eq 0
-    }
-    finally {
-        Remove-Item $signersFile -Force
-    }
-}
-
 Write-Info "Installing tailor into $TailorHome"
 Confirm-Git
 
 $app = Join-Path $TailorHome 'app'
 $cli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
+$backup = Join-Path $TailorHome 'app.old'
 if (-not (Test-Path $cli)) {
-    $backup = Join-Path $TailorHome 'app.old/bin/tailor.ps1'
-    if (Test-Path $backup) { $cli = $backup }
+    $backupCli = [IO.Path]::Combine($backup, 'bin', 'tailor.ps1')
+    if (Test-Path $backupCli) { $cli = $backupCli }
 }
-if (Test-Path $cli) {
-    # Tailor 1.1 and earlier need their signed-release bridge once, before normal preflight exists.
-    if (-not (Test-Path (Join-Path (Split-Path -Parent $cli) '../core/start.md'))) {
-        & $cli update
-        if (-not $?) { Exit-Tailor 'could not migrate the existing installation.' }
-    }
+if ((Test-Path $cli) -and (Test-Path (Join-Path (Split-Path -Parent $cli) '../core/start.md')) -and (-not $env:TAILOR_SOURCE)) {
     & $cli install
     if (-not $?) { Exit-Tailor 'could not refresh the existing installation.' }
     return
@@ -256,17 +228,41 @@ else {
         Exit-Tailor 'download failed; nothing was installed.'
     }
 
-    if (-not (Test-SignedTag $staging $tag)) {
+    if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
+        -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {
         Remove-Item $staging -Recurse -Force
-        Exit-Tailor "release $tag is not signed by a trusted key; nothing was installed."
+        Exit-Tailor "release $tag is incomplete; nothing was installed."
     }
+}
+
+$installedCli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
+if (Test-Path $app) {
+    if (Test-Path $backup) { Remove-Item $backup -Recurse -Force }
+    Move-Item $app $backup
+    $previousPreflight = $env:TAILOR_PREFLIGHT_DONE
+    try {
+        Move-Item $staging $app
+        $env:TAILOR_PREFLIGHT_DONE = '1'
+        & $installedCli install
+        if (-not $?) { throw 'install failed' }
+        Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    catch {
+        if (Test-Path $app) { Remove-Item $app -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $backup) { Move-Item $backup $app -ErrorAction SilentlyContinue }
+        Exit-Tailor 'upgrade failed; restored the previous installation.'
+    }
+    finally {
+        $env:TAILOR_PREFLIGHT_DONE = $previousPreflight
+    }
+    return
 }
 
 Move-Item $staging $app
 $previousPreflight = $env:TAILOR_PREFLIGHT_DONE
 try {
     $env:TAILOR_PREFLIGHT_DONE = '1'
-    & $cli install
+    & $installedCli install
     if (-not $?) { Exit-Tailor 'could not finish linking the installation.' }
 }
 finally {
