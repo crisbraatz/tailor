@@ -19,7 +19,7 @@
 
 | Version | Changes |
 |---|---|
-| 1 | Initial format ([state.md](state.md)), including additive optional fields (`repository`, `readmeAudience`). |
+| 1 | Initial format ([state.md](state.md)), including additive optional fields (`repository`, `readmeAudience`, `brand`). |
 
 Each future breaking migration adds a row here and a section describing the exact file changes.
 
@@ -31,9 +31,14 @@ or new metadata files inside `.tailor/` without breaking older projects:
 1. **Backfill on the next mutating command**: create missing `.tailor/` files and fill missing fields
    using two sources:
    - **Verifiable repository facts** first (for example `repository.host`, `repository.provider` when
-     recognizable from the remote URL, and `repository.defaultBranch` from git).
+     recognizable from the remote URL, `repository.defaultBranch` from git, and existing `brand` asset
+     paths). For projects created by an earlier Tailor version that still use legacy `brand/logo.<ext>`
+     or `brand/icon.<ext>`, rename those assets to Tailor's standard `brand/<project-slug>-...` naming
+     ([design.md](design.md#asset-naming-and-storage-contract)), update every reference across code,
+     docs, and `.tailor/`, and verify links and builds pass so Tailor-managed projects stay current.
    - **Explicit undecided defaults** (`null` or `"unknown"`) for anything that requires a human
-     decision and has not been confirmed yet. Never invent answers.
+     decision and has not been confirmed yet (such as missing Open Graph or complementary theme
+     variants). Never invent answers.
    Save these backfilled defaults as part of that command's normal commit. Read-only commands (such as
    the `tailor` entry point) do not write files or create commits.
 2. **Never dump unrequested project files**: user-facing documents outside `.tailor/` (such as a
@@ -47,8 +52,10 @@ or new metadata files inside `.tailor/` without breaking older projects:
      undecided.
    - `tailor-add-feature` or `tailor-change-feature`: when the change introduces or modifies delivery,
      code hosting, CI, or open-source distribution and related repository settings are still undecided;
-     or when refreshing `README.md` and `readmeAudience` is `"unknown"` and cannot be derived clearly
-     from `.tailor/project.md`.
+     when refreshing `README.md` and `readmeAudience` is `"unknown"` and cannot be derived clearly from
+     `.tailor/project.md`; or when touching branding, themes, icons, or site metadata and missing brand
+     variants/Open Graph images need confirmation (for adopted projects with brand files outside
+     `brand/`, migrate them into `brand/` and update references when within the feature's scope).
    - `tailor-adopt-project`: during adoption confirmation.
    - Future additive settings follow the same rule: ask only in the commands whose decisions or outputs
      depend on them.

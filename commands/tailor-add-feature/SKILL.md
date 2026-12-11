@@ -32,8 +32,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 1. **Solution**: what the user wants to achieve, in their words; restate it to confirm.
 2. **Flow**: the steps a user goes through, one question at a time until the flow is unambiguous.
 3. **Screens**, when the feature shows anything to users: which screens, whether they follow
-   `.tailor/design.md` or need references (link or attachment), and whether the user wants to approve the
-   screens before saving ([design](~/.tailor/app/core/design.md)).
+   `.tailor/design.md` or need references (link or attachment), whether any adopted non-standard brand
+   assets outside `brand/` fall within this feature's scope to normalize into `brand/` and update
+   references, and whether the user wants to approve the screens before saving
+   ([design](~/.tailor/app/core/design.md)).
 4. **Acceptance criteria**: propose them as Given/When/Then in plain words; the user approves or adjusts
    each one.
 5. **Threat modeling**, only when the feature touches sensitive data, money or authentication

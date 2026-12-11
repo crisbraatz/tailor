@@ -6,6 +6,14 @@ All notable changes follow [Semantic Versioning](https://semver.org).
 
 ### Added
 
+- Lean two-phase brand creation and existing-brand intake (`core/design.md`, `core/resume.md`):
+  immediate checkpointed approval of 3 lightweight logo options (never generating HTML brand
+  showcases), followed by final project-prefixed `brand/<project-slug>-logo[-light|-dark].<ext>`,
+  `brand/<project-slug>-icon[-light|-dark].<ext>`, and `brand/<project-slug>.png` Open Graph assets
+  tracked in `.tailor/state.json` → `brand`, automatic cleanup/normalization of user-copied brand
+  files, brownfield preservation with feature-scoped migration, automatic renaming of legacy Tailor
+  `brand/logo.*`/`brand/icon.*` files with reference updates, and verification fixtures
+  (`scripts/check-brand.sh`, `tests/brand.bats`).
 - Audience-first README protocol (`core/project-readme.md`) with additive `readmeAudience` tracking in
   `.tailor/state.json`, honest scaffold availability separated from planned work, automatic README
   refreshes on the first feature and user-visible changes (never claiming unpublished releases),

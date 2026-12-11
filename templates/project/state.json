@@ -17,6 +17,7 @@
     "collaboration": "solo",
     "protection": null
   },
+  "brand": null,
   "exemplar": null,
   "pending": { "warningsBaseline": null, "readabilityDebt": 0 },
   "lastCommand": null

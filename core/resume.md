@@ -27,10 +27,17 @@ that progress and needs an explicit confirmation. The lock never expires on its 
   "next": "ask about the frontend technology",
   "slug": null,
   "attempts": { "T3": 1 },
+  "brandApproval": { "phase": "concept", "approved": false, "assets": [".tailor/session/brand-options/option-1.svg"] },
   "screenApproval": { "asked": true, "approved": false },
   "updatedAt": "2026-11-27T14:32:10Z"
 }
 ```
+
+`brandApproval` exists when Tailor generated brand options or derived brand assets awaiting user
+approval ([design.md](design.md)): `phase` is `"concept"` (initial 3 logo options) or `"assets"`
+(final generated `brand/` files), `approved` turns true once explicitly confirmed, and `assets` lists
+the already-generated files so resuming returns directly to the pending approval without regenerating
+or asking twice.
 
 `screenApproval` exists only when the command touches screens ([design.md](design.md)): `asked` is the
 user's answer to "approve the screens before saving?", `approved` turns true once they approve.

@@ -32,8 +32,10 @@ Same as `tailor-add-feature` step 0.
    should be different. For a bug: what happens, what should happen, how to reproduce.
 2. **Flow changes**: only the steps that change.
 3. **Screens**, when the change touches anything users see: which screens, whether they follow
-   `.tailor/design.md` or need references (link or attachment), and whether the user wants to approve the
-   screens before saving ([design](~/.tailor/app/core/design.md)).
+   `.tailor/design.md` or need references (link or attachment), whether any adopted non-standard brand
+   assets outside `brand/` fall within this change's scope to normalize into `brand/` and update
+   references, and whether the user wants to approve the screens before saving
+   ([design](~/.tailor/app/core/design.md)).
 4. **Acceptance criteria**: which existing criteria change, which are added; the user approves each one.
 5. **Threat modeling** when the change touches sensitive data, money or authentication.
 6. **Pending items**: suggest fixing part of the inherited warnings or readability debt in the touched area.

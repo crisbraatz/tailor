@@ -34,6 +34,9 @@ audience, product purpose, platforms, license, and delivery):
     action** using commands Tailor actually ran and saw succeed.
   - Keep **planned or future capabilities visibly separate** from what exists today (for example under
     a short "Status" or "Planned" note) so readers never mistake unbuilt features for working ones.
+  - When `.tailor/state.json` → `brand` records logo paths, reference those actual recorded paths in
+    `README.md` (`<picture>` with `prefers-color-scheme: dark` when light/dark variants exist, or a
+    single `<img>` when a single logo is recorded; see [design.md](design.md)).
   - Link out to separate guides (`CONTRIBUTING.md`, `docs/deploy.md`, `docs/repository.md`,
     `SECURITY.md`, `SUPPORT.md`, `CHANGELOG.md`) instead of mixing maintainer or operations details
     into the main user flow. Only link files that actually exist in the repository.
