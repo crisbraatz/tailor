@@ -7,10 +7,15 @@
   "envHints": [],
   "invocation": "Ask Copilot to use the tailor-new-project skill.",
   "projectInstructionsFile": ".github/copilot-instructions.md",
-  "subagents": {
-    "supported": "unverified",
-    "modelSelection": "custom-agent",
-    "how": "Delegate to the custom agents tailor-planner, tailor-worker and tailor-scout in ~/.copilot/agents when available; their model comes from models.json. Otherwise run every role in the current session and say so once."
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Start with `copilot --model gpt-6.2-sol --reasoning-effort max` (or use `/model` to choose your plan's top non-extreme model, avoiding `astra`/`fable`/`carbon`).",
+    "avoid": ["astra", "fable", "carbon"]
   },
-  "verified": []
+  "subagents": {
+    "supported": "custom-agent",
+    "modelSelection": "custom-agent",
+    "how": "Delegate to tailor-planner (plan) and tailor-worker (execute) in ~/.copilot/agents when available; their model and reasoningEffort come from models.json (inheriting the session model safely when left null for account compatibility). Otherwise keep the two roles in the current session and report the fallback once."
+  },
+  "verified": ["Copilot CLI 1.0.117 supports --model, --agent, and --reasoning-effort (up to max)."]
 }

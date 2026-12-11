@@ -59,26 +59,83 @@ teardown() {
     grep -q '"schemaVersion": 1' "$TAILOR_HOME/state.json"
 }
 
-@test "install links every command and the tier agents into Claude Code" {
+@test "install links every command and the two-tier agents into Claude Code with model: opus on heavy skills" {
     mkdir -p "$HOME/.claude"
     run "$CLI" install
     [ "$status" -eq 0 ]
     for command in "$REPO"/commands/*/; do
-        [ -L "$HOME/.claude/skills/$(basename "$command")" ]
+        name="$(basename "$command")"
+        [ -f "$HOME/.claude/skills/$name/SKILL.md" ]
+        case "$name" in
+            tailor | tailor-save-mode)
+                [ -L "$HOME/.claude/skills/$name" ]
+                ! grep -q '^model: ' "$HOME/.claude/skills/$name/SKILL.md"
+                ;;
+            *)
+                grep -q '^model: opus$' "$HOME/.claude/skills/$name/SKILL.md"
+                ;;
+        esac
     done
-    for agent in planner worker scout; do
+    for agent in planner worker; do
         [ -L "$HOME/.claude/agents/tailor-$agent.md" ]
+        grep -q '^effort: max$' "$HOME/.claude/agents/tailor-$agent.md"
     done
+    [ ! -e "$HOME/.claude/agents/tailor-scout.md" ]
     grep -q '"claude-code"' "$TAILOR_HOME/state.json"
 }
 
-@test "copilot agents are generated without the internal tier field" {
+@test "copilot agents are generated without the internal tier field and without tailor-scout" {
     mkdir -p "$HOME/.copilot"
     mkdir -p "$HOME/.copilot/session-state"
     run "$CLI" install
     [ "$status" -eq 0 ]
+    [ -f "$HOME/.copilot/agents/tailor-planner.agent.md" ]
     [ -f "$HOME/.copilot/agents/tailor-worker.agent.md" ]
+    [ ! -e "$HOME/.copilot/agents/tailor-scout.agent.md" ]
     ! grep -q '^tier:' "$HOME/.copilot/agents/tailor-worker.agent.md"
+    grep -q '<!-- tailor-managed' "$HOME/.copilot/agents/tailor-worker.agent.md"
+}
+
+@test "relink retires Tailor-owned scout definitions while preserving user-customized agent files" {
+    mkdir -p "$HOME/.claude/agents" "$HOME/.copilot/session-state" "$HOME/.copilot/agents"
+
+    # Tailor-owned legacy scout definitions (Claude symlink + unmodified legacy Copilot agent).
+    ln -s "$TAILOR_HOME/app/templates/agents/claude-code/tailor-worker.md" "$HOME/.claude/agents/tailor-scout.md"
+    cat > "$HOME/.copilot/agents/tailor-scout.agent.md" << 'EOF'
+---
+name: tailor-scout
+description: Tailor low-tier agent.
+---
+
+You are a low-tier scout of Tailor.
+EOF
+
+    # User-customized agent files (no tailor-managed marker / custom body) must be preserved.
+    cat > "$HOME/.claude/agents/tailor-planner.md" << 'EOF'
+---
+name: tailor-planner
+description: My custom planner.
+model: opus
+---
+
+Custom planner instructions.
+EOF
+    cat > "$HOME/.copilot/agents/tailor-worker.agent.md" << 'EOF'
+---
+name: tailor-worker
+description: My custom worker.
+---
+
+Custom worker instructions.
+EOF
+
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.claude/agents/tailor-scout.md" ]
+    [ ! -L "$HOME/.claude/agents/tailor-scout.md" ]
+    [ ! -e "$HOME/.copilot/agents/tailor-scout.agent.md" ]
+    grep -q 'Custom planner instructions.' "$HOME/.claude/agents/tailor-planner.md"
+    grep -q 'Custom worker instructions.' "$HOME/.copilot/agents/tailor-worker.agent.md"
 }
 
 @test "antigravity cli is linked into its global skills folder" {

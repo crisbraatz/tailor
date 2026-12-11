@@ -6,9 +6,9 @@ Every command runs these steps. Write the checkpoint at the end of each one.
 |---|---|---|---|
 | 1 | **Guard** | orchestrator | Preconditions checked; lock acquired ([resume.md](resume.md)) |
 | 2 | **Interview** | orchestrator (talks to the user) | `session/interview.md`, confirmed summary |
-| 3 | **Plan** | high tier | `session/plan.md` |
-| 4 | **Execution** | medium tier (code), low tier (mechanical) | Code, tests, configuration |
-| 5 | **Review** | high tier + medium tier | Gates passed |
+| 3 | **Plan** | `plan` tier | `session/plan.md` |
+| 4 | **Execution** | `execute` tier | Code, tests, configuration, evidence |
+| 5 | **Review** | `plan` tier + `execute` tier | Gates passed |
 | 6 | **Save** | orchestrator | `project.md` updated, commit/push, `session/` deleted |
 
 ## 3. Plan
@@ -20,7 +20,7 @@ is reached.
 `session/plan.md` lists small, verifiable tasks (thin vertical slices), each with:
 
 ```markdown
-- [ ] T3 — Persist orders  · tier: medium · status: todo
+- [ ] T3 — Persist orders  · tier: execute · status: todo
   - Acceptance: an order created through the API is stored and returned by id.
   - Skills: tech/dotnet, style/dotnet, owasp-secure-coding (api)
   - Files: src/Orders/...
@@ -41,7 +41,7 @@ Run in this order. A gate that fails sends the work back to execution; see the a
 1. **Formatter** — the project's formatter leaves no diff (using the same command as CI).
 2. **Analyzers** — clean locked dependency install, build/startup check, and lint with every warning treated as an error (using the same commands as CI).
 3. **Tests** — the full suite passes; regression included (at scaffold time, verify documented empty-suite mode or a single startup/health-check smoke test per [ci.md](ci.md)).
-4. **Readability review** — high tier, see [readability.md](readability.md).
+4. **Readability review** — `plan` tier, see [readability.md](readability.md).
 5. **Security, accessibility and correctness review** — `differential-review` and `insecure-defaults`
    (Trail of Bits), `owasp-secure-coding`, `accessibility-engineering` (web) or `platform-accessibility`,
    CI config validation ([ci.md](ci.md)) when workflows changed, acceptance criteria and project rules.

@@ -7,6 +7,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Session model startup guard (`core/tiers.md`, `adapters/*/adapter.json`) detecting when a heavy Tailor
+  command starts below the adapter's `plan` tier or on an ultra-extreme burn-rate family (`astra`,
+  `fable`, `carbon`), with automatic `model: opus` frontmatter injection on heavy Claude Code command
+  skills and plain-language switch guidance on hosts without programmatic session switching.
 - Commit, tag, and release conventions in `core/git.md` (Conventional Commits with concise bodies for
   substantive changes, subject-only allowed for trivial changes, `BREAKING CHANGE:` and attribution
   trailer placement, Keep a Changelog `CHANGELOG.md` and evergreen `README.md` separation, annotated
@@ -45,6 +49,10 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
+- Simplified Tailor from three tiers (`high`/`medium`/`low`) to **two model tiers** (`plan` and
+  `execute`) across `models.json` (schema v2), all five adapters, agent templates, installers, and
+  protocol docs, retiring Tailor-owned `tailor-scout` definitions while preserving user-customized agent
+  files and mapping legacy `high` → `plan` and `medium`/`low` → `execute` on session resume.
 - Tailor separates product delivery (who uses the product and how they get it), code hosting,
   repository visibility, collaboration, and open-source licensing during new-project and adoption
   interviews, adapts explanations for laypersons, detects non-`main` default branches, records

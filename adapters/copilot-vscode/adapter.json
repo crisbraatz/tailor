@@ -7,11 +7,16 @@
   "envHints": ["VSCODE_PID", "TERM_PROGRAM=vscode"],
   "invocation": "In Copilot Chat agent mode, ask to use the tailor-new-project skill.",
   "projectInstructionsFile": ".github/copilot-instructions.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Pick GPT-6.2 Sol (or your plan's top non-extreme model, avoiding Astra/Fable/Carbon) at the highest available reasoning effort in the Copilot Chat model picker.",
+    "avoid": ["astra", "fable", "carbon"]
+  },
   "subagents": {
     "supported": true,
     "modelSelection": "custom-agent",
-    "how": "Model choice only works through custom agents: hand off to tailor-planner, tailor-worker and tailor-scout in ~/.copilot/agents, whose model field comes from models.json. Skills cannot pick a model."
+    "how": "Model choice works through custom agents: hand off to tailor-planner (plan) and tailor-worker (execute) in ~/.copilot/agents, whose model and reasoningEffort come from models.json (inheriting the session model safely when left null for plan compatibility). Skills cannot override the VS Code session model."
   },
   "verified": ["agentsDir", "modelSelection"],
-  "notes": "Shares ~/.copilot/skills with Copilot CLI; links are created once."
+  "notes": "Shares ~/.copilot/skills and ~/.copilot/agents with Copilot CLI; links are created once."
 }

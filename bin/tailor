@@ -273,7 +273,23 @@ is_ours() {
         esac
         return 1
     fi
-    [ -f "$path" ] && grep -q '^name: tailor' "$path" 2> /dev/null
+    if [ -d "$path" ]; then
+        [ -f "$path/SKILL.md" ] && grep -q '<!-- tailor-managed' "$path/SKILL.md" 2> /dev/null
+        return $?
+    fi
+    if [ -f "$path" ]; then
+        if grep -q '<!-- tailor-managed' "$path" 2> /dev/null; then
+            return 0
+        fi
+        case "$path" in
+            *.agent.md)
+                grep -q '^name: tailor-' "$path" 2> /dev/null \
+                    && grep -qE '^You are (the high-tier planner and reviewer|a medium-tier worker|a low-tier scout) of Tailor\.$' "$path" 2> /dev/null
+                return $?
+                ;;
+        esac
+    fi
+    return 1
 }
 
 link_into() {
@@ -285,9 +301,49 @@ link_into() {
             warn "skipping $destination: it exists and was not created by tailor."
             return 0
         fi
-        rm -f "$destination"
+        rm -rf "$destination"
     fi
     ln -s "$source_path" "$destination"
+    echo "$destination" >> "$links_file"
+}
+
+provider_model_field() {
+    provider="$1"
+    field="$2"
+    grep "\"$provider\":" "$APP_DIR/models.json" \
+        | sed -n "s/.*\"$field\": *\"\([^\"]*\)\".*/\1/p"
+}
+
+claude_skill() {
+    source_dir="$1"
+    destination="$2"
+    links_file="$3"
+    name="$(basename "$source_dir")"
+    case "$name" in
+        tailor | tailor-save-mode)
+            link_into "$source_dir" "$destination" "$links_file"
+            return 0
+            ;;
+    esac
+    plan_model="$(provider_model_field claude-code plan)"
+    if [ -z "$plan_model" ]; then
+        link_into "$source_dir" "$destination" "$links_file"
+        return 0
+    fi
+    if [ -e "$destination" ] || [ -L "$destination" ]; then
+        if ! is_ours "$destination"; then
+            warn "skipping $destination: it exists and was not created by tailor."
+            return 0
+        fi
+        rm -rf "$destination"
+    fi
+    mkdir -p "$destination"
+    awk -v model="$plan_model" '
+        NR == 1 && $0 == "---" { in_fm = 1; print; next }
+        in_fm && $0 == "---" { print "model: " model; in_fm = 0; print; next }
+        { print }
+        END { print ""; print "<!-- tailor-managed: remove this line to keep custom edits -->" }
+    ' "$source_dir/SKILL.md" > "$destination/SKILL.md"
     echo "$destination" >> "$links_file"
 }
 
@@ -296,16 +352,31 @@ copilot_agent() {
     destination="$2"
     provider="$3"
     links_file="$4"
-    if [ -e "$destination" ] && ! is_ours "$destination"; then
-        warn "skipping $destination: it exists and was not created by tailor."
-        return 0
+    if [ -e "$destination" ] || [ -L "$destination" ]; then
+        if ! is_ours "$destination"; then
+            warn "skipping $destination: it exists and was not created by tailor."
+            return 0
+        fi
+        rm -f "$destination"
     fi
     tier="$(sed -n 's/^tier: //p' "$template")"
-    model="$(grep "\"$provider\":" "$APP_DIR/models.json" | sed -n "s/.*\"$tier\": *\"\([^\"]*\)\".*/\1/p")"
+    model="$(provider_model_field "$provider" "$tier")"
+    effort="$(provider_model_field "$provider" effort)"
     if [ -n "$model" ]; then
-        sed "s/^tier: .*/model: $model/" "$template" > "$destination"
+        awk -v model="$model" -v effort="$effort" '
+            /^tier: / {
+                print "model: " model
+                if (effort != "") print "reasoningEffort: " effort
+                next
+            }
+            { print }
+            END { print ""; print "<!-- tailor-managed: remove this line to keep custom edits -->" }
+        ' "$template" > "$destination"
     else
-        sed '/^tier: /d' "$template" > "$destination"
+        {
+            sed '/^tier: /d' "$template"
+            printf '\n<!-- tailor-managed: remove this line to keep custom edits -->\n'
+        } > "$destination"
     fi
     echo "$destination" >> "$links_file"
 }
@@ -345,7 +416,11 @@ link_all() {
             for command_dir in "$APP_DIR"/commands/*/; do
                 name="$(basename "$command_dir")"
                 grep -qxF "$skills_dir/$name" "$links_file" && continue
-                link_into "$APP_DIR/commands/$name" "$skills_dir/$name" "$links_file"
+                if [ "$id" = "claude-code" ]; then
+                    claude_skill "$APP_DIR/commands/$name" "$skills_dir/$name" "$links_file"
+                else
+                    link_into "$APP_DIR/commands/$name" "$skills_dir/$name" "$links_file"
+                fi
             done
         done < "$work/dirs"
         agents_dir="$(expand_path "$(json_string agentsDir "$adapter")")"
@@ -354,23 +429,37 @@ link_all() {
         case "$id" in
             claude-code)
                 for template in "$APP_DIR"/templates/agents/claude-code/*.md; do
+                    [ -f "$template" ] || continue
                     destination="$agents_dir/$(basename "$template")"
                     link_into "$template" "$destination" "$links_file"
                 done
+                if [ -e "$agents_dir/tailor-scout.md" ] || [ -L "$agents_dir/tailor-scout.md" ]; then
+                    if is_ours "$agents_dir/tailor-scout.md"; then
+                        rm -f "$agents_dir/tailor-scout.md"
+                        say "removed $agents_dir/tailor-scout.md"
+                    fi
+                fi
                 ;;
             copilot-*)
                 for template in "$APP_DIR"/templates/agents/copilot/*.agent.md; do
+                    [ -f "$template" ] || continue
                     destination="$agents_dir/$(basename "$template")"
                     grep -qxF "$destination" "$links_file" && continue
                     copilot_agent "$template" "$destination" "$id" "$links_file"
                 done
+                if [ -e "$agents_dir/tailor-scout.agent.md" ] || [ -L "$agents_dir/tailor-scout.agent.md" ]; then
+                    if is_ours "$agents_dir/tailor-scout.agent.md"; then
+                        rm -f "$agents_dir/tailor-scout.agent.md"
+                        say "removed $agents_dir/tailor-scout.agent.md"
+                    fi
+                fi
                 ;;
         esac
     done
     state_links | while IFS= read -r old_link; do
         grep -qxF "$old_link" "$links_file" && continue
         if is_ours "$old_link"; then
-            rm -f "$old_link"
+            rm -rf "$old_link"
             say "removed $old_link"
         fi
     done
@@ -624,7 +713,7 @@ cmd_uninstall() {
     confirm "Uninstall tailor?" || die "nothing was removed."
     state_links | while IFS= read -r path; do
         if is_ours "$path"; then
-            rm -f "$path"
+            rm -rf "$path"
             say "removed $path"
         fi
     done

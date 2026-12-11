@@ -70,9 +70,15 @@ for adapter in adapters/*/adapter.json; do
     id="$(jq -r .id "$adapter")"
     [ "$id" = "$(basename "$(dirname "$adapter")")" ] || fail "$adapter: id '$id' does not match folder"
     jq -e --arg id "$id" '.providers[$id]' models.json > /dev/null || fail "models.json: missing provider '$id'"
+    jq -e '.sessionModel.switchHint | type == "string" and length > 0' "$adapter" > /dev/null || fail "$adapter: missing sessionModel.switchHint"
     for key in detect skillsDirs; do
         [ "$(grep -c "\"$key\":" "$adapter")" -eq 1 ] || fail "$adapter: '$key' must be on a single line"
     done
+done
+jq -e '.tiers.plan and .tiers.execute and (.tiers.low == null) and (.avoidFamilies | index("astra") != null and index("fable") != null and index("carbon") != null)' models.json > /dev/null \
+    || fail "models.json: must define two tiers (plan, execute) and exclude astra, fable, carbon"
+for retired in templates/agents/claude-code/tailor-scout.md templates/agents/copilot/tailor-scout.agent.md; do
+    [ ! -e "$retired" ] || fail "$retired: retired scout template should not exist"
 done
 
 # 5. Installers share the git-check block with the CLI

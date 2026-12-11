@@ -32,8 +32,9 @@ the command and the files below from the selected directory.
 
 ## The team in one paragraph
 
-The current session is the **orchestrator**: it talks to the user, runs the interview and keeps the
-checkpoint. A **high-tier** agent turns the interview into a plan and reviews the result; **medium-tier**
-workers implement and test one task each; **low-tier** scouts read, search and run mechanical tools.
-Agents hand back distilled reports (findings, evidence, uncertainty), never raw context. Split work only
-where it pays off: every delegated agent has a fixed setup cost.
+The current session is the **orchestrator**: it talks to the user, runs the interview, owns approvals,
+and keeps the checkpoint. A **`plan`-tier** agent handles architecture trade-offs, planning, readability
+review, and final review; **`execute`-tier** workers handle bounded implementation, tests, research,
+mechanical checks, and evidence collection. Simple reads or checks can run directly in the orchestrator
+session. Agents hand back distilled reports (findings, evidence, uncertainty), never raw context. Split
+work only where it pays off: every delegated agent has a fixed setup cost.

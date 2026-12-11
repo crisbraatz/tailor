@@ -21,7 +21,7 @@ Same as `tailor-add-feature` step 0.
 
 ## 2. Impact analysis and interview
 
-Delegate the analysis to a low-tier scout and a high-tier review, then present it to the user:
+Delegate the analysis to an `execute`-tier worker and a `plan`-tier review, then present it to the user:
 
 - **Code**: modules, endpoints, screens, tests that go away; other features that depend on it.
 - **Screens**: what replaces what disappears (navigation, links, empty states) and whether the user wants
