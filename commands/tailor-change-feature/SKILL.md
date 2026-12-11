@@ -54,7 +54,9 @@ project has no exemplar yet, this change does not create one; the next `tailor-a
 ## 6. Save
 
 1. Update `features/<slug>.md` (with the change date), `project.md` → Features and History, business
-   skills, and backfill any missing additive `.tailor/` fields per
+   skills, refresh `README.md` per [project-readme.md](~/.tailor/app/core/project-readme.md) when
+   user-visible behavior, installation, quickstart, or examples changed (never claiming an unpublished
+   release), and backfill any missing additive `.tailor/` fields per
    [migrations](~/.tailor/app/core/migrations.md) (refreshing `docs/repository.md` only if repository
    policy was confirmed or updated).
 2. Commit and push: `fix: ...` for bugs, `feat: ...` for behavior changes, `refactor: ...` for debt work.

@@ -34,6 +34,7 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
   "initialized": true,
   "initializedBy": "tailor-new-project",
   "profile": "layperson",
+  "readmeAudience": "end-user",
   "saveMode": "main",
   "platforms": ["web", "api"],
   "environments": ["local", "production"],
@@ -67,6 +68,8 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
   refuses to run without it.
 - `saveMode`: `main` (direct commits on `repository.defaultBranch`) or `branch` (one branch per command
   from `repository.defaultBranch`; see [git.md](git.md)).
+- `readmeAudience`: primary reader of `README.md` — `end-user`, `developer`, `operator`, `contributor`,
+  or `unknown` (not yet determined in an older project; see [project-readme.md](project-readme.md)).
 - `repository.remote`: primary remote name (usually `"origin"`), or `null` when local-only.
 - `repository.host`: `github`, `gitlab`, `other`, or `none` (local-only).
 - `repository.provider`: specific code host name when known (`github`, `gitlab`, `bitbucket`, `gitea`,

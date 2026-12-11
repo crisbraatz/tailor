@@ -171,9 +171,10 @@ once after the new signed release is available. The new updater works regardless
 - **Plan big, execute small** — high-tier models interview, plan and review; medium-tier models implement
   and review code; low-tier models read docs and run mechanical tools. Tailor uses the newest model of
   each tier your tool offers ([models.json](models.json)).
-- **Open-source project setup**. Tailor offers missing community files during project setup or adoption,
-  including support, security, and contribution guides and issue and pull request templates. See the
-  [community files checklist](core/open-source.md).
+- **Open-source project setup and audience-first READMEs**. Tailor writes and refreshes `README.md` for
+  its actual reader (with honest current availability, verified examples, and open-source badges in a
+  fixed order omitting unavailable ones; [core/project-readme.md](core/project-readme.md)), and offers
+  missing community files during project setup or adoption ([core/open-source.md](core/open-source.md)).
 - **Three skill levels** — global skills shipped with Tailor; project skills for your technologies and code
   style, taken from each technology's owner or generated from its latest official docs; and business skills
   written from your interview.

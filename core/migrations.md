@@ -19,7 +19,7 @@
 
 | Version | Changes |
 |---|---|
-| 1 | Initial format ([state.md](state.md)), including additive optional fields in `repository`. |
+| 1 | Initial format ([state.md](state.md)), including additive optional fields (`repository`, `readmeAudience`). |
 
 Each future breaking migration adds a row here and a section describing the exact file changes.
 
@@ -46,7 +46,9 @@ or new metadata files inside `.tailor/` without breaking older projects:
    - `tailor-save-mode`: when repository visibility, collaboration, or protection policy is still
      undecided.
    - `tailor-add-feature` or `tailor-change-feature`: when the change introduces or modifies delivery,
-     code hosting, CI, or open-source distribution and related repository settings are still undecided.
+     code hosting, CI, or open-source distribution and related repository settings are still undecided;
+     or when refreshing `README.md` and `readmeAudience` is `"unknown"` and cannot be derived clearly
+     from `.tailor/project.md`.
    - `tailor-adopt-project`: during adoption confirmation.
    - Future additive settings follow the same rule: ask only in the commands whose decisions or outputs
      depend on them.
