@@ -108,14 +108,10 @@ Describe 'tailor.ps1' {
         $env:TAILOR_HOME | Should -Not -Exist
         [Environment]::GetEnvironmentVariable('Path', 'User') | Should -Not -Match '\.tailor'
     }
-    It 'shares the automatic check and retains a consistent protocol across signed releases' {
+    It 'shares the automatic check and retains a consistent protocol across releases' {
         $remote = Join-Path $script:Sandbox 'remote'
-        $key = Join-Path $script:Sandbox 'test-key'
-        $emptyPassphrase = if ($PSVersionTable.PSVersion.Major -le 5) { '""' } else { '' }
-        & ssh-keygen -q -t ed25519 -N $emptyPassphrase -f $key
-        $LASTEXITCODE | Should -Be 0
         & git init --quiet $remote
-        New-Item -ItemType Directory -Path (Join-Path $remote 'bin'), (Join-Path $remote 'trust'),
+        New-Item -ItemType Directory -Path (Join-Path $remote 'bin'),
             (Join-Path $remote 'commands'), (Join-Path $remote 'adapters') | Out-Null
         Copy-Item $script:Cli (Join-Path $remote 'bin/tailor.ps1')
         foreach ($entry in 'core', 'skills', 'templates', 'models.json') {
@@ -123,13 +119,12 @@ Describe 'tailor.ps1' {
         }
         Set-Content (Join-Path $remote 'commands/.keep') ''
         Set-Content (Join-Path $remote 'adapters/.keep') ''
-        Set-Content (Join-Path $remote 'trust/allowed_signers') "test-release $(Get-Content "$key.pub")" -Encoding Ascii
         $fixtureGit = @('-C', $remote, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
-            '-c', 'commit.gpgsign=false', '-c', 'gpg.format=ssh', '-c', "user.signingkey=$key")
+            '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false')
         Set-Content (Join-Path $remote 'release-marker') 'first'
         & git @fixtureGit add .
         & git @fixtureGit commit --quiet -m first
-        & git @fixtureGit tag -s -m first v1.0.0
+        & git @fixtureGit tag -a -m 'Tailor v1.0.0' v1.0.0
         $LASTEXITCODE | Should -Be 0
 
         $installed = Join-Path $env:TAILOR_HOME 'app'
@@ -168,7 +163,7 @@ Describe 'tailor.ps1' {
             Set-Content (Join-Path $remote 'release-marker') 'second'
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m second
-            & git @fixtureGit tag -s -m second v1.1.0
+            & git @fixtureGit tag -a -m 'Tailor v1.1.0' v1.1.0
             $LASTEXITCODE | Should -Be 0
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start | Out-String
             $result.Trim() | Should -Be $first
@@ -187,7 +182,7 @@ Describe 'tailor.ps1' {
             Set-Content (Join-Path $remote 'release-marker') 'third'
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m third
-            & git @fixtureGit tag -s -m third v1.2.0
+            & git @fixtureGit tag -a -m 'Tailor v1.2.0' v1.2.0
             $LASTEXITCODE | Should -Be 0
             Set-Content $stamp '1'
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli version --short 2>&1 | Out-String
@@ -197,7 +192,7 @@ Describe 'tailor.ps1' {
             Set-Content (Join-Path $remote 'bin/tailor.ps1') 'exit 1'
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m fourth
-            & git @fixtureGit tag -s -m fourth v1.3.0
+            & git @fixtureGit tag -a -m 'Tailor v1.3.0' v1.3.0
             $LASTEXITCODE | Should -Be 0
             Set-Content $stamp '1'
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start 2>&1 | Out-String

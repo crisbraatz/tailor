@@ -217,25 +217,6 @@ function Get-CurrentVersion([string] $Directory = $AppDir) {
     return 'dev'
 }
 
-function Assert-TrustedSigner([string] $SignersFile) {
-    $keys = @()
-    if (Test-Path $SignersFile) {
-        $keys = @(Get-Content $SignersFile | Where-Object { $_ -match '\S' -and $_ -notmatch '^\s*#' })
-    }
-
-    if ($keys.Count -eq 0) {
-        throw "no trusted signing key found at $SignersFile; refusing to install an unverified release."
-    }
-}
-
-function Test-SignedTag([string] $RepoDir, [string] $Tag, [string] $SignersFile) {
-    $ErrorActionPreference = 'Continue'
-    $tagObject = @(& git -C $RepoDir cat-file tag "refs/tags/$Tag" 2>$null)
-    if ($LASTEXITCODE -ne 0 -or $tagObject.Count -lt 3 -or $tagObject[2] -cne "tag $Tag") { return $false }
-    & git -C $RepoDir -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$SignersFile" tag -v $Tag *> $null
-    return $LASTEXITCODE -eq 0
-}
-
 # ---------------------------------------------------------------- state
 
 function Get-State {
@@ -618,21 +599,16 @@ function Invoke-ReleasePreflight([string] $Mode) {
         if (-not $version -or (Test-VersionAtLeast $installed $version)) { return }
         $tag = "v$version"
 
-        $signers = Join-Path $current 'trust/allowed_signers'
-        Assert-TrustedSigner $signers
         foreach ($path in $staging, $discarded) {
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
         }
         try { Invoke-BoundedGit @('clone', '--quiet', '--no-checkout', '--depth', '1', '--branch', $tag, $TailorRepo, $staging) | Out-Null }
         catch { throw 'download failed; the current version keeps working.' }
-        if (-not (Test-SignedTag $staging $tag $signers)) {
-            Remove-Item -LiteralPath $staging -Recurse -Force
-            throw "release $tag is not signed by a trusted key; the current version keeps working."
-        }
         Invoke-Git @('-C', $staging, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $tag) | Out-Null
         if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {
-            throw "release $tag is incomplete."
+            Remove-Item -LiteralPath $staging -Recurse -Force
+            throw "release $tag is incomplete; the current version keeps working."
         }
         Save-ReleaseSnapshot $current $installed
         [IO.Directory]::Move($current, $old)

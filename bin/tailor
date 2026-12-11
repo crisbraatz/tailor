@@ -219,20 +219,6 @@ current_version() {
     fi
 }
 
-require_trusted_signers() {
-    grep -v '^[[:space:]]*#' "$1" 2> /dev/null | grep -q '[^[:space:]]' \
-        || die "no trusted signing key found at $1; refusing to install an unverified release."
-}
-
-verify_tag() {
-    repo_dir="$1"
-    tag="$2"
-    signers="$3"
-    signed_name="$(git -C "$repo_dir" cat-file tag "refs/tags/$tag" | sed -n '3s/^tag //p')"
-    [ "$signed_name" = "$tag" ] || return 1
-    git -C "$repo_dir" -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signers" tag -v "$tag" > /dev/null 2>&1
-}
-
 # ---------------------------------------------------------------- state
 
 state_links() {
@@ -577,17 +563,15 @@ release_preflight() {
     [ -n "$version" ] && ! version_ge "${installed#v}" "$version" || return 0
     tag="v$version"
 
-    require_trusted_signers "$current/trust/allowed_signers"
     rm -rf "$staging" "$discarded" || return 1
     git init --quiet "$staging" || die "could not prepare the download directory."
     update_git -C "$staging" fetch --quiet --depth 1 "$TAILOR_REPO" tag "$tag" >/dev/null \
         || die "download failed; the current version keeps working."
-    if ! verify_tag "$staging" "$tag" "$current/trust/allowed_signers"; then
-        rm -rf "$staging"
-        die "release $tag is not signed by a trusted key; the current version keeps working."
-    fi
     git -C "$staging" -c advice.detachedHead=false checkout --quiet "$tag" || die "could not check out release $tag."
-    [ -x "$staging/bin/tailor" ] && [ -f "$staging/core/start.md" ] || die "release $tag is incomplete."
+    [ -x "$staging/bin/tailor" ] && [ -f "$staging/core/start.md" ] || {
+        rm -rf "$staging"
+        die "release $tag is incomplete; the current version keeps working."
+    }
 
     snapshot_release "$current" "$installed" || die "could not save the installed command snapshot."
     mv "$current" "$old" || die "could not back up the current installation."

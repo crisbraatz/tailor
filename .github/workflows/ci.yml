@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -29,6 +30,8 @@ jobs:
         with:
           fetch-depth: 0
       - name: Install bats
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then brew install bats-core; else sudo apt-get update && sudo apt-get install -y bats; fi
       - name: Tests

@@ -162,15 +162,12 @@ teardown() {
     [ "$status" -eq 2 ]
 }
 
-prepare_signed_update() {
+prepare_release_update() {
     remote="$SANDBOX/remote"
-    key="$SANDBOX/signing-key"
     git init --quiet "$remote"
-    ssh-keygen -q -t ed25519 -N '' -f "$key"
-    mkdir -p "$remote/bin" "$remote/trust"
+    mkdir -p "$remote/bin"
     cp -R "$REPO/core" "$REPO/skills" "$REPO/templates" "$REPO/models.json" "$remote/"
     cp "$REPO/bin/tailor" "$remote/bin/tailor"
-    printf 'test-release %s\n' "$(cat "$key.pub")" > "$remote/trust/allowed_signers"
     mkdir -p "$remote/adapters/claude-code" "$remote/commands/tailor"
     cp "$REPO/adapters/claude-code/adapter.json" "$remote/adapters/claude-code"
     mkdir -p "$remote/templates/agents/claude-code"
@@ -178,7 +175,7 @@ prepare_signed_update() {
     printf 'first version\n' > "$remote/commands/tailor/SKILL.md"
     git -C "$remote" add .
     git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm initial
-    git -C "$remote" -c user.name=t -c user.email=t@t -c gpg.format=ssh -c user.signingkey="$key" tag -sm release v1.0.0
+    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v1.0.0" v1.0.0
     rm "$TAILOR_HOME/app"
     git clone --quiet --branch v1.0.0 "$remote" "$TAILOR_HOME/app"
     mkdir -p "$HOME/.claude"
@@ -189,11 +186,11 @@ prepare_signed_update() {
 publish_test_update() {
     git -C "$remote" add .
     git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm update
-    git -C "$remote" -c user.name=t -c user.email=t@t -c gpg.format=ssh -c user.signingkey="$key" tag -sm release v1.1.0
+    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v1.1.0" v1.1.0
 }
 
 @test "CLI and agent share the daily check without opt-in and installed snapshots stay readable" {
-    prepare_signed_update
+    prepare_release_update
     cd "$SANDBOX"
     mkdir -p .tailor/session
     touch .tailor/session/lock.json
@@ -224,7 +221,7 @@ publish_test_update() {
 }
 
 @test "agent schema recovery bypasses the throttle and returns the new protocol in one invocation" {
-    prepare_signed_update
+    prepare_release_update
     cd "$SANDBOX"
     [ "$("$CLI" version --short)" = v1.0.0 ]
     mkdir -p .tailor/session
@@ -238,8 +235,8 @@ publish_test_update() {
     [ "$(cat .tailor/session/lock.json)" = checkpoint ]
 }
 
-@test "automatic update rolls back when the signed release cannot refresh its links" {
-    prepare_signed_update
+@test "automatic update rolls back when the release cannot refresh its links" {
+    prepare_release_update
     printf '#!/bin/sh\nexit 1\n' > "$remote/bin/tailor"
     publish_test_update
     run "$CLI" __agent-start
@@ -250,24 +247,25 @@ publish_test_update() {
     [ ! -L "$TAILOR_HOME/release.lock" ]
 }
 
-@test "automatic update leaves the installation intact when offline or offered an unsigned release" {
-    prepare_signed_update
+@test "automatic update leaves the installation intact when offline or offered an incomplete release" {
+    prepare_release_update
     TAILOR_REPO="$SANDBOX/unavailable" run "$CLI" version --short
     [ "$status" -eq 0 ]
     [ "$output" = v1.0.0 ]
     [ -s "$TAILOR_HOME/auto-update.last" ]
 
-    git -C "$remote" -c tag.gpgsign=false tag v1.1.0
+    rm "$remote/core/start.md"
+    publish_test_update
     printf '1\n' > "$TAILOR_HOME/auto-update.last"
     run "$CLI" __agent-start
     [ "$status" -eq 0 ]
-    [[ "$output" == *"not signed by a trusted key"* ]]
+    [[ "$output" == *"incomplete"* ]]
     [ "$("$CLI" version --short)" = v1.0.0 ]
     [ ! -e "$TAILOR_HOME/app.old" ]
 }
 
 @test "a recovered installation launch restores the backup and releases an abandoned lock" {
-    prepare_signed_update
+    prepare_release_update
     "$CLI" install
     printf '%s\n' "$(date +%s)" > "$TAILOR_HOME/auto-update.last"
     mv "$TAILOR_HOME/app" "$TAILOR_HOME/app.old"
@@ -284,7 +282,7 @@ publish_test_update() {
 }
 
 @test "development installations skip checking even when the working copy has a stable tag" {
-    prepare_signed_update
+    prepare_release_update
     touch "$TAILOR_HOME/app/.tailor-development"
     run "$CLI" version --short
     [ "$status" -eq 0 ]
@@ -293,7 +291,7 @@ publish_test_update() {
 }
 
 @test "a live updater does not block another command or consume its check interval" {
-    prepare_signed_update
+    prepare_release_update
     ln -s "$$" "$TAILOR_HOME/release.lock"
     run "$CLI" version --short
     [ "$status" -eq 0 ]
@@ -303,7 +301,7 @@ publish_test_update() {
 }
 
 @test "the linked commands for every adapter can select the same updated agent snapshot" {
-    prepare_signed_update
+    prepare_release_update
     cp -R "$REPO/adapters/." "$remote/adapters/"
     mkdir -p "$HOME/.codex" "$HOME/.gemini/antigravity-cli" "$HOME/.copilot/session-state" "$HOME/.vscode"
     printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
@@ -325,7 +323,7 @@ publish_test_update() {
 }
 
 @test "an unreachable Git transport cannot hold up a command indefinitely" {
-    prepare_signed_update
+    prepare_release_update
     export TAILOR_TEST_GIT="$(command -v git)"
     mkdir -p "$SANDBOX/bin"
     cat > "$SANDBOX/bin/git" <<'STUB'
@@ -344,8 +342,8 @@ STUB
     [ -s "$TAILOR_HOME/auto-update.last" ]
 }
 
-@test "the installer migrates the Tailor 1.1.0 CLI to a signed release with automatic startup" {
-    prepare_signed_update
+@test "the installer migrates the Tailor 1.1.0 CLI to the latest release with automatic startup" {
+    prepare_release_update
     git -C "$REPO" show v1.1.0:bin/tailor > "$CLI"
     rm "$TAILOR_HOME/app/core/start.md"
     printf 'second version\n' > "$remote/commands/tailor/SKILL.md"

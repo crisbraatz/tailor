@@ -82,18 +82,7 @@ extract_block() {
 [ "$(extract_block bin/tailor)" = "$(extract_block install.sh)" ] || fail "install.sh: git-check block differs from bin/tailor"
 [ "$(extract_block bin/tailor.ps1)" = "$(extract_block install.ps1)" ] || fail "install.ps1: git-check block differs from bin/tailor.ps1"
 
-# 6. Trusted signers are the same everywhere
-signers() {
-    grep -v '^[[:space:]]*#' "$1" | grep '[^[:space:]]' || true
-}
-embedded_signers() {
-    tr -d '\r' < "$1" | awk -v start="$2" -v stop="$3" '$0 == start {on=1; next} on && $0 == stop {on=0} on' | grep -v '^[[:space:]]*#' | grep '[^[:space:]]' || true
-}
-expected="$(signers trust/allowed_signers)"
-[ "$(embedded_signers install.sh "TRUSTED_SIGNERS='" "'")" = "$expected" ] || fail "install.sh: TRUSTED_SIGNERS differs from trust/allowed_signers"
-[ "$(embedded_signers install.ps1 "\$TrustedSigners = @'" "'@")" = "$expected" ] || fail "install.ps1: TrustedSigners differs from trust/allowed_signers"
-
-# 7. Network allow-list for the CLI and installers (no telemetry)
+# 6. Network allow-list for the CLI and installers (no telemetry)
 for file in bin/tailor bin/tailor.ps1 install.sh install.ps1; do
     grep -oE 'https?://[A-Za-z0-9./_-]+' "$file" | while IFS= read -r url; do
         case "$url" in

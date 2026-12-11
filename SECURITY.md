@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release receives security fixes. Release installations apply signed updates automatically.
+Only the latest release receives security fixes. Release installations apply updates automatically.
 
 | Version | Supported |
 |---|---|
@@ -24,8 +24,9 @@ Do not open a public issue.
 - **Files**: everything lives in `~/.tailor` (Windows: `%USERPROFILE%\.tailor`), plus links named
   `tailor*` in your AI tools' skill and agent folders and one PATH entry. `tailor uninstall` removes all
   of it. Folders Tailor did not create are never replaced or removed.
-- **Releases**: Tailor verifies release tags against `trust/allowed_signers`; the installers carry the
-  same key. Automatic updates are opt-in and only install newer signed releases. The CLI keeps the
-  previous installation until it successfully refreshes the links to the new release.
+- **Releases**: GitHub Actions publishes releases from annotated SemVer tags whose commits are verified
+  ancestors of protected `main` after CI passes, attaching `SHA256SUMS` for `install.sh` and
+  `install.ps1`. Installers and automatic updates fetch release tags over HTTPS, validate release
+  completeness before activation, and restore the previous installation if link refresh fails.
 - **Your projects**: AI commands never ask for, type or store passwords, keys or tokens, never deploy, and
   ask before anything that needs administrator rights.

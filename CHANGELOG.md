@@ -1,10 +1,15 @@
 # Changelog
 
-All notable changes follow [Semantic Versioning](https://semver.org).
+All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+[Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
 ### Added
+
+- Automated GitHub Actions release workflow (`.github/workflows/release.yml`) that runs the full CI
+  suite on `v*` tags, verifies `main` ancestry, generates `SHA256SUMS` for `install.sh` and
+  `install.ps1`, and publishes the GitHub Release automatically.
 
 - Lean two-phase brand creation and existing-brand intake (`core/design.md`, `core/resume.md`):
   immediate checkpointed approval of 3 lightweight logo options (never generating HTML brand
@@ -40,9 +45,21 @@ All notable changes follow [Semantic Versioning](https://semver.org).
   interviews, adapts explanations for laypersons, detects non-`main` default branches, records
   repository policy in `.tailor/state.json`, and keeps direct saves on the default branch as the
   default while recommending branch save mode to confirm with the user when policy calls for it.
-- Tailor checks for signed releases automatically on terminal and agent command startup. Agent
+- Tailor checks for stable releases automatically on terminal and agent command startup. Agent
   commands use one version of Tailor’s instructions throughout the command and can continue in the
   same conversation. Release installations no longer expose manual self-update commands.
+
+### Removed
+
+- Manual SSH tag signing (`trust/allowed_signers` and tag signature verification in `bin/tailor`,
+  `bin/tailor.ps1`, `install.sh`, and `install.ps1`). Releases are now verified through protected
+  repository rules, CI-gated GitHub Releases, HTTPS transport, and installer `SHA256SUMS`.
+
+### Upgrade notes
+
+- **Upgrading from Tailor `1.1.0` or earlier:** rerun the official `install.sh` (macOS/Linux) or
+  `install.ps1` (Windows) command once after the next release is published. The updated installer
+  migrates existing `1.x` installations directly without invoking the old signed-only updater.
 
 ## 1.1.0 — 2026-12-05
 

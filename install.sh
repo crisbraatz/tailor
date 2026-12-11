@@ -4,7 +4,7 @@
 #
 # What it does, in order:
 #   1. Checks git (asks before installing or updating it; stops if you say no).
-#   2. Downloads the latest signed tailor release into ~/.tailor/app.
+#   2. Downloads the latest tailor release into ~/.tailor/app.
 #   3. Runs `tailor install`, which adds tailor to your PATH and links it into your AI tools.
 # It sends nothing anywhere and never touches your projects.
 
@@ -12,12 +12,6 @@ set -eu
 
 TAILOR_HOME="${TAILOR_HOME:-$HOME/.tailor}"
 TAILOR_REPO="${TAILOR_REPO:-https://github.com/crisbraatz/tailor.git}"
-
-# SSH public key(s) allowed to sign tailor releases, in git "allowed signers" format.
-# Must match trust/allowed_signers in the repository.
-TRUSTED_SIGNERS='
-tailor-release namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDDNvFZV7kraUw6r+N7VliEc6Nn9zqULfQGPZYuCJmHH tailor release signing
-'
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -183,21 +177,6 @@ fetch_release() {
         && git -C "$1" -c advice.detachedHead=false checkout --quiet "$2"
 }
 
-verify_tag() {
-    repo_dir="$1"
-    tag="$2"
-    signers_file="$(mktemp)"
-    printf '%s\n' "$TRUSTED_SIGNERS" | grep -v '^[[:space:]]*$' > "$signers_file" || true
-    if [ ! -s "$signers_file" ]; then
-        rm -f "$signers_file"
-        die "this installer has no trusted signing key; refusing to install an unverified release."
-    fi
-    result=0
-    git -C "$repo_dir" -c gpg.format=ssh -c gpg.ssh.allowedSignersFile="$signers_file" tag -v "$tag" > /dev/null 2>&1 || result=1
-    rm -f "$signers_file"
-    return "$result"
-}
-
 main() {
     say "Installing tailor into $TAILOR_HOME"
     ensure_git
@@ -205,15 +184,12 @@ main() {
     if [ ! -x "$cli" ] && [ -x "$TAILOR_HOME/app.old/bin/tailor" ]; then
         cli="$TAILOR_HOME/app.old/bin/tailor"
     fi
-    if [ -x "$cli" ]; then
-        # Tailor 1.1 and earlier need their signed-release bridge once, before normal preflight exists.
-        if [ ! -f "$(dirname "$cli")/../core/start.md" ]; then
-            "$cli" update || exit $?
-        fi
+    if [ -x "$cli" ] && [ -f "$(dirname "$cli")/../core/start.md" ] && [ -z "${TAILOR_SOURCE:-}" ]; then
         exec "$cli" install
     fi
     mkdir -p "$TAILOR_HOME"
     staging="$TAILOR_HOME/app.new"
+    backup="$TAILOR_HOME/app.old"
     rm -rf "$staging"
     if [ -n "${TAILOR_SOURCE:-}" ]; then
         warn "TAILOR_SOURCE is set: installing an UNVERIFIED development copy from $TAILOR_SOURCE."
@@ -227,10 +203,21 @@ main() {
         tag="v$version"
         retry_twice fetch_release "$staging" "$tag" \
             || die "download failed; nothing was installed."
-        if ! verify_tag "$staging" "$tag"; then
+        if [ ! -x "$staging/bin/tailor" ] || [ ! -f "$staging/core/start.md" ]; then
             rm -rf "$staging"
-            die "release $tag is not signed by a trusted key; nothing was installed."
+            die "release $tag is incomplete; nothing was installed."
         fi
+    fi
+    if [ -e "$TAILOR_HOME/app" ]; then
+        rm -rf "$backup"
+        mv "$TAILOR_HOME/app" "$backup" || die "could not back up the existing installation."
+        if ! mv "$staging" "$TAILOR_HOME/app" || ! TAILOR_PREFLIGHT_DONE=1 "$TAILOR_HOME/app/bin/tailor" install; then
+            rm -rf "$TAILOR_HOME/app"
+            mv "$backup" "$TAILOR_HOME/app" 2>/dev/null || true
+            die "upgrade failed; restored the previous installation."
+        fi
+        rm -rf "$backup"
+        return 0
     fi
     mv "$staging" "$TAILOR_HOME/app"
     TAILOR_PREFLIGHT_DONE=1 exec "$TAILOR_HOME/app/bin/tailor" install

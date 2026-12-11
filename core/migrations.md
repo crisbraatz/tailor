@@ -8,7 +8,7 @@
   approval, apply each migration in order (v1 → v2 → …), commit it separately
   (`chore: migrate .tailor to schema vN`), then continue with the command.
 - `schemaVersion` higher than the selected protocol supports → rerun the internal startup preflight
-  with `--schema` once to bypass the daily interval and select the newest available signed release.
+  with `--schema` once to bypass the daily interval and select the newest available release.
   Reread its command and migration rules. If the resulting protocol still cannot read the project or
   safely resume the checkpoint, stop, preserve the checkpoint, and explain the incompatibility and
   the official installation or client refresh needed. If the new protocol resumes an existing
