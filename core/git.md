@@ -100,13 +100,58 @@ project state).
 
 ## Commits
 
-- Conventional Commits in en-US: `feat: add order tracking`, `fix: ...`, `chore: update project skills`,
-  `refactor: ...`, `build: upgrade .NET to 12 LTS`.
-- One commit per command, plus a separate commit for a `.tailor/` format migration.
-- Never commit `.tailor/session/`, `.tailor/skills/local/` or secrets.
-- Never force-push, never rewrite pushed history.
-- Push failure (no remote, no permission, offline): two attempts, then explain and leave the commit local.
-- Never skip git hooks (`--no-verify`) and never change code just to get a commit through.
+Tailor owns the default commit convention below and uses the global `git-workflow-and-versioning` skill
+as supporting guidance. On adopted projects that already follow a documented commit convention, respect
+that established convention instead of overriding it.
+
+- **Subject**: Conventional Commits in en-US — `<type>[optional scope][!]: <imperative description>`
+  (types: `feat`, `fix`, `refactor`, `chore`, `docs`, `build`, `ci`, `test`, `perf`). Example:
+  `feat: add order tracking`, `fix(auth): refresh expired sessions`, `build: upgrade .NET to 12 LTS`.
+- **Subject-only vs. concise body**:
+  - **Trivial or mechanical changes** (typo fix, small docs tweak, routine single-line chore,
+    formatting) may be subject-only.
+  - **Substantive changes** (features, non-trivial fixes, architecture or policy changes, migrations,
+    breaking changes, major upgrades) include a concise body explaining *why* the change was made,
+    meaningful behavior differences, and any compatibility or migration impact.
+- **Trailers** (separated by a blank line at the bottom of the message):
+  - Include `BREAKING CHANGE: <impact and upgrade steps>` whenever user-facing behavior, APIs, or
+    formats break (paired with `!` on the subject).
+  - Authorship or attribution trailers (`Co-authored-by:`, `Signed-off-by:`) belong only in the trailer
+    block when warranted or required by the repository — never as the sole body of a substantive commit.
+- **Commit boundaries and hygiene**:
+  - One commit per command, plus a separate commit for a `.tailor/` format migration
+    (`chore: migrate .tailor to schema vN`).
+  - Never commit `.tailor/session/`, `.tailor/skills/local/`, or secrets.
+  - Never force-push, never rewrite pushed history.
+  - Push failure (no remote, no permission, offline): two attempts, then explain and leave the commit
+    local.
+  - Never skip git hooks (`--no-verify`) and never change code just to get a commit through.
+
+## Tags, changelogs, and releases
+
+Keep Git operations (`git commit`, `git tag`, `git push`) provider-neutral. Use host-specific
+instructions (such as GitHub Releases or GitLab Releases) only for publishing or reviewing an
+already-defined release.
+
+- **Explicit and independent**: creating release tags and publishing releases is always explicit and
+  independent of routine feature, change, or removal saves.
+- **Annotated tags**: for SemVer projects that release, tag the **exact verified release commit** with
+  an annotated tag `vX.Y.Z` and a meaningful annotation message summarizing the release (for example
+  `git tag -a v1.2.0 -m "Release v1.2.0: add order tracking"`). Never use lightweight tags for releases.
+- **Multiple deliverables**: when a repository ships independent deliverables on separate cadences (for
+  example an app/CLI on `main` and a website on `gh-pages`), use a consistent deliverable prefix such as
+  `<deliverable>-vX.Y.Z` and record the scheme in `.tailor/project.md`.
+- **Optional tag signing**: signing tags (`git tag -s`) is optional — apply it only when the project or
+  owner requires signed tags.
+- **Changelog and release notes**:
+  - Maintain `CHANGELOG.md` in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format
+    (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, plus `Upgrade notes` when users
+    need to act). Keep version-specific upgrade and compatibility instructions in `CHANGELOG.md` and
+    release notes rather than cluttering `README.md`.
+  - Generate release notes from the **exact commit range** since the previous release tag
+    (`<prev-tag>..<new-tag>`), including: user-facing changes, breaking changes and upgrade steps where
+    relevant, verification details for shipped artifacts (such as `SHA256SUMS` or CI status), and an
+    optional compare link.
 
 ## When the AI tool's sandbox blocks the save
 
