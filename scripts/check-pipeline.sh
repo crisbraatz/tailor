@@ -56,7 +56,9 @@ check_feature() {
                 printf "FAIL: %s: %s has invalid verification method '\''%s'\'' (expected automated or human)\n", fname, cid, method > "/dev/stderr"
                 errs++
             }
-            if (evidence == "" || evidence == "-" || evidence ~ /^<.*>$/ || tolower(evidence) == "tbd") {
+            ev_clean = evidence
+            gsub(/^`|`$/, "", ev_clean)
+            if (ev_clean == "" || ev_clean == "-" || ev_clean ~ /^<.*>$/ || tolower(ev_clean) == "tbd") {
                 printf "FAIL: %s: %s is missing concrete verification evidence\n", fname, cid > "/dev/stderr"
                 errs++
             }
@@ -165,20 +167,27 @@ check_plan() {
                 errs++
             }
 
-            # depends
-            if (match($0, /depends: [^·]+/)) {
-                deps = trim(substr($0, RSTART + 9, RLENGTH - 9))
-                if (deps != "none") {
-                    nd = split(deps, dep_arr, ",")
-                    for (j = 1; j <= nd; j++) {
-                        d = trim(dep_arr[j])
-                        if (!(d in completed_tasks)) {
-                            printf "FAIL: %s: %s depends on '\''%s'\'' which is not in an earlier batch\n", fname, tid, d > "/dev/stderr"
-                            errs++
+            # depends (parse across ASCII-safe split to avoid mawk multibyte bracket issues)
+            has_deps = 0
+            n_parts = split($0, parts, "·")
+            for (p = 1; p <= n_parts; p++) {
+                seg = trim(parts[p])
+                if (index(seg, "depends: ") == 1) {
+                    has_deps = 1
+                    deps = trim(substr(seg, 10))
+                    if (deps != "none") {
+                        nd = split(deps, dep_arr, ",")
+                        for (j = 1; j <= nd; j++) {
+                            d = trim(dep_arr[j])
+                            if (!(d in completed_tasks)) {
+                                printf "FAIL: %s: %s depends on '\''%s'\'' which is not in an earlier batch\n", fname, tid, d > "/dev/stderr"
+                                errs++
+                            }
                         }
                     }
                 }
-            } else {
+            }
+            if (!has_deps) {
                 printf "FAIL: %s: %s is missing depends field\n", fname, tid > "/dev/stderr"
                 errs++
             }
