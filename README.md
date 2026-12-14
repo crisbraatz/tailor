@@ -209,8 +209,10 @@ Tailor ships skills from [Addy Osmani](https://github.com/addyosmani/agent-skill
 [web-quality-skills](https://github.com/addyosmani/web-quality-skills) (MIT),
 [Trail of Bits](https://github.com/trailofbits/skills) (CC-BY-SA-4.0),
 [Anthropic](https://github.com/anthropics/skills) (`frontend-design`, Apache-2.0),
-[Vercel](https://github.com/vercel-labs/agent-skills) (`web-design-guidelines`, MIT) and
-[Emil Kowalski](https://github.com/emilkowalski/skills) (MIT), unmodified and pinned to exact commits.
+[Vercel](https://github.com/vercel-labs/agent-skills) (`web-design-guidelines`, MIT),
+[Emil Kowalski](https://github.com/emilkowalski/skills) (MIT) and a pinned offline selection from
+[Google Chrome Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) (Apache-2.0),
+unmodified and pinned to exact commits.
 Their licenses are in each folder under `skills/vendor/`.
 
 ### 🤝 Contributing

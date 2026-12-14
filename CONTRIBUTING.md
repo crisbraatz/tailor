@@ -49,6 +49,12 @@ The `git-check` block must be identical in `bin/tailor` and `install.sh`, and in
 3. Read every changed file, including scripts and hidden files, before committing (no unexpected network
    calls, credential access or instructions unrelated to the skill's purpose).
 
+## Own skills provenance
+
+Every skill under `skills/own/<name>/SKILL.md` must include a `## References` section listing each backing
+source URL (or Tailor protocol path), edition/version, and verification date (`Verified: YYYY-MM-DD`).
+`scripts/validate.sh` checks this on every PR.
+
 ## Releasing
 
 1. Move the `CHANGELOG.md` entries to a new version heading with the release date and, when providers

@@ -1,15 +1,18 @@
 # Core controls
 
-Organized after the areas of the [OWASP Application Security Verification Standard (ASVS)](https://owasp.org/www-project-application-security-verification-standard/);
+Organized after the areas of the [OWASP Application Security Verification Standard (ASVS) 5.0.0](https://owasp.org/www-project-application-security-verification-standard/);
 topic guidance in the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/).
 
 | Area | Check | Reference |
 |---|---|---|
-| Architecture | Trust boundaries are known; security controls are centralized, not copied per feature. | [Secure design](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html) |
+| Architecture & secure coding | Trust boundaries and authorization policies are documented; security controls are centralized, not copied per feature; parsers disable unsafe features (such as XXE). | [Secure design](https://cheatsheetseries.owasp.org/cheatsheets/Secure_Product_Design_Cheat_Sheet.html) |
 | Authentication | Framework identity stack; strong password hashing (Argon2id, scrypt or bcrypt); MFA available for privileged users; rate-limited login. | [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) |
-| Sessions | Secure, HttpOnly, SameSite cookies; rotation on login; server-side expiry. | [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) |
-| Access control | Deny by default; check ownership of every object; no authorization decided on the client. | [Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) |
-| Input and output | Allow-list validation; contextual output encoding; safe templating; no dynamic code evaluation. | [Input validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [XSS prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) |
+| Sessions | Secure, HttpOnly, SameSite cookies; rotation on login; server-side expiry and revocation. | [Session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) |
+| Self-contained tokens (JWT) | Verify cryptographic signature with an explicit algorithm allow-list (never `none` or symmetric/asymmetric confusion); validate `iss`, `aud`, `exp`, and `nbf`; keep lifetimes short and never store sensitive secrets in token claims. | [JSON Web Token for Java / general JWT guidance](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html) |
+| OAuth 2.0 & OIDC | Use Authorization Code Flow with PKCE; require exact `redirect_uri` matching; validate `state` and `nonce`; never expose access tokens or codes in URLs, referrers, or client logs. | [OAuth 2.0 Security](https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html) |
+| Access control | Deny by default; check ownership and tenant boundaries on every object; no authorization decided on the client. | [Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) |
+| Input, validation & encoding | Allow-list validation for business rules and types; contextual output encoding; safe templating; no dynamic code evaluation. | [Input validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [XSS prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html) |
+| Web frontend security | Protect DOM sinks and client-side templates; enforce strict CSP; avoid storing long-lived credentials in `localStorage`; verify integrity of third-party scripts or bundle locally. | [DOM-based XSS prevention](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html), [Content Security Policy](https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html) |
 | Injection | Parameterized queries, safe process APIs without shells, path normalization. | [Injection prevention](https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html) |
 | Cryptography | Platform libraries only; no custom algorithms; keys in a key store; TLS everywhere. | [Cryptographic storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html) |
 | Errors and logging | Generic messages to users; structured security events in logs; no secrets or personal data logged. | [Logging](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) |

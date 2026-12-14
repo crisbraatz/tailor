@@ -27,7 +27,9 @@ For every folder in `.tailor/skills/tech/` and `.tailor/skills/style/`, and ever
 
 - Show the list of updates in plain words: skill, what changed, why it matters. Ask for approval once for
   the list (the user may exclude items).
-- Vet each new version as in [skills](~/.tailor/app/core/skills.md), replace the folder, update `SOURCE.md`.
+- Vet each new version as in [skills](~/.tailor/app/core/skills.md), replace the folder, update `SOURCE.md`
+  (and for generated skills, update the `## References` section in `SKILL.md` with the source URLs,
+  documentation version, and access date).
 - Style skill changes that alter formatter or analyzer rules: run the formatter and analyzers; fix the code
   so the build stays at zero warnings, following the pipeline gates.
 

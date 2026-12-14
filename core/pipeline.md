@@ -32,7 +32,7 @@ Statuses: `todo`, `doing`, `done`, `failed`. Update the status as each task move
 
 - One worker per task; independent tasks may run in parallel when the tool supports it.
 - Workers load the skills the task names, the exemplar ([readability.md](readability.md)) and the policies.
-- Tests come with the code that needs them (test-driven when the task allows).
+- Tests come with the code that needs them (following `testing-strategy`).
 
 ## 5. Review — quality gates
 
@@ -43,9 +43,11 @@ Run in this order. A gate that fails sends the work back to execution; see the a
 3. **Tests** — the full suite passes; regression included (at scaffold time, verify documented empty-suite mode or a single startup/health-check smoke test per [ci.md](ci.md)).
 4. **Readability review** — `plan` tier, see [readability.md](readability.md).
 5. **Security, accessibility and correctness review** — `differential-review` and `insecure-defaults`
-   (Trail of Bits), `owasp-secure-coding`, `accessibility-engineering` (web) or `platform-accessibility`,
+   (Trail of Bits), `owasp-secure-coding` (including `runtime-boundaries.md` when applicable),
+   `accessibility` (web-quality, for web) or `platform-accessibility` (mobile/desktop), `testing-strategy`,
    CI config validation ([ci.md](ci.md)) when workflows changed, acceptance criteria and project rules.
-6. **Scanners** — OSV-Scanner (dependencies) and gitleaks (secrets) when the project has them (using the same commands as CI).
+6. **Scanners** — OSV-Scanner (dependencies) and gitleaks (secrets) when the project has them (using the
+   same commands as CI). Triage reported CVEs or dependency findings with `vulnerability-triage-brocards`.
 7. **Visual review** — when screens changed: screenshots at every breakpoint, critiqued against
    `.tailor/design.md` and the references ([design.md](design.md)).
 

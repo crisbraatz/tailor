@@ -39,6 +39,11 @@ done
 for file in skills/own/*/SKILL.md skills/vendor/*/*/SKILL.md; do
     [ -f "$file" ] && check_skill "$file"
 done
+for file in skills/own/*/SKILL.md; do
+    [ -f "$file" ] || continue
+    grep -q '^## References$' "$file" || fail "$file: missing '## References' section"
+    grep -qE 'Verified: [0-9]{4}-[0-9]{2}-[0-9]{2}' "$file" || fail "$file: references must record 'Verified: YYYY-MM-DD'"
+done
 
 # 2. Vendored groups carry license and source
 for group in skills/vendor/*/; do
