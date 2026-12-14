@@ -5,6 +5,8 @@
   "detect": ["~/.codex"],
   "skillsDirs": ["~/.agents/skills"],
   "agentsDir": "",
+  "mcpConfig": "~/.codex/config.toml",
+  "mcpFormat": "toml-mcp_servers",
   "envHints": ["CODEX_HOME", "CODEX_SANDBOX"],
   "invocation": "Type $tailor-new-project, or ask Codex to use the tailor-new-project skill.",
   "projectInstructionsFile": "AGENTS.md",

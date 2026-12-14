@@ -20,6 +20,7 @@ $TailorHome = if ($env:TAILOR_HOME) { $env:TAILOR_HOME } else { Join-Path $env:U
 $TailorHome = [IO.Path]::GetFullPath($TailorHome)
 $TailorRepo = if ($env:TAILOR_REPO) { $env:TAILOR_REPO } else { 'https://github.com/crisbraatz/tailor.git' }
 $StateFile = Join-Path $TailorHome 'state.json'
+$McpStateFile = Join-Path $TailorHome 'mcp-state.json'
 $AppDir = Split-Path -Parent $PSScriptRoot
 
 function Write-Info {
@@ -581,6 +582,343 @@ function Remove-TailorFromPath {
     Write-Info "removed $binDirectory from your user PATH"
 }
 
+# ---------------------------------------------------------------- optional MCP
+
+function Get-McpRegistry {
+    $path = Join-Path $AppDir 'mcp.json'
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    return Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+}
+
+function Get-McpState {
+    if (-not (Test-Path -LiteralPath $McpStateFile)) {
+        return [pscustomobject] @{
+            schemaVersion = 1
+            prompted = $false
+            enabled = @()
+            managed = @()
+        }
+    }
+    $raw = Get-Content -LiteralPath $McpStateFile -Raw | ConvertFrom-Json
+    return [pscustomobject] @{
+        schemaVersion = 1
+        prompted = [bool] $raw.prompted
+        enabled = @($raw.enabled | Where-Object { $_ })
+        managed = @($raw.managed | Where-Object { $_ })
+    }
+}
+
+function Save-McpState([bool] $Prompted, [string[]] $Enabled, [string[]] $Managed) {
+    New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
+    $payload = [ordered] @{
+        schemaVersion = 1
+        prompted = $Prompted
+        enabled = @($Enabled | Where-Object { $_ } | Sort-Object -Unique)
+        managed = @($Managed | Where-Object { $_ } | Sort-Object -Unique)
+    }
+    $tmp = "$McpStateFile.tmp"
+    $payload | ConvertTo-Json -Depth 4 | Set-Content -Path $tmp -Encoding UTF8
+    Move-Item -Path $tmp -Destination $McpStateFile -Force
+}
+
+function Confirm-NodeRuntime([int] $MinMajor = 22) {
+    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
+    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
+    if ($nodeCmd -and $npxCmd) {
+        $verText = (& node -v 2>$null | Out-String).Trim().TrimStart('v')
+        $major = 0
+        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
+            return
+        }
+        Write-Info "Node.js $verText is installed, but this optional MCP requires Node.js LTS ($MinMajor+)."
+    }
+    else {
+        Write-Info "Node.js LTS ($MinMajor+) with npx is required for this optional MCP and is not installed."
+    }
+
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
+    }
+
+    $installCmd = 'winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements'
+    Write-Info "tailor would run: $installCmd"
+    if (-not (Confirm-Action 'Install or update Node.js LTS now?')) {
+        Exit-Tailor 'Node.js LTS was not installed; MCP configuration was not changed.'
+    }
+    & winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) {
+        Exit-Tailor 'Node.js installation failed.'
+    }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
+        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
+    }
+}
+
+function Test-JsonProperty($Object, [string] $Name) {
+    if ($null -eq $Object) { return $false }
+    return $null -ne $Object.PSObject.Properties[$Name]
+}
+
+function Invoke-McpJsonEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal, [bool] $IsManaged) {
+    $data = [pscustomobject] @{}
+    if (Test-Path -LiteralPath $ConfigPath) {
+        $raw = (Get-Content -LiteralPath $ConfigPath -Raw)
+        if ($raw -and $raw.Trim().Length -gt 0) {
+            $data = $raw | ConvertFrom-Json
+        }
+    }
+
+    if ($Action -eq 'add') {
+        if ($Format -eq 'json-opencode') {
+            if (-not (Test-JsonProperty $data 'mcp') -or -not $data.mcp) {
+                $data | Add-Member -NotePropertyName 'mcp' -NotePropertyValue ([pscustomobject] @{}) -Force
+            }
+            if (-not (Test-JsonProperty $data.mcp 'servers') -or -not $data.mcp.servers) {
+                $data.mcp | Add-Member -NotePropertyName 'servers' -NotePropertyValue ([pscustomobject] @{}) -Force
+            }
+            $container = $data.mcp.servers
+        }
+        else {
+            if (-not (Test-JsonProperty $data 'mcpServers') -or -not $data.mcpServers) {
+                $data | Add-Member -NotePropertyName 'mcpServers' -NotePropertyValue ([pscustomobject] @{}) -Force
+            }
+            $container = $data.mcpServers
+        }
+
+        if ((Test-JsonProperty $container $Server) -and -not $IsManaged) {
+            return 2
+        }
+
+        if ($Format -eq 'json-opencode') {
+            $entry = [ordered] @{ type = 'local'; command = @($CmdVal) + @($ArgsVal) }
+        }
+        elseif ($Format -eq 'json-mcpServers-stdio') {
+            $entry = [ordered] @{ type = 'stdio'; command = $CmdVal; args = @($ArgsVal) }
+        }
+        else {
+            $entry = [ordered] @{ command = $CmdVal; args = @($ArgsVal) }
+        }
+        $container | Add-Member -NotePropertyName $Server -NotePropertyValue ([pscustomobject] $entry) -Force
+
+        $parent = Split-Path -Parent $ConfigPath
+        if ($parent) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+        $tmp = "$ConfigPath.tailor.tmp"
+        $data | ConvertTo-Json -Depth 10 | Set-Content -Path $tmp -Encoding UTF8
+        Move-Item -Path $tmp -Destination $ConfigPath -Force
+        return 0
+    }
+    elseif ($Action -eq 'remove') {
+        if (-not (Test-Path -LiteralPath $ConfigPath)) { return 0 }
+        $container = $null
+        if ($Format -eq 'json-opencode') {
+            if ((Test-JsonProperty $data 'mcp') -and $data.mcp -and (Test-JsonProperty $data.mcp 'servers')) {
+                $container = $data.mcp.servers
+            }
+        }
+        elseif (Test-JsonProperty $data 'mcpServers') {
+            $container = $data.mcpServers
+        }
+        if (-not $container -or -not (Test-JsonProperty $container $Server)) { return 0 }
+        $container.PSObject.Properties.Remove($Server)
+        $tmp = "$ConfigPath.tailor.tmp"
+        $data | ConvertTo-Json -Depth 10 | Set-Content -Path $tmp -Encoding UTF8
+        Move-Item -Path $tmp -Destination $ConfigPath -Force
+        return 0
+    }
+    return 0
+}
+
+function Invoke-McpTomlEntry([string] $Action, [string] $ConfigPath, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal) {
+    $beginMark = "# >>> tailor mcp $Server >>>"
+    $endMark = "# <<< tailor mcp $Server <<<"
+
+    if ($Action -eq 'remove') {
+        if (-not (Test-Path -LiteralPath $ConfigPath)) { return 0 }
+        $lines = @(Get-Content -LiteralPath $ConfigPath)
+        if ($lines -notcontains $beginMark) { return 0 }
+        $kept = New-Object System.Collections.Generic.List[string]
+        $skip = $false
+        foreach ($line in $lines) {
+            if ($line -eq $beginMark) { $skip = $true; continue }
+            if ($line -eq $endMark) { $skip = $false; continue }
+            if (-not $skip) { $kept.Add($line) }
+        }
+        $tmp = "$ConfigPath.tailor.tmp"
+        Set-Content -Path $tmp -Value $kept -Encoding UTF8
+        Move-Item -Path $tmp -Destination $ConfigPath -Force
+        return 0
+    }
+
+    $parent = Split-Path -Parent $ConfigPath
+    if ($parent) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    $kept = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $ConfigPath) {
+        $lines = @(Get-Content -LiteralPath $ConfigPath)
+        $hasHeader = @($lines | Where-Object { $_ -match ("^\[mcp_servers\.(" + [regex]::Escape($Server) + '|"' + [regex]::Escape($Server) + '")\]') }).Count -gt 0
+        if ($hasHeader -and ($lines -notcontains $beginMark)) {
+            return 2
+        }
+        $skip = $false
+        foreach ($line in $lines) {
+            if ($line -eq $beginMark) { $skip = $true; continue }
+            if ($line -eq $endMark) { $skip = $false; continue }
+            if (-not $skip) { $kept.Add($line) }
+        }
+    }
+    $argsQuoted = (@($ArgsVal) | ForEach-Object { '"' + ($_ -replace '\\', '\\' -replace '"', '\"') + '"' }) -join ', '
+    $kept.Add($beginMark)
+    $kept.Add("[mcp_servers.$Server]")
+    $kept.Add("command = `"$CmdVal`"")
+    $kept.Add("args = [$argsQuoted]")
+    $kept.Add($endMark)
+    $tmp = "$ConfigPath.tailor.tmp"
+    Set-Content -Path $tmp -Value $kept -Encoding UTF8
+    Move-Item -Path $tmp -Destination $ConfigPath -Force
+    return 0
+}
+
+function Invoke-McpEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal, [bool] $IsManaged) {
+    switch ($Format) {
+        { $_ -in @('json-mcpServers', 'json-mcpServers-stdio', 'json-opencode') } {
+            return Invoke-McpJsonEntry $Action $ConfigPath $Format $Server $CmdVal $ArgsVal $IsManaged
+        }
+        'toml-mcp_servers' {
+            return Invoke-McpTomlEntry $Action $ConfigPath $Server $CmdVal $ArgsVal
+        }
+        default {
+            Write-Caution "unsupported MCP config format '$Format' for $ConfigPath; skipping."
+            return 3
+        }
+    }
+}
+
+function Sync-EnabledMcp {
+    $registry = Get-McpRegistry
+    if (-not $registry) { return }
+    $mcpState = Get-McpState
+    $enabled = @($mcpState.enabled)
+    $oldManaged = @($mcpState.managed)
+    $newManaged = New-Object System.Collections.Generic.List[string]
+    $seenPaths = New-Object System.Collections.Generic.HashSet[string]
+
+    foreach ($server in $enabled) {
+        if (-not (Test-JsonProperty $registry.servers $server)) { continue }
+        $spec = $registry.servers.$server
+        foreach ($adapterFile in Get-ChildItem -Path (Join-Path $AppDir 'adapters') -Filter 'adapter.json' -Recurse) {
+            $adapter = Get-Content -LiteralPath $adapterFile.FullName -Raw | ConvertFrom-Json
+            if (-not (Test-TargetDetected $adapter)) { continue }
+            if (-not (Test-JsonProperty $adapter 'mcpConfig') -or -not $adapter.mcpConfig) { continue }
+            if (-not (Test-JsonProperty $adapter 'mcpFormat') -or -not $adapter.mcpFormat) { continue }
+
+            $cfgPath = Expand-TailorPath $adapter.mcpConfig
+            $dedupKey = "$server|$cfgPath"
+            if (-not $seenPaths.Add($dedupKey)) { continue }
+
+            $entryKey = "$server|$($adapter.mcpFormat)|$cfgPath"
+            $isManaged = $oldManaged -contains $entryKey
+            $rc = Invoke-McpEntry 'add' $cfgPath $adapter.mcpFormat $server $spec.command @($spec.args) $isManaged
+            if ($rc -eq 0) {
+                $newManaged.Add($entryKey)
+                Write-Info "configured optional MCP '$server' for $($adapter.name) ($cfgPath)"
+            }
+            elseif ($rc -eq 2) {
+                Write-Caution "skipping MCP '$server' in ${cfgPath}: an existing user-managed entry is already present."
+            }
+        }
+    }
+
+    foreach ($oldEntry in $oldManaged) {
+        if ($newManaged.Contains($oldEntry)) { continue }
+        $parts = @($oldEntry -split '\|', 3)
+        if ($parts.Count -eq 3) {
+            Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
+            Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
+        }
+    }
+
+    if ($enabled.Count -gt 0 -or $newManaged.Count -gt 0 -or $mcpState.prompted) {
+        Save-McpState $mcpState.prompted $enabled $newManaged.ToArray()
+    }
+}
+
+function Invoke-McpRemoveAllManaged {
+    if (-not (Test-Path -LiteralPath $McpStateFile)) { return }
+    $mcpState = Get-McpState
+    foreach ($oldEntry in $mcpState.managed) {
+        $parts = @($oldEntry -split '\|', 3)
+        if ($parts.Count -eq 3) {
+            Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
+            Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
+        }
+    }
+}
+
+function Invoke-OptionalMcpPrompt {
+    $mcpState = Get-McpState
+    if ($mcpState.prompted) { return }
+    if ($env:TAILOR_ASSUME_YES -eq '1' -or $env:TAILOR_ASSUME_NO -eq '1') { return }
+    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { return }
+
+    Write-Info ''
+    Write-Info 'Optional MCP integration: Chrome DevTools lets your AI inspect live web pages (requires Node.js LTS).'
+    if (Confirm-Action 'Enable optional Chrome DevTools MCP now?') {
+        Save-McpState $true $mcpState.enabled $mcpState.managed
+        Invoke-McpCommand @('enable', 'chrome-devtools')
+    }
+    else {
+        Save-McpState $true $mcpState.enabled $mcpState.managed
+        Write-Info 'Skipped optional MCPs. You can enable them anytime with: tailor mcp enable chrome-devtools'
+    }
+}
+
+function Invoke-McpCommand([string[]] $Options = @()) {
+    $optList = @($Options)
+    $sub = if ($optList.Count -gt 0) { $optList[0] } else { 'list' }
+    $registry = Get-McpRegistry
+    if (-not $registry) { Exit-Tailor 'mcp.json registry not found.' }
+    $mcpState = Get-McpState
+
+    switch ($sub) {
+        'list' {
+            foreach ($prop in $registry.servers.PSObject.Properties) {
+                $srv = $prop.Name
+                $spec = $prop.Value
+                $tag = if ($mcpState.enabled -contains $srv) { 'enabled' } else { 'disabled' }
+                Write-Info ("  {0,-18} [{1,-8}] v{2} -- {3}" -f $srv, $tag, $spec.version, $spec.description)
+            }
+        }
+        'enable' {
+            $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
+            if (-not $server) { Exit-Tailor 'usage: tailor mcp enable <server>' }
+            if (-not (Test-JsonProperty $registry.servers $server)) {
+                Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+            }
+            $spec = $registry.servers.$server
+            if ($spec.runtime -eq 'node') {
+                $minMajor = if ($spec.minNodeMajor) { [int] $spec.minNodeMajor } else { 22 }
+                Confirm-NodeRuntime $minMajor
+            }
+            $newEnabled = @($mcpState.enabled) + @($server)
+            Save-McpState $true $newEnabled $mcpState.managed
+            Sync-EnabledMcp
+        }
+        'disable' {
+            $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
+            if (-not $server) { Exit-Tailor 'usage: tailor mcp disable <server>' }
+            if (-not (Test-JsonProperty $registry.servers $server)) {
+                Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+            }
+            $newEnabled = @($mcpState.enabled | Where-Object { $_ -ne $server })
+            Save-McpState $true $newEnabled $mcpState.managed
+            Sync-EnabledMcp
+        }
+        default {
+            Exit-Tailor "unknown mcp subcommand '$sub' (use: list, enable <server>, disable <server>)"
+        }
+    }
+}
+
 # ---------------------------------------------------------------- commands
 
 function Test-GitRequirement {
@@ -590,11 +928,33 @@ function Test-GitRequirement {
     }
 }
 
-function Invoke-Install {
+function Invoke-Install([string[]] $Options = @()) {
+    $withMcp = New-Object System.Collections.Generic.List[string]
+    if ($Options) {
+        for ($i = 0; $i -lt $Options.Count; $i++) {
+            if ($Options[$i] -eq '--with-mcp') {
+                if (($i + 1) -ge $Options.Count) { Exit-Tailor '--with-mcp requires a server name' }
+                $i++
+                $withMcp.Add($Options[$i])
+            }
+            else {
+                Exit-Tailor "unknown option for install: $($Options[$i])"
+            }
+        }
+    }
     Test-GitRequirement
     New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
     Add-TailorToPath
     Update-TailorLink
+    if ($withMcp.Count -gt 0) {
+        foreach ($srv in $withMcp) {
+            Invoke-McpCommand @('enable', $srv)
+        }
+    }
+    else {
+        Sync-EnabledMcp
+        Invoke-OptionalMcpPrompt
+    }
     Write-Info "tailor $(Get-CurrentVersion) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
@@ -645,6 +1005,10 @@ function Save-ReleaseSnapshot([string] $Source, [string] $Version) {
     try {
         foreach ($entry in 'commands', 'core', 'skills', 'adapters', 'templates', 'models.json') {
             Copy-Item -LiteralPath (Join-Path $Source $entry) -Destination $temporary -Recurse
+        }
+        $mcpPath = Join-Path $Source 'mcp.json'
+        if (Test-Path -LiteralPath $mcpPath) {
+            Copy-Item -LiteralPath $mcpPath -Destination $temporary
         }
         [IO.Directory]::Move($temporary, $destination)
     }
@@ -779,6 +1143,8 @@ function Invoke-Uninstall {
         Exit-Tailor 'nothing was removed.'
     }
 
+    Invoke-McpRemoveAllManaged
+
     foreach ($path in Get-StateLink) {
         if (Test-OwnedByTailor $path) {
             Remove-OwnedItem $path
@@ -820,6 +1186,7 @@ Usage: tailor <command>
 
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
+  mcp         Manage optional MCP integrations (list, enable <name>, disable <name>).
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
@@ -857,11 +1224,16 @@ if ($AppDir -eq (Join-Path $TailorHome 'app.old') -and -not (Test-Path -LiteralP
 }
 
 switch ($Command) {
-    'install' { Invoke-Install }
+    'install' { Invoke-Install $Arguments }
+    'mcp' { Invoke-McpCommand $Arguments }
     '__agent-start' { Invoke-AgentPreflight $Arguments }
     'uninstall' { Invoke-Uninstall }
     { $_ -in @('version', '--version', '-v') } { Invoke-Version $Arguments }
-    'relink' { Update-TailorLink }
+    'relink' {
+        Update-TailorLink
+        Sync-EnabledMcp
+        Invoke-OptionalMcpPrompt
+    }
     { $_ -in @('help', '--help', '-h', '') } { Show-Usage }
     default {
         Show-Usage

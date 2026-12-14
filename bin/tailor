@@ -10,6 +10,7 @@ if [ -d "$TAILOR_HOME" ]; then
 fi
 TAILOR_REPO="${TAILOR_REPO:-https://github.com/crisbraatz/tailor.git}"
 STATE_FILE="$TAILOR_HOME/state.json"
+MCP_STATE_FILE="$TAILOR_HOME/mcp-state.json"
 RC_BEGIN="# >>> tailor >>>"
 RC_END="# <<< tailor <<<"
 
@@ -532,16 +533,515 @@ remove_path() {
 
 # ---------------------------------------------------------------- commands
 
+# ---------------------------------------------------------------- optional MCP
+
+mcp_registry_servers() {
+    [ -f "$APP_DIR/mcp.json" ] || return 0
+    awk '
+        /"servers": \{/ { in_servers = 1; next }
+        in_servers && /^  \}/ { in_servers = 0 }
+        in_servers && /^    "[^"]+": \{/ {
+            line = $0
+            sub(/^    "/, "", line)
+            sub(/": \{.*$/, "", line)
+            print line
+        }
+    ' "$APP_DIR/mcp.json"
+}
+
+mcp_server_block() {
+    awk -v target="$1" '
+        /"servers": \{/ { in_servers = 1; next }
+        in_servers && $0 ~ ("^    \"" target "\": \\{") { in_entry = 1; next }
+        in_entry && /^    \}/ { exit }
+        in_entry { print }
+    ' "$APP_DIR/mcp.json"
+}
+
+mcp_server_field() {
+    mcp_server_block "$1" \
+        | grep "\"$2\":" | head -n 1 \
+        | sed -e 's/^[^:]*:[[:space:]]*//' -e 's/,[[:space:]]*$//' -e 's/^"//' -e 's/"$//' || true
+}
+
+mcp_server_args_json() {
+    mcp_server_block "$1" \
+        | grep '"args":' | head -n 1 \
+        | sed -e 's/^[^[]*\[/[/' -e 's/\].*$/]/' || true
+}
+
+mcp_state_prompted() {
+    [ -f "$MCP_STATE_FILE" ] && grep -q '"prompted": true' "$MCP_STATE_FILE"
+}
+
+mcp_state_list() {
+    key="$1"
+    [ -f "$MCP_STATE_FILE" ] || return 0
+    awk -v k="\"$key\": [" '
+        index($0, k) > 0 { inside = 1; next }
+        inside && /\]/ { inside = 0 }
+        inside { print }
+    ' "$MCP_STATE_FILE" \
+        | sed -e 's/^[[:space:]]*"//' -e 's/",\{0,1\}[[:space:]]*$//' \
+        | grep -v '^[[:space:]]*$' || true
+}
+
+mcp_write_state() {
+    prompted="$1"
+    enabled_file="$2"
+    managed_file="$3"
+    mkdir -p "$TAILOR_HOME"
+    tmp="$MCP_STATE_FILE.tmp"
+    {
+        printf '{\n'
+        printf '  "schemaVersion": 1,\n'
+        printf '  "prompted": %s,\n' "$prompted"
+        printf '  "enabled": [\n'
+        json_list < "$enabled_file"
+        printf '  ],\n'
+        printf '  "managed": [\n'
+        json_list < "$managed_file"
+        printf '  ]\n'
+        printf '}\n'
+    } > "$tmp"
+    mv "$tmp" "$MCP_STATE_FILE"
+}
+
+node_install_command() {
+    case "$(uname -s)" in
+        Darwin)
+            if command -v brew > /dev/null 2>&1; then
+                echo "brew install node"
+            fi
+            ;;
+        Linux)
+            if command -v apt-get > /dev/null 2>&1; then
+                echo "sudo apt-get update && sudo apt-get install -y nodejs npm"
+            elif command -v dnf > /dev/null 2>&1; then
+                echo "sudo dnf install -y nodejs npm"
+            elif command -v pacman > /dev/null 2>&1; then
+                echo "sudo pacman -S --noconfirm nodejs npm"
+            elif command -v zypper > /dev/null 2>&1; then
+                echo "sudo zypper --non-interactive install nodejs npm"
+            fi
+            ;;
+    esac
+}
+
+ensure_node_lts() {
+    min_major="${1:-22}"
+    [ "${TAILOR_SKIP_NODE_CHECK:-}" = "1" ] && return 0
+    install_cmd="$(node_install_command)"
+    if command -v node > /dev/null 2>&1 && command -v npx > /dev/null 2>&1; then
+        node_ver="$(node -v 2>/dev/null | sed 's/^v//')"
+        node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
+        if [ -n "$node_major" ] && [ "$node_major" -ge "$min_major" ] 2>/dev/null; then
+            return 0
+        fi
+        say "Node.js $node_ver is installed, but this optional MCP requires Node.js LTS ($min_major+)."
+    else
+        say "Node.js LTS ($min_major+) with npx is required for this optional MCP and is not installed."
+    fi
+    [ -n "$install_cmd" ] || die "no supported package manager found; install Node.js LTS ($min_major+) manually and run again."
+    say "tailor would run: $install_cmd"
+    case "$install_cmd" in
+        sudo*) say "This needs administrator rights: your system will ask for your password." ;;
+    esac
+    confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; MCP configuration was not changed."
+    sh -c "$install_cmd" || die "Node.js installation failed."
+    if ! command -v node > /dev/null 2>&1 || ! command -v npx > /dev/null 2>&1; then
+        die "node/npx is still not available; open a new terminal and run again."
+    fi
+}
+
+mcp_json_apply() {
+    action="$1"
+    config_path="$2"
+    format="$3"
+    server="$4"
+    cmd_val="$5"
+    args_json="$6"
+    is_managed="$7"
+
+    if command -v node > /dev/null 2>&1; then
+        TAILOR_MCP_ACTION="$action" \
+        TAILOR_MCP_PATH="$config_path" \
+        TAILOR_MCP_FORMAT="$format" \
+        TAILOR_MCP_SERVER="$server" \
+        TAILOR_MCP_CMD="$cmd_val" \
+        TAILOR_MCP_ARGS="$args_json" \
+        TAILOR_MCP_MANAGED="$is_managed" \
+        node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const action = process.env.TAILOR_MCP_ACTION;
+            const file = process.env.TAILOR_MCP_PATH;
+            const fmt = process.env.TAILOR_MCP_FORMAT;
+            const server = process.env.TAILOR_MCP_SERVER;
+            const cmd = process.env.TAILOR_MCP_CMD;
+            const args = JSON.parse(process.env.TAILOR_MCP_ARGS || "[]");
+            const managed = process.env.TAILOR_MCP_MANAGED === "1";
+
+            let data = {};
+            if (fs.existsSync(file)) {
+                const raw = fs.readFileSync(file, "utf8").trim();
+                if (raw.length > 0) data = JSON.parse(raw);
+            }
+            if (action === "add") {
+                let container;
+                if (fmt === "json-opencode") {
+                    data.mcp = data.mcp && typeof data.mcp === "object" ? data.mcp : {};
+                    data.mcp.servers = data.mcp.servers && typeof data.mcp.servers === "object" ? data.mcp.servers : {};
+                    container = data.mcp.servers;
+                } else {
+                    data.mcpServers = data.mcpServers && typeof data.mcpServers === "object" ? data.mcpServers : {};
+                    container = data.mcpServers;
+                }
+                if (Object.prototype.hasOwnProperty.call(container, server) && !managed) {
+                    process.exit(2);
+                }
+                if (fmt === "json-opencode") {
+                    container[server] = { type: "local", command: [cmd, ...args] };
+                } else if (fmt === "json-mcpServers-stdio") {
+                    container[server] = { type: "stdio", command: cmd, args };
+                } else {
+                    container[server] = { command: cmd, args };
+                }
+                fs.mkdirSync(path.dirname(file), { recursive: true });
+                const tmp = file + ".tailor.tmp";
+                fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
+                fs.renameSync(tmp, file);
+            } else if (action === "remove") {
+                if (!fs.existsSync(file)) process.exit(0);
+                let container = fmt === "json-opencode" ? (data.mcp && data.mcp.servers) : data.mcpServers;
+                if (!container || !Object.prototype.hasOwnProperty.call(container, server)) process.exit(0);
+                delete container[server];
+                const tmp = file + ".tailor.tmp";
+                fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
+                fs.renameSync(tmp, file);
+            }
+        '
+        return $?
+    elif command -v python3 > /dev/null 2>&1; then
+        TAILOR_MCP_ACTION="$action" \
+        TAILOR_MCP_PATH="$config_path" \
+        TAILOR_MCP_FORMAT="$format" \
+        TAILOR_MCP_SERVER="$server" \
+        TAILOR_MCP_CMD="$cmd_val" \
+        TAILOR_MCP_ARGS="$args_json" \
+        TAILOR_MCP_MANAGED="$is_managed" \
+        python3 -c '
+import json, os, sys
+action = os.environ["TAILOR_MCP_ACTION"]
+path = os.environ["TAILOR_MCP_PATH"]
+fmt = os.environ["TAILOR_MCP_FORMAT"]
+server = os.environ["TAILOR_MCP_SERVER"]
+cmd = os.environ["TAILOR_MCP_CMD"]
+args = json.loads(os.environ.get("TAILOR_MCP_ARGS") or "[]")
+managed = os.environ.get("TAILOR_MCP_MANAGED") == "1"
+
+data = {}
+if os.path.exists(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        raw = fh.read().strip()
+        if raw:
+            data = json.loads(raw)
+
+if action == "add":
+    if fmt == "json-opencode":
+        container = data.setdefault("mcp", {}).setdefault("servers", {})
+    else:
+        container = data.setdefault("mcpServers", {})
+    if server in container and not managed:
+        sys.exit(2)
+    if fmt == "json-opencode":
+        container[server] = {"type": "local", "command": [cmd] + args}
+    elif fmt == "json-mcpServers-stdio":
+        container[server] = {"type": "stdio", "command": cmd, "args": args}
+    else:
+        container[server] = {"command": cmd, "args": args}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tailor.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
+elif action == "remove":
+    if not os.path.exists(path):
+        sys.exit(0)
+    container = (data.get("mcp") or {}).get("servers") if fmt == "json-opencode" else data.get("mcpServers")
+    if not isinstance(container, dict) or server not in container:
+        sys.exit(0)
+    del container[server]
+    tmp = path + ".tailor.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
+'
+        return $?
+    else
+        warn "cannot edit JSON MCP config $config_path automatically (neither node nor python3 available)."
+        return 3
+    fi
+}
+
+mcp_toml_apply() {
+    action="$1"
+    config_path="$2"
+    server="$3"
+    cmd_val="$4"
+    args_json="$5"
+    begin_mark="# >>> tailor mcp $server >>>"
+    end_mark="# <<< tailor mcp $server <<<"
+
+    if [ "$action" = "remove" ]; then
+        [ -f "$config_path" ] || return 0
+        grep -qF "$begin_mark" "$config_path" || return 0
+        tmp="$config_path.tailor.tmp"
+        awk -v b="$begin_mark" -v e="$end_mark" '$0==b{skip=1; next} $0==e{skip=0; next} !skip' "$config_path" > "$tmp"
+        mv "$tmp" "$config_path"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$config_path")"
+    if [ -f "$config_path" ]; then
+        if grep -qE "^\[mcp_servers\.(${server}|\"${server}\")\]" "$config_path" && ! grep -qF "$begin_mark" "$config_path"; then
+            return 2
+        fi
+        tmp="$config_path.tailor.tmp"
+        awk -v b="$begin_mark" -v e="$end_mark" '$0==b{skip=1; next} $0==e{skip=0; next} !skip' "$config_path" > "$tmp"
+    else
+        tmp="$config_path.tailor.tmp"
+        : > "$tmp"
+    fi
+    {
+        printf '%s\n' "$begin_mark"
+        printf '[mcp_servers.%s]\n' "$server"
+        printf 'command = "%s"\n' "$cmd_val"
+        printf 'args = %s\n' "$args_json"
+        printf '%s\n' "$end_mark"
+    } >> "$tmp"
+    mv "$tmp" "$config_path"
+    return 0
+}
+
+mcp_apply_entry() {
+    action="$1"
+    config_path="$2"
+    format="$3"
+    server="$4"
+    cmd_val="$5"
+    args_json="$6"
+    is_managed="$7"
+
+    case "$format" in
+        json-mcpServers | json-mcpServers-stdio | json-opencode)
+            mcp_json_apply "$action" "$config_path" "$format" "$server" "$cmd_val" "$args_json" "$is_managed"
+            return $?
+            ;;
+        toml-mcp_servers)
+            mcp_toml_apply "$action" "$config_path" "$server" "$cmd_val" "$args_json"
+            return $?
+            ;;
+        *)
+            warn "unsupported MCP config format '$format' for $config_path; skipping."
+            return 3
+            ;;
+    esac
+}
+
+mcp_sync_enabled() {
+    work="$(mktemp -d)"
+    enabled_file="$work/enabled"
+    old_managed="$work/old_managed"
+    new_managed="$work/new_managed"
+    seen_paths="$work/seen_paths"
+    : > "$enabled_file"
+    : > "$old_managed"
+    : > "$new_managed"
+    : > "$seen_paths"
+
+    mcp_state_list enabled | sort -u > "$enabled_file"
+    mcp_state_list managed | sort -u > "$old_managed"
+    prompted="false"
+    mcp_state_prompted && prompted="true"
+
+    while IFS= read -r server; do
+        [ -n "$server" ] || continue
+        cmd_val="$(mcp_server_field "$server" command)"
+        args_json="$(mcp_server_args_json "$server")"
+        [ -n "$cmd_val" ] || continue
+        for adapter in "$APP_DIR"/adapters/*/adapter.json; do
+            target_detected "$adapter" || continue
+            id="$(json_string id "$adapter")"
+            cfg_raw="$(json_string mcpConfig "$adapter")"
+            fmt="$(json_string mcpFormat "$adapter")"
+            [ -n "$cfg_raw" ] && [ -n "$fmt" ] || continue
+            cfg_path="$(expand_path "$cfg_raw")"
+            dedup_key="$server|$cfg_path"
+            grep -qxF "$dedup_key" "$seen_paths" && continue
+            echo "$dedup_key" >> "$seen_paths"
+
+            entry_key="$server|$fmt|$cfg_path"
+            is_managed=0
+            grep -qxF "$entry_key" "$old_managed" && is_managed=1
+
+            rc=0
+            mcp_apply_entry add "$cfg_path" "$fmt" "$server" "$cmd_val" "$args_json" "$is_managed" || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                echo "$entry_key" >> "$new_managed"
+                say "configured optional MCP '$server' for $(json_string name "$adapter") ($cfg_path)"
+            elif [ "$rc" -eq 2 ]; then
+                warn "skipping MCP '$server' in $cfg_path: an existing user-managed entry is already present."
+            fi
+        done
+    done < "$enabled_file"
+
+    # Remove previously managed entries that are no longer enabled or whose tool disappeared
+    while IFS= read -r old_entry; do
+        [ -n "$old_entry" ] || continue
+        grep -qxF "$old_entry" "$new_managed" && continue
+        old_server="$(printf '%s' "$old_entry" | cut -d'|' -f1)"
+        old_fmt="$(printf '%s' "$old_entry" | cut -d'|' -f2)"
+        old_path="$(printf '%s' "$old_entry" | cut -d'|' -f3-)"
+        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" "" "[]" 1 || true
+        say "removed Tailor-managed MCP '$old_server' from $old_path"
+    done < "$old_managed"
+
+    if [ -s "$enabled_file" ] || [ -s "$new_managed" ] || [ "$prompted" = "true" ]; then
+        mcp_write_state "$prompted" "$enabled_file" "$new_managed"
+    fi
+    rm -rf "$work"
+}
+
+mcp_remove_all_managed() {
+    [ -f "$MCP_STATE_FILE" ] || return 0
+    mcp_state_list managed | while IFS= read -r old_entry; do
+        [ -n "$old_entry" ] || continue
+        old_server="$(printf '%s' "$old_entry" | cut -d'|' -f1)"
+        old_fmt="$(printf '%s' "$old_entry" | cut -d'|' -f2)"
+        old_path="$(printf '%s' "$old_entry" | cut -d'|' -f3-)"
+        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" "" "[]" 1 || true
+        say "removed Tailor-managed MCP '$old_server' from $old_path"
+    done
+}
+
+maybe_prompt_mcp() {
+    mcp_state_prompted && return 0
+    # Non-interactive installs and automated runs stay strictly MCP-free by default.
+    [ "${TAILOR_ASSUME_YES:-}" = "1" ] && return 0
+    [ "${TAILOR_ASSUME_NO:-}" = "1" ] && return 0
+    [ -t 0 ] && [ -t 1 ] || return 0
+    { : < /dev/tty; } 2>/dev/null || return 0
+
+    work="$(mktemp -d)"
+    enabled_file="$work/enabled"
+    managed_file="$work/managed"
+    mcp_state_list enabled > "$enabled_file"
+    mcp_state_list managed > "$managed_file"
+
+    say ""
+    say "Optional MCP integration: Chrome DevTools lets your AI inspect live web pages (requires Node.js LTS)."
+    if confirm "Enable optional Chrome DevTools MCP now?"; then
+        mcp_write_state true "$enabled_file" "$managed_file"
+        rm -rf "$work"
+        cmd_mcp enable chrome-devtools
+    else
+        mcp_write_state true "$enabled_file" "$managed_file"
+        rm -rf "$work"
+        say "Skipped optional MCPs. You can enable them anytime with: tailor mcp enable chrome-devtools"
+    fi
+}
+
+cmd_mcp() {
+    sub="${1:-list}"
+    [ $# -gt 0 ] && shift
+    case "$sub" in
+        list)
+            enabled_tmp="$(mktemp)"
+            mcp_state_list enabled > "$enabled_tmp"
+            mcp_registry_servers | while IFS= read -r srv; do
+                [ -n "$srv" ] || continue
+                state_tag="disabled"
+                grep -qxF "$srv" "$enabled_tmp" && state_tag="enabled"
+                desc="$(mcp_server_field "$srv" description)"
+                ver="$(mcp_server_field "$srv" version)"
+                printf '  %-18s [%-8s] v%s — %s\n' "$srv" "$state_tag" "$ver" "$desc"
+            done
+            rm -f "$enabled_tmp"
+            ;;
+        enable)
+            server="${1:-}"
+            [ -n "$server" ] || die "usage: tailor mcp enable <server>"
+            if ! mcp_registry_servers | grep -qxF "$server"; then
+                die "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+            fi
+            runtime="$(mcp_server_field "$server" runtime)"
+            if [ "$runtime" = "node" ]; then
+                min_major="$(mcp_server_field "$server" minNodeMajor)"
+                ensure_node_lts "${min_major:-22}"
+            fi
+            work="$(mktemp -d)"
+            enabled_file="$work/enabled"
+            managed_file="$work/managed"
+            mcp_state_list enabled > "$enabled_file"
+            grep -qxF "$server" "$enabled_file" || echo "$server" >> "$enabled_file"
+            mcp_state_list managed > "$managed_file"
+            mcp_write_state true "$enabled_file" "$managed_file"
+            rm -rf "$work"
+            mcp_sync_enabled
+            ;;
+        disable)
+            server="${1:-}"
+            [ -n "$server" ] || die "usage: tailor mcp disable <server>"
+            if ! mcp_registry_servers | grep -qxF "$server"; then
+                die "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+            fi
+            work="$(mktemp -d)"
+            enabled_file="$work/enabled"
+            managed_file="$work/managed"
+            mcp_state_list enabled | grep -vxF "$server" > "$enabled_file" || true
+            mcp_state_list managed > "$managed_file"
+            mcp_write_state true "$enabled_file" "$managed_file"
+            rm -rf "$work"
+            mcp_sync_enabled
+            ;;
+        *)
+            die "unknown mcp subcommand '$sub' (use: list, enable <server>, disable <server>)"
+            ;;
+    esac
+}
+
 check_git() {
     # TAILOR_SKIP_GIT_CHECK is for the test suite only.
     [ "${TAILOR_SKIP_GIT_CHECK:-}" = "1" ] || ensure_git
 }
 
 cmd_install() {
+    with_mcp=""
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --with-mcp)
+                [ $# -ge 2 ] || die "--with-mcp requires a server name"
+                with_mcp="$with_mcp $2"
+                shift 2
+                ;;
+            *) die "unknown option for install: $1" ;;
+        esac
+    done
     check_git
     mkdir -p "$TAILOR_HOME"
     ensure_path
     link_all
+    if [ -n "$with_mcp" ]; then
+        for srv in $with_mcp; do
+            cmd_mcp enable "$srv"
+        done
+    else
+        mcp_sync_enabled
+        maybe_prompt_mcp
+    fi
     say "tailor $(current_version) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
@@ -591,6 +1091,9 @@ snapshot_release() (
     for entry in commands core skills adapters templates models.json; do
         cp -R "$source/$entry" "$temporary/" || return 1
     done
+    if [ -f "$source/mcp.json" ]; then
+        cp -R "$source/mcp.json" "$temporary/" || return 1
+    fi
     mv "$temporary" "$snapshots/$version"
 )
 
@@ -725,6 +1228,7 @@ cmd_uninstall() {
     say "This removes tailor from this computer: $TAILOR_HOME, its links in your AI tools and its PATH entry."
     say "Your projects are not touched."
     confirm "Uninstall tailor?" || die "nothing was removed."
+    mcp_remove_all_managed
     state_links | while IFS= read -r path; do
         if is_ours "$path"; then
             rm -rf "$path"
@@ -763,6 +1267,7 @@ Usage: tailor <command>
 
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
+  mcp         Manage optional MCP integrations (list, enable <name>, disable <name>).
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
@@ -791,12 +1296,13 @@ main() {
         APP_DIR="$TAILOR_HOME/app"
     fi
     case "$command" in
-        install) cmd_install ;;
+        install) cmd_install "$@" ;;
+        mcp) cmd_mcp "$@" ;;
         __agent-start) start_agent "$@" ;;
         __release-preflight) release_preflight "${1:-cli}"; exit $? ;;
         uninstall) cmd_uninstall ;;
         version | --version | -v) cmd_version "$@" ;;
-        relink) link_all ;;
+        relink) link_all; mcp_sync_enabled; maybe_prompt_mcp ;;
         help | --help | -h | "") usage ;;
         *)
             usage >&2

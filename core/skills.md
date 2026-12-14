@@ -58,8 +58,8 @@ Every skill built from documentation or engineering references must stay auditab
 
 Each topic has **one primary skill** so instructions do not compete. All default paths work fully
 offline without MCP servers, `npx`, or live fetches. `browser-testing-with-devtools` is loaded **only**
-when the user has explicitly configured a browser DevTools MCP integration; otherwise browser checks use
-the project's local test tool.
+when the optional `chrome-devtools` MCP integration is active in the session ([mcp.md](mcp.md));
+otherwise browser checks use the project's local test tool.
 
 | Step | Always | When it applies |
 |---|---|---|
@@ -82,10 +82,13 @@ the project's local test tool.
    style skills, business skills, restricted licenses, or secrets in the catalog.
 2. **Official source only**: the current owner of the technology (company or person). Example: .NET →
    Microsoft, Angular → Google, Android → Google, Spring → Broadcom/the Spring team.
-3. **No official skill**: read the most recent official documentation and write the skill from it, with
-   links. Record the source URL(s), documentation version/edition, and access date (`YYYY-MM-DD`) in
-   **both** `SOURCE.md` (`generatedFrom`, version, date) **and** a `## References` section inside
-   `SKILL.md`.
+3. **No official skill (never write from model memory)**: never rely on training-data memory or guess
+   APIs when generating a level 2 skill. Always fetch and read the live official documentation for the
+   project's exact latest LTS (or latest STS when no LTS exists) release, write the skill directly from
+   that documentation with links, and record the exact documentation URL(s), version/edition, and access
+   date (`YYYY-MM-DD`) in **both** `SOURCE.md` (`generatedFrom`, version, date) **and** a `## References`
+   section inside `SKILL.md`. If offline and no verified local catalog entry exists, disclose that live
+   official documentation could not be fetched rather than inventing unverified APIs.
 4. **Versions**: latest LTS → otherwise latest STS → never beta, RC or preview. Applies to every
    technology, framework, library and package.
 5. **Vetting before offering** (OWASP Agentic Skills Top 10): read the whole skill folder, including hidden

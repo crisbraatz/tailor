@@ -5,6 +5,8 @@
   "detect": ["~/.vscode", "~/.vscode-insiders"],
   "skillsDirs": ["~/.copilot/skills"],
   "agentsDir": "~/.copilot/agents",
+  "mcpConfig": "~/.copilot/mcp-config.json",
+  "mcpFormat": "json-mcpServers-stdio",
   "envHints": ["VSCODE_PID", "TERM_PROGRAM=vscode"],
   "invocation": "In Copilot Chat agent mode, ask to use the tailor-new-project skill.",
   "projectInstructionsFile": ".github/copilot-instructions.md",

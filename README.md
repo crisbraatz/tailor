@@ -161,8 +161,9 @@ Everything below is for developers and for anyone curious about how Tailor works
 
 | Command | What it does |
 |---|---|
-| `tailor install` | Links Tailor into every supported AI tool found on this computer. |
-| `tailor uninstall` | Removes Tailor from this computer. Your projects are never touched. |
+| `tailor install` | Links Tailor into every supported AI tool found on this computer (with optional `--with-mcp <name>`). |
+| `tailor mcp <list\|enable\|disable>` | Lists or toggles optional MCP integrations (such as `chrome-devtools`; default install stays MCP-free). |
+| `tailor uninstall` | Removes Tailor from this computer (including Tailor-managed MCP entries). Your projects are never touched. |
 | `tailor version` | Shows the installed version; `--report` prints details to paste into an issue. |
 
 ### Automatic updates
@@ -209,7 +210,8 @@ The full protocol every command follows is in [core/README.md](core/README.md).
 
 ### 🌐 Installation details
 
-- Requirements: **git**. The installer asks before installing or updating it.
+- Requirements: **git**. The installer asks before installing or updating it. Node.js LTS is only checked
+  if you opt into a Node-based MCP server (such as `tailor mcp enable chrome-devtools`; [core/mcp.md](core/mcp.md)).
 - Behind a corporate proxy, set `HTTPS_PROXY` (and `NO_PROXY` if needed) before running the installer.
 - Tailor lives in `~/.tailor` (`%USERPROFILE%\.tailor` on Windows) and links its skills into each AI
   tool's global skills folder. The command-line tool only talks to this repository, and to your package

@@ -7,7 +7,6 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 | Order | Work | Dependency |
 | --- | --- | --- |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
-| 14 | [Optional MCP server integrations](#14-optional-mcp-server-integrations) | Keep all default Tailor workflows offline and MCP-free. |
 
 ## 10. Human intervention review
 
@@ -36,12 +35,3 @@ This inventory covers explicit interactions and user-owned steps in the tool bra
 
 - [ ] Walk every public agent command and CLI entry point with a technical user and a non-technical user. Record what triggers a stop, what the person needs to do, and where the checkpoint resumes. Include the normal flow and blocked paths for permissions, remote policy, tests, and installation updates. Distinguish decisions and approvals from notifications and client-imposed prompts.
 - [ ] Prioritize fewer repeated fact questions, dependable use of already approved interview answers, and more informative recovery. Evaluate whether reused skills can be covered by an explicit project-level future preference while preserving consent. Keep generation-time brand approval, destructive decisions, machine permissions, and protected Git boundaries explicit. Use the observations to choose changes one at a time and compare interaction counts and recovery outcomes against the baseline.
-
-## 14. Optional MCP server integrations
-
-Tailor's core protocol and default skills stay 100% usable offline with zero required MCP servers. However, select capabilities — starting with browser debugging via `chrome-devtools-mcp` (paired with the retained `browser-testing-with-devtools` skill) and future official integrations — benefit from optional, opt-in MCP server configuration managed cleanly across supported AI tools. [Current adapters](adapters/) · [Skills routing](core/skills.md#routing-which-skills-each-step-loads) · [Security rules](core/safety.md)
-
-- [ ] Design an extensible, opt-in MCP integration model in Tailor's CLI and installers (`bin/tailor`, `bin/tailor.ps1`, `install.sh`, `install.ps1`) so users can enable or skip optional MCP servers during first installation or on the first upgrade after MCP support lands, and toggle them later (e.g., via a CLI subcommand) without touching user-managed MCP entries.
-- [ ] Map each supported adapter's native MCP configuration file and format (`claude-code`, `codex`, `antigravity`, `copilot-cli`, `copilot-vscode`), preserving existing user configuration, supporting clean uninstall/rollback, and degrading gracefully on tools that do not expose file-based MCP configuration.
-- [ ] Start with `chrome-devtools-mcp` as the first optional integration, vetting its package source, pinned version, runtime prerequisites (such as Node.js), and privacy/safety boundaries (never reading credentials or untrusted sites without confirmation). Gate `browser-testing-with-devtools` activation cleanly on whether the MCP server is configured.
-- [ ] Add static validation and automated POSIX/PowerShell tests verifying that default installs remain MCP-free, opt-in installs write valid idempotent MCP config without clobbering unrelated servers, and uninstall removes only Tailor-managed entries.

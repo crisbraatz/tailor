@@ -5,6 +5,8 @@
   "detect": ["~/.claude"],
   "skillsDirs": ["~/.claude/skills"],
   "agentsDir": "~/.claude/agents",
+  "mcpConfig": "~/.claude.json",
+  "mcpFormat": "json-mcpServers-stdio",
   "envHints": ["CLAUDECODE"],
   "invocation": "Type /tailor-new-project (any tailor command works as a slash command).",
   "projectInstructionsFile": "CLAUDE.md",

@@ -5,6 +5,8 @@
   "detect": ["~/.config/opencode", "~/.opencode"],
   "skillsDirs": ["~/.config/opencode/skills", "~/.agents/skills"],
   "agentsDir": "~/.config/opencode/agents",
+  "mcpConfig": "~/.config/opencode/opencode.json",
+  "mcpFormat": "json-opencode",
   "envHints": ["OPENCODE"],
   "invocation": "Ask OpenCode to use the tailor-new-project skill (or run opencode with a Tailor prompt).",
   "projectInstructionsFile": "AGENTS.md",

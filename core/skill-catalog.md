@@ -97,10 +97,12 @@ exact steps whenever a command needs a level 2 technology skill:
      using the verified local pin and **disclose freshness uncertainty** to the user in plain words
      (including the `lastVerifiedAt` date so they know upstream updates could not be checked).
 4. **Catalog miss**:
-   - Find the official skill or generate from the latest official documentation per
-     [skills.md](skills.md), vet the full folder, record `SOURCE.md` and (when generated) `## References`,
-     atomically store it in `$TAILOR_HOME/skill-catalog/` (`put`) when it qualifies as an open-licensed
-     technology skill, and copy it into `.tailor/skills/tech/<name>/` after explicit user approval.
+   - Find the official skill or fetch and read the live official documentation for the exact latest
+     LTS/STS release (never generate from model memory) per [skills.md](skills.md), vet the full folder,
+     record `SOURCE.md` and (when generated) `## References` with exact URLs, doc version, and access
+     date, atomically store it in `$TAILOR_HOME/skill-catalog/` (`put`) when it qualifies as an
+     open-licensed technology skill, and copy it into `.tailor/skills/tech/<name>/` after explicit user
+     approval.
 
 ## Atomic updates across concurrent sessions
 

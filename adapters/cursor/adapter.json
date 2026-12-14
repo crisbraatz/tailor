@@ -5,6 +5,8 @@
   "detect": ["~/.cursor"],
   "skillsDirs": ["~/.cursor/skills", "~/.agents/skills"],
   "agentsDir": "~/.cursor/agents",
+  "mcpConfig": "~/.cursor/mcp.json",
+  "mcpFormat": "json-mcpServers",
   "envHints": ["CURSOR_TRACE_ID"],
   "invocation": "In Cursor Agent chat, ask to use the tailor-new-project skill (or invoke /tailor-new-project).",
   "projectInstructionsFile": "AGENTS.md",
