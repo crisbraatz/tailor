@@ -55,7 +55,8 @@ project has no exemplar yet, this change does not create one; the next `tailor-a
 
 ## 6. Save
 
-1. Update `features/<slug>.md` (with the change date), `project.md` → Features and History, business
+1. Update `features/<slug>.md` (with the change date, updated `AC-N` acceptance criteria, and the completed
+   `## Verification` ledger verified by the `plan`-tier review), `project.md` → Features and History, business
    skills, refresh `README.md` per [project-readme.md](~/.tailor/app/core/project-readme.md) when
    user-visible behavior, installation, quickstart, or examples changed (never claiming an unpublished
    release), and backfill any missing additive `.tailor/` fields per

@@ -73,7 +73,8 @@ Pending, setting `pending.readabilityDebt`.
 
 ## 6. Save
 
-1. Write `features/<slug>.md`; add the feature to `project.md` → Features and History; update business
+1. Write `features/<slug>.md` (including numbered `AC-N` acceptance criteria and the completed
+   `## Verification` ledger verified by the `plan`-tier review); add the feature to `project.md` → Features and History; update business
    skills (add or enrich); update Pending counters if debt was paid; refresh `README.md` per
    [project-readme.md](~/.tailor/app/core/project-readme.md) (required when the first feature lands,
    and whenever installation, quickstart, examples, or delivered claims change — never claiming a

@@ -7,9 +7,6 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 | Order | Work | Dependency |
 | --- | --- | --- |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
-| 15 | [Acceptance criteria verification ledger](#15-acceptance-criteria-verification-ledger) | Extend the review gate and feature record format. |
-| 16 | [Per-task execution modes (`agent`, `pair`, `human`)](#16-per-task-execution-modes-agent-pair-human) | Align with the human intervention inventory and checkpoints. |
-| 17 | [Parallel execution groups and independent diff review](#17-parallel-execution-groups-and-independent-diff-review) | Build on the two-tier delegation contract. |
 | 18 | [Context size budgets for project memory and task briefings](#18-context-size-budgets-for-project-memory-and-task-briefings) | Keep long-lived `.tailor/` state and checkpoints compact. |
 | 19 | [Quick project status overview in `tailor`](#19-quick-project-status-overview-in-tailor) | Reuse `.tailor/state.json`, `project.md`, and session lock state. |
 
@@ -40,30 +37,6 @@ This inventory covers explicit interactions and user-owned steps in the tool bra
 
 - [ ] Walk every public agent command and CLI entry point with a technical user and a non-technical user. Record what triggers a stop, what the person needs to do, and where the checkpoint resumes. Include the normal flow and blocked paths for permissions, remote policy, tests, and installation updates. Distinguish decisions and approvals from notifications and client-imposed prompts.
 - [ ] Prioritize fewer repeated fact questions, dependable use of already approved interview answers, and more informative recovery. Evaluate whether reused skills can be covered by an explicit project-level future preference while preserving consent. Keep generation-time brand approval, destructive decisions, machine permissions, and protected Git boundaries explicit. Use the observations to choose changes one at a time and compare interaction counts and recovery outcomes against the baseline.
-
-## 15. Acceptance criteria verification ledger
-
-Every feature already records agreed Given/When/Then acceptance criteria in `.tailor/features/<slug>.md`, yet a final review can still overlook an individual criterion or accept a verbal summary without concrete evidence. Require a concise, per-criterion verification table before saving. [Pipeline](core/pipeline.md) · [Feature template](templates/project/feature.md)
-
-- [ ] Extend `templates/project/feature.md` and `core/pipeline.md` with a compact verification table mapping each agreed acceptance criterion to its verification method (automated test identifier or explicit human check for subjective visual, audio, or assistive-technology outcomes) and final status (`passed`, `failed`, or `pending`).
-- [ ] Require the `plan`-tier review gate to confirm that every criterion has a verified `passed` entry backed by concrete evidence before allowing the Save step; any missing proof or `failed` item returns to execution under the existing two-attempt limit.
-- [ ] Add static/fixture validation verifying that feature records catch missing criterion evidence and keep manual checks clearly distinguished from automated tests.
-
-## 16. Per-task execution modes (`agent`, `pair`, `human`)
-
-During execution, some tasks are fully autonomous while others genuinely need live collaboration (such as visual fine-tuning or hardware/simulator checks) or owner-only steps (such as setting up external accounts, entering CI secrets, or running a screen-reader pass). Declaring each task's execution mode during planning removes mid-run surprises for both laypersons and technical users. [Pipeline](core/pipeline.md) · [Resume](core/resume.md) · [Safety](core/safety.md)
-
-- [ ] Add an explicit execution mode field (`agent`, `pair`, or `human`, defaulting to `agent`) to planned tasks in `.tailor/session/plan.md`, keeping it independent from the model tier (`plan` or `execute`).
-- [ ] Define clear behavior for each mode: `agent` runs autonomously in a worker; `pair` runs interactively in the main session confirming state-changing steps with the user; `human` presents concise, profile-adapted steps and verification criteria and marks the task complete only after the user confirms.
-- [ ] Summarize the planned mix upfront in plain language (for example, how many steps Tailor handles alone versus which steps involve the user) and checkpoint mode transitions cleanly in `.tailor/session/checkpoint.json` for cross-tool resume.
-
-## 17. Parallel execution groups and independent diff review
-
-Tailor already allows independent tasks to run in parallel and separates `execute` workers from `plan`-tier review. Formalizing dependency-based batches and independent diff verification improves speed and reliability without adding ceremony. [Pipeline](core/pipeline.md) · [Tiers](core/tiers.md)
-
-- [ ] Require `.tailor/session/plan.md` to declare task dependencies explicitly and group independent tasks into ordered execution batches so parallel-capable AI tools run them concurrently while respecting prerequisites.
-- [ ] Run an integration check between batches **only** when a batch executed two or more tasks in parallel (proving parallel outputs fit together cleanly); skip redundant integration checkpoints after single-task batches to save tokens.
-- [ ] Strengthen the `plan`-tier review contract so the reviewer independently inspects the actual `git diff` and verification output against the acceptance criteria rather than relying on the worker's summary alone.
 
 ## 18. Context size budgets for project memory and task briefings
 

@@ -27,11 +27,16 @@ that progress and needs an explicit confirmation. The lock never expires on its 
   "next": "ask about the frontend technology",
   "slug": null,
   "attempts": { "T3": 1 },
+  "activeTask": { "id": "T4", "batch": 2, "mode": "pair" },
   "brandApproval": { "phase": "concept", "approved": false, "assets": [".tailor/session/brand-options/option-1.svg"] },
   "screenApproval": { "asked": true, "approved": false },
   "updatedAt": "2026-11-27T14:32:10Z"
 }
 ```
+
+`activeTask` is optional and records the current task ID, batch number, and execution `mode` (`agent`,
+`pair`, or `human`) when paused mid-execution or waiting on a `pair`/`human` step, so resuming continues
+at that exact task and mode without repeating completed work.
 
 `brandApproval` exists when Tailor generated brand options or derived brand assets awaiting user
 approval ([design.md](design.md)): `phase` is `"concept"` (initial 3 logo options) or `"assets"`
@@ -53,5 +58,8 @@ or context is about to run out. There is no token budget; checkpoints exist to p
 3. Update `lock.json` → `tool` to the current tool.
 4. Continue from `next`, following the original command's skill. If `plan.md` contains legacy tier labels
    (`high`, `medium`, `low`), map `high` to `plan` and `medium`/`low` to `execute` ([tiers.md](tiers.md)).
+   Legacy tasks in `plan.md` without `mode:` default to `agent`, and without `depends:` run in listed order.
+   If `activeTask` indicates a paused `pair` or `human` task, resume directly into that interaction without
+   repeating earlier completed batches.
    If the user has only typed the command in this tool, talk in the language of the user's earlier answers
    quoted in `session/interview.md`; switch as soon as the user writes.

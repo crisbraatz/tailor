@@ -14,7 +14,13 @@
 
 ## Acceptance criteria
 
-- Given … When … Then …
+- **AC-1**: Given … When … Then …
+
+## Verification
+
+| Criterion | Method | Evidence | Verdict |
+|---|---|---|---|
+| AC-1 | automated | `<test identifier or command>` | passed |
 
 ## Threats and mitigations
 
