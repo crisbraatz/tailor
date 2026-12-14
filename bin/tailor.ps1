@@ -621,7 +621,7 @@ function Save-McpState([bool] $Prompted, [string[]] $Enabled, [string[]] $Manage
     Move-Item -Path $tmp -Destination $McpStateFile -Force
 }
 
-function Confirm-NodeLts([int] $MinMajor = 22) {
+function Confirm-NodeRuntime([int] $MinMajor = 22) {
     if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
     $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
     $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
@@ -891,7 +891,7 @@ function Invoke-McpCommand([string[]] $Options) {
             $spec = $registry.servers.$server
             if ($spec.runtime -eq 'node') {
                 $minMajor = if ($spec.minNodeMajor) { [int] $spec.minNodeMajor } else { 22 }
-                Confirm-NodeLts $minMajor
+                Confirm-NodeRuntime $minMajor
             }
             $newEnabled = @($mcpState.enabled) + @($server)
             Save-McpState $true $newEnabled $mcpState.managed
