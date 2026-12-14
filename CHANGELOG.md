@@ -7,6 +7,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Acceptance criteria verification ledger (`templates/project/feature.md`, `core/pipeline.md`,
+  `scripts/check-pipeline.sh`, `tests/pipeline.bats`) requiring concrete automated-test or explicit human
+  evidence and `passed` verdicts for every agreed `AC-N` criterion before Save.
+- Per-task execution modes (`agent`, `pair`, `human`) in `.tailor/session/plan.md` and `activeTask`
+  tracking in `.tailor/session/checkpoint.json` (`core/pipeline.md`, `core/resume.md`) with plain-language
+  upfront disclosure whenever user collaboration is planned.
+- Dependency-ordered parallel execution batches with parallel-only integration checkpoints (skipping
+  redundant checkpoints on single-task batches) and independent `plan`-tier `git diff` review across
+  `core/pipeline.md`, `core/tiers.md`, and all `tailor-planner` agent templates.
 - Optional, opt-in MCP server integration model (`mcp.json`, `core/mcp.md`, `tailor mcp list|enable|disable`,
   `tailor install --with-mcp <name>`) starting with pinned `chrome-devtools-mcp@1.16.0`
   (`--no-usage-statistics`, zero telemetry), conditional Node.js LTS check only when enabling a
