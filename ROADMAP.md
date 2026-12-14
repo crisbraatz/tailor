@@ -7,7 +7,6 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 | Order | Work | Dependency |
 | --- | --- | --- |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
-| 12 | [AI tool compatibility audit beyond current adapters](#12-ai-tool-compatibility-audit-beyond-current-adapters) | Align with the two-tier model and adapter contracts. |
 | 14 | [Optional MCP server integrations](#14-optional-mcp-server-integrations) | Keep all default Tailor workflows offline and MCP-free. |
 
 ## 10. Human intervention review
@@ -37,15 +36,6 @@ This inventory covers explicit interactions and user-owned steps in the tool bra
 
 - [ ] Walk every public agent command and CLI entry point with a technical user and a non-technical user. Record what triggers a stop, what the person needs to do, and where the checkpoint resumes. Include the normal flow and blocked paths for permissions, remote policy, tests, and installation updates. Distinguish decisions and approvals from notifications and client-imposed prompts.
 - [ ] Prioritize fewer repeated fact questions, dependable use of already approved interview answers, and more informative recovery. Evaluate whether reused skills can be covered by an explicit project-level future preference while preserving consent. Keep generation-time brand approval, destructive decisions, machine permissions, and protected Git boundaries explicit. Use the observations to choose changes one at a time and compare interaction counts and recovery outcomes against the baseline.
-
-## 12. AI tool compatibility audit beyond current adapters
-
-Tailor currently ships adapters for five AI tools (`claude-code`, `codex`, `antigravity`, `copilot-cli`, and `copilot-vscode`). Other major AI coding tools — such as Cursor, Windsurf, Gemini CLI, OpenCode, Cline, Roo Code, Kiro / Amazon Q Developer, and JetBrains Junie — increasingly support project instruction Markdown (`AGENTS.md` or proprietary rules), global or project skills (including the cross-tool `~/.agents/skills/` convention), and custom agents or modes. Because the maintainer does not hold accounts on every provider to run live tests, evaluate Tailor's readiness from each vendor's official documentation and establish an honest, low-maintenance compatibility path. [Current adapters](adapters/) · [Model registry](models.json) · [Tier contract](core/tiers.md) · [Project bridges](templates/bridges/)
-
-- [ ] Define a clear compatibility rubric against Tailor's adapter contract: (a) local installation detection paths on macOS, Linux, and Windows, (b) global and project skill/command discovery (including native `~/.agents/skills/` support vs. tool-specific folders), (c) project instruction bridge loading (`AGENTS.md` vs. tool-specific rule files), (d) custom subagent/role support and per-agent model/effort controls (aligned with the two-tier model), and (e) cross-tool checkpoint resume compatibility.
-- [ ] Audit major candidate providers using their official current documentation — prioritizing Cursor, Windsurf, Gemini CLI, OpenCode, and Cline/Roo Code, with a brief screen of Kiro / Amazon Q Developer and JetBrains Junie. Record exact documented paths, Markdown/frontmatter formats, model-selection constraints, and gaps for each tool, citing official documentation URLs and the review date.
-- [ ] Classify each audited provider into explicit support tiers: **Native adapter candidate** (full skill linking, project bridge, and delegation), **Standard-compatible (`AGENTS.md` + Agent Skills)** (works with minimal or zero bespoke adapter code), or **Blocked / deferred** (missing key primitives, with the exact gap noted). Clearly distinguish **maintainer-verified** tools from **documentation-verified (untested live)** adapters across `README.md`, adapter metadata, and `CONTRIBUTING.md`.
-- [ ] Decide which zero- or low-maintenance additions to ship first (such as documenting universal `~/.agents/skills/` + `AGENTS.md` compatibility or adding clearly labeled experimental adapters backed by static validation in `scripts/validate.sh` and `tests/cli.bats`) and publish a short contributor verification checklist so users who hold accounts on those providers can run and report live tests.
 
 ## 14. Optional MCP server integrations
 

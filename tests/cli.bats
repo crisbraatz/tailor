@@ -52,10 +52,11 @@ teardown() {
     [ "$output" = "v9.9.9" ]
 }
 
-@test "install without AI tools warns and writes an empty state" {
+@test "install without AI tools warns and links universal skills into ~/.agents/skills" {
     run "$CLI" install
     [ "$status" -eq 0 ]
     [[ "$output" == *"no supported AI tool found"* ]]
+    [ -L "$HOME/.agents/skills/tailor" ]
     grep -q '"schemaVersion": 1' "$TAILOR_HOME/state.json"
 }
 
@@ -138,11 +139,41 @@ EOF
     grep -q 'Custom worker instructions.' "$HOME/.copilot/agents/tailor-worker.agent.md"
 }
 
-@test "antigravity cli is linked into its global skills folder" {
+@test "antigravity cli is linked into its global skills folder without false-triggering gemini-cli" {
     mkdir -p "$HOME/.gemini/antigravity-cli"
     run "$CLI" install
     [ "$status" -eq 0 ]
     [ -L "$HOME/.gemini/config/skills/tailor" ]
+    [ ! -e "$HOME/.gemini/skills/tailor" ]
+    grep -q '"antigravity"' "$TAILOR_HOME/state.json"
+    ! grep -q '"gemini-cli"' "$TAILOR_HOME/state.json"
+}
+
+@test "opencode is detected and linked with skills and two-tier subagents" {
+    mkdir -p "$HOME/.config/opencode"
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    [ -L "$HOME/.config/opencode/skills/tailor" ]
+    [ -L "$HOME/.config/opencode/agents/tailor-planner.md" ]
+    [ -L "$HOME/.config/opencode/agents/tailor-worker.md" ]
+    grep -q '^mode: subagent$' "$HOME/.config/opencode/agents/tailor-planner.md"
+    grep -q '"opencode"' "$TAILOR_HOME/state.json"
+}
+
+@test "experimental cursor and gemini-cli adapters link cleanly and codex deduplicates ~/.agents/skills" {
+    mkdir -p "$HOME/.cursor" "$HOME/.gemini" "$HOME/.codex"
+    printf '{}\n' > "$HOME/.gemini/settings.json"
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    [ -L "$HOME/.cursor/skills/tailor" ]
+    [ -L "$HOME/.cursor/agents/tailor-planner.md" ]
+    [ -L "$HOME/.cursor/agents/tailor-worker.md" ]
+    [ -L "$HOME/.gemini/skills/tailor" ]
+    [ -L "$HOME/.agents/skills/tailor" ]
+    [ "$(grep -c '"[^"]*/.agents/skills/tailor"' "$TAILOR_HOME/state.json")" -eq 1 ]
+    grep -q '"cursor"' "$TAILOR_HOME/state.json"
+    grep -q '"gemini-cli"' "$TAILOR_HOME/state.json"
+    grep -q '"codex"' "$TAILOR_HOME/state.json"
 }
 
 @test "existing folders not created by tailor are never replaced" {

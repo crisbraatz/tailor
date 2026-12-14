@@ -454,7 +454,21 @@ link_all() {
                     fi
                 fi
                 ;;
+            opencode | cursor)
+                for template in "$APP_DIR/templates/agents/$id"/*.md; do
+                    [ -f "$template" ] || continue
+                    destination="$agents_dir/$(basename "$template")"
+                    link_into "$template" "$destination" "$links_file"
+                done
+                ;;
         esac
+    done
+    universal_skills_dir="$HOME/.agents/skills"
+    mkdir -p "$universal_skills_dir"
+    for command_dir in "$APP_DIR"/commands/*/; do
+        name="$(basename "$command_dir")"
+        grep -qxF "$universal_skills_dir/$name" "$links_file" && continue
+        link_into "$APP_DIR/commands/$name" "$universal_skills_dir/$name" "$links_file"
     done
     state_links | while IFS= read -r old_link; do
         grep -qxF "$old_link" "$links_file" && continue
@@ -464,7 +478,7 @@ link_all() {
         fi
     done
     if [ ! -s "$targets_file" ]; then
-        warn "no supported AI tool found. Install one and run 'tailor install' to link it."
+        warn "no supported AI tool found; linked universal skills into $universal_skills_dir for AGENTS.md-compatible tools. Install a supported AI tool and run 'tailor install' to link tool-specific folders."
     fi
     write_state "$targets_file" "$links_file"
     rm -rf "$work"

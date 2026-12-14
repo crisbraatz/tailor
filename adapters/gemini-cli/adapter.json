@@ -1,0 +1,24 @@
+{
+  "id": "gemini-cli",
+  "name": "Gemini CLI (experimental)",
+  "verification": "documentation-verified",
+  "detect": ["~/.gemini/settings.json", "~/.gemini/oauth_creds.json"],
+  "skillsDirs": ["~/.gemini/skills", "~/.agents/skills"],
+  "agentsDir": "",
+  "envHints": ["GEMINI_CLI"],
+  "invocation": "In Gemini CLI, ask to use the tailor-new-project skill.",
+  "projectInstructionsFile": "AGENTS.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Start with `gemini -m <top-non-extreme-gemini-model>` or switch to your top non-extreme Gemini model (avoiding `carbon`) via `/model` before starting heavy Tailor commands.",
+    "avoid": ["carbon"]
+  },
+  "subagents": {
+    "supported": "custom-agent",
+    "modelSelection": "custom-agent",
+    "how": "When custom subagents are enabled in Gemini CLI (~/.gemini/agents/*.md), delegate plan and execute roles accordingly; otherwise keep the two-role separation in the current session and report the fallback once."
+  },
+  "verified": [
+    "Documentation-verified (untested live, 2026-12-14): Gemini CLI docs document ~/.gemini/skills, ~/.agents/skills, and AGENTS.md. Detection checks ~/.gemini/settings.json and ~/.gemini/oauth_creds.json to avoid colliding with Antigravity CLI's ~/.gemini/antigravity-cli."
+  ]
+}

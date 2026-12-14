@@ -1,6 +1,7 @@
 {
   "id": "codex",
   "name": "Codex",
+  "verification": "maintainer-verified",
   "detect": ["~/.codex"],
   "skillsDirs": ["~/.agents/skills"],
   "agentsDir": "",

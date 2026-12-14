@@ -7,6 +7,16 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Maintainer-verified **OpenCode** adapter (`adapters/opencode/`, `templates/agents/opencode/`, verified
+  live on OpenCode `v2.4.6`) with global skill linking and two-tier custom subagent templates.
+- Always-linked universal Agent Skills directory (`~/.agents/skills/`) in `bin/tailor` and `bin/tailor.ps1`
+  so Codex and any standard-compatible tool (`Windsurf`, `Cline`, `Roo Code`, `Kiro`, `JetBrains Junie`)
+  discover Tailor automatically alongside `AGENTS.md`, plus experimental `documentation-verified`
+  adapters for **Cursor** (`adapters/cursor/`, `templates/agents/cursor/`) and **Gemini CLI**
+  (`adapters/gemini-cli/`).
+- Explicit `"verification"` metadata (`maintainer-verified` vs. `documentation-verified`) enforced in
+  `scripts/validate.sh`, a full compatibility audit in `adapters/COMPATIBILITY.md`, and a contributor
+  live-verification checklist in `CONTRIBUTING.md`.
 - Machine-local reusable catalog for vetted, open-license level 2 technology skills
   (`$TAILOR_HOME/skill-catalog/`, `core/skill-catalog.md`, `scripts/skill-catalog.sh`,
   `tests/skill-catalog.bats`) surviving Tailor automatic updates, with atomic locked writes, SHA-256

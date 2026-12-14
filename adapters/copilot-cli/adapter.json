@@ -1,6 +1,7 @@
 {
   "id": "copilot-cli",
   "name": "GitHub Copilot CLI",
+  "verification": "maintainer-verified",
   "detect": ["~/.copilot/session-state", "~/.copilot/logs"],
   "skillsDirs": ["~/.copilot/skills"],
   "agentsDir": "~/.copilot/agents",

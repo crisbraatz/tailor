@@ -1,6 +1,7 @@
 {
   "id": "antigravity",
   "name": "Antigravity CLI",
+  "verification": "maintainer-verified",
   "detect": ["~/.gemini/antigravity-cli"],
   "skillsDirs": ["~/.gemini/config/skills"],
   "agentsDir": "",

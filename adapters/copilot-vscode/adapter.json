@@ -1,6 +1,7 @@
 {
   "id": "copilot-vscode",
   "name": "GitHub Copilot in VS Code",
+  "verification": "maintainer-verified",
   "detect": ["~/.vscode", "~/.vscode-insiders"],
   "skillsDirs": ["~/.copilot/skills"],
   "agentsDir": "~/.copilot/agents",

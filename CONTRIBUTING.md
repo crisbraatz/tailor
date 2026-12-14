@@ -55,6 +55,25 @@ Every skill under `skills/own/<name>/SKILL.md` must include a `## References` se
 source URL (or Tailor protocol path), edition/version, and verification date (`Verified: YYYY-MM-DD`).
 `scripts/validate.sh` checks this on every PR.
 
+## Verifying an AI tool adapter
+
+Experimental adapters (`"verification": "documentation-verified"`) and standard-compatible tools are
+documented in [adapters/COMPATIBILITY.md](adapters/COMPATIBILITY.md). If you have an active account on
+one of those tools and want to test Tailor live, run these checks and share the output in a PR or issue:
+
+1. **Install & detection**: run `TAILOR_SOURCE=/path/to/checkout sh install.sh` (or `install.ps1` on
+   Windows) and confirm `tailor install` detects the tool (or links `~/.agents/skills/`) without touching
+   unrelated folders.
+2. **Skill discovery**: open the tool in an empty folder and invoke `tailor` — confirm it reads
+   `~/.tailor/app/core/start.md` and responds with the Tailor entry prompt.
+3. **Bridge loading**: in a repository with `AGENTS.md` (from `templates/bridges/`), confirm the tool
+   automatically reads project context from `.tailor/`.
+4. **Two-tier delegation / fallback**: verify whether `tailor-planner` and `tailor-worker` load cleanly
+   (when the adapter ships agent templates) or that single-session fallback reports once cleanly.
+5. **Cross-tool resume**: stop mid-interview and run `tailor-resume-session` in another tool to confirm
+   `.tailor/session/checkpoint.json` resumes without repeating answered questions.
+6. **Uninstall cleanliness**: run `tailor uninstall` and verify only Tailor-created links are removed.
+
 ## Releasing
 
 1. Move the `CHANGELOG.md` entries to a new version heading with the release date and, when providers

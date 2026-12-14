@@ -511,6 +511,21 @@ function Update-TailorLink {
                 Write-Info "removed $legacyScout"
             }
         }
+        elseif ($adapter.id -eq 'opencode' -or $adapter.id -eq 'cursor') {
+            foreach ($template in Get-ChildItem ([IO.Path]::Combine($AppDir, 'templates', 'agents', $adapter.id)) -Filter '*.md') {
+                New-TailorLink $template.FullName (Join-Path $agentsDirectory $template.Name) $links
+            }
+        }
+    }
+
+    $universalSkillsDirectory = Expand-TailorPath '~/.agents/skills'
+    New-Item -ItemType Directory -Path $universalSkillsDirectory -Force | Out-Null
+    foreach ($command in $commands) {
+        $destination = Join-Path $universalSkillsDirectory $command.Name
+        if ($links.Contains($destination)) {
+            continue
+        }
+        New-TailorLink $command.FullName $destination $links
     }
 
     foreach ($old in Get-StateLink) {
@@ -521,7 +536,7 @@ function Update-TailorLink {
     }
 
     if ($targets.Count -eq 0) {
-        Write-Caution "no supported AI tool found. Install one and run 'tailor install' to link it."
+        Write-Caution "no supported AI tool found; linked universal skills into $universalSkillsDirectory for AGENTS.md-compatible tools. Install a supported AI tool and run 'tailor install' to link tool-specific folders."
     }
 
     Save-State $targets.ToArray() $links.ToArray()

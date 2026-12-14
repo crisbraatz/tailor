@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updated": "2026-12-11",
+  "updated": "2026-12-14",
   "policy": "Plan big, execute small: two tiers (plan and execute) at the highest usable effort supported by each surface. Prefer official family aliases or abstract tiers; otherwise resolve the newest stable model in the target family while excluding ultra-extreme burn-rate families (astra, fable, carbon); otherwise inherit the session model and report the fallback once.",
   "avoidFamilies": ["astra", "fable", "carbon"],
   "tiers": {
@@ -17,12 +17,18 @@
     "codex": { "plan": "gpt-6.2-sol", "execute": "gpt-6.1-terra", "planFamily": "sol", "executeFamily": "terra", "effort": "ultra", "apiEffort": "max", "kind": "id", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "/model gpt-6.2-sol" },
     "antigravity": { "plan": "pro", "execute": "flash", "sessionPlan": "gemini-4-neon", "sessionExecute": "gemini-4-hydrogen", "effort": "xhigh", "kind": "tier", "avoid": "carbon", "autoSwitchSkill": false, "switchHint": "select Gemini 4 Neon (Extra effort) in the model picker" },
     "copilot-cli": { "plan": null, "execute": null, "proposedPlan": "gpt-6.2-sol", "proposedExecute": "gpt-6.1-terra", "effort": "max", "kind": "id", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "copilot --model gpt-6.2-sol --reasoning-effort max (or /model)" },
-    "copilot-vscode": { "plan": null, "execute": null, "proposedPlan": "GPT-6.2 Sol", "proposedExecute": "GPT-6.1 Terra", "effort": "max", "kind": "picker", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "pick GPT-6.2 Sol (or your plan's top non-extreme model) in the Copilot model picker" }
+    "copilot-vscode": { "plan": null, "execute": null, "proposedPlan": "GPT-6.2 Sol", "proposedExecute": "GPT-6.1 Terra", "effort": "max", "kind": "picker", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "pick GPT-6.2 Sol (or your plan's top non-extreme model) in the Copilot model picker" },
+    "opencode": { "plan": null, "execute": null, "effort": "high", "kind": "provider/model#variant", "avoid": "astra/fable/carbon", "autoSwitchSkill": false, "switchHint": "opencode run --model <provider>/<top-non-extreme-model> (or switch models in TUI)" },
+    "cursor": { "plan": null, "execute": null, "effort": "max", "kind": "picker", "avoid": "astra/fable/carbon", "autoSwitchSkill": false, "switchHint": "pick your plan's top non-extreme model in Cursor's model picker" },
+    "gemini-cli": { "plan": null, "execute": null, "proposedPlan": "gemini-4-neon", "proposedExecute": "gemini-4-hydrogen", "effort": "high", "kind": "id", "avoid": "carbon", "autoSwitchSkill": false, "switchHint": "gemini -m <top-non-extreme-gemini-model> (or /model)" }
   },
   "notes": {
     "claude-code": "Family aliases opus and sonnet always track the latest model in each family without pinning version numbers and avoid fable. Heavy command skills receive model: opus when installed for Claude Code.",
     "codex": "Verified in local Codex CLI 0.172.0 (~/.codex/models_cache.json): gpt-6.2-sol and gpt-6.1-terra both support reasoning efforts up to ultra (public API lists max). Prefer the newest stable model in planFamily/executeFamily from the local catalog while excluding astra.",
     "antigravity": "Antigravity CLI 1.5.26 invoke_subagent accepts abstract model tiers (pro for plan, flash for execute) without hardcoding version numbers. On desktop/session surfaces, recommend Gemini 4 Neon at Extra (xhigh) effort and avoid Carbon.",
-    "copilot": "Verified in GitHub Copilot CLI 1.0.117 (--reasoning-effort accepts up to max). Model availability varies by account/organization entitlement (Free plans may only allow auto), so plan/execute stay null by default to inherit the session model safely without breaking restricted plans; proposedPlan/proposedExecute guide users whose plan entitles them."
+    "copilot": "Verified in GitHub Copilot CLI 1.0.117 (--reasoning-effort accepts up to max). Model availability varies by account/organization entitlement (Free plans may only allow auto), so plan/execute stay null by default to inherit the session model safely without breaking restricted plans; proposedPlan/proposedExecute guide users whose plan entitles them.",
+    "opencode": "Verified live in OpenCode v2.4.6 (2026-12-14): supports multiple providers via provider/model#variant and loads ~/.config/opencode/agents/*.md with mode: subagent. plan/execute stay null by default so multi-provider setups inherit the active session model safely.",
+    "cursor": "Documentation-verified (untested live, 2026-12-14): multi-provider IDE; custom subagent templates use model: inherit safely by default.",
+    "gemini-cli": "Documentation-verified (untested live, 2026-12-14): plan/execute stay null by default for account/quota compatibility; avoid carbon."
   }
 }
