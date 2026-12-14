@@ -48,7 +48,10 @@ or asking twice.
 user's answer to "approve the screens before saving?", `approved` turns true once they approve.
 
 Write a checkpoint immediately, before anything else, when you notice signs that your tool's usage limit
-or context is about to run out. There is no token budget; checkpoints exist to protect progress.
+or context is about to run out. Keep `checkpoint.json` compact (`<= 8 KB` hard ceiling per
+[state.md](state.md#context-size-budgets)): store only structured progress, short summaries, and paths —
+never raw conversation transcripts, diffs, or command logs. Trimming older `project.md` History rows
+beyond the last 20 preserves every fact needed for resume and adoption.
 
 ## Resuming
 

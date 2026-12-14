@@ -7,8 +7,6 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 | Order | Work | Dependency |
 | --- | --- | --- |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
-| 18 | [Context size budgets for project memory and task briefings](#18-context-size-budgets-for-project-memory-and-task-briefings) | Keep long-lived `.tailor/` state and checkpoints compact. |
-| 19 | [Quick project status overview in `tailor`](#19-quick-project-status-overview-in-tailor) | Reuse `.tailor/state.json`, `project.md`, and session lock state. |
 
 ## 10. Human intervention review
 
@@ -37,18 +35,3 @@ This inventory covers explicit interactions and user-owned steps in the tool bra
 
 - [ ] Walk every public agent command and CLI entry point with a technical user and a non-technical user. Record what triggers a stop, what the person needs to do, and where the checkpoint resumes. Include the normal flow and blocked paths for permissions, remote policy, tests, and installation updates. Distinguish decisions and approvals from notifications and client-imposed prompts.
 - [ ] Prioritize fewer repeated fact questions, dependable use of already approved interview answers, and more informative recovery. Evaluate whether reused skills can be covered by an explicit project-level future preference while preserving consent. Keep generation-time brand approval, destructive decisions, machine permissions, and protected Git boundaries explicit. Use the observations to choose changes one at a time and compare interaction counts and recovery outcomes against the baseline.
-
-## 18. Context size budgets for project memory and task briefings
-
-As projects accumulate features, ADRs, and history, `.tailor/project.md`, `.tailor/session/checkpoint.json`, and worker prompts can grow steadily and waste context tokens in every session. Define clear compactness budgets so Tailor stays fast and predictable on long-lived repositories. [Project state](core/state.md) · [Resume](core/resume.md) · [Tiers](core/tiers.md)
-
-- [ ] Set documented size and structure budgets for `.tailor/project.md` (keeping current architecture, stack, and a compact summary index while detailed feature specifications stay in `.tailor/features/<slug>.md` loaded on demand) and `.tailor/session/checkpoint.json` (storing structured answers and task state rather than raw transcripts).
-- [ ] Enforce focused worker briefings in `core/tiers.md` and `core/pipeline.md`: every `execute`-tier worker receives only its task's acceptance criteria, target files, exemplar, and required skills — never the full interview history or unrelated feature specs.
-- [ ] Add a lightweight check or fixture test validating that state/checkpoint summaries remain compact and that trimming old history preserves every fact needed for resume and adoption.
-
-## 19. Quick project status overview in `tailor`
-
-Users returning to a project often want an immediate snapshot of where things stand before deciding whether to add a feature, fix debt, update dependencies, or resume a paused session — without learning a new command. [Entry point](commands/tailor/SKILL.md) · [Project state](core/state.md) · [Resume](core/resume.md)
-
-- [ ] Enhance `commands/tailor/SKILL.md` so invoking `tailor` in an initialized repository opens with a concise, profile-adapted status overview (at most a few lines): current stack/platforms, delivered feature count, open pending items (inherited warnings or readability debt), active/paused session state, and the recommended next command.
-- [ ] Keep uninitialized or empty directories equally direct (recommending `tailor-new-project` or `tailor-adopt-project` with zero extra noise) and verify that `tailor` remains read-only and skips the heavy-command model startup guard.

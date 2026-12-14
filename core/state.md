@@ -115,9 +115,22 @@ Sections, in this order. Keep it current at the end of every successful command.
    file, CI verification status (local parity verified; remote status verified, unverified, or not
    applicable) and any pinned-version compatibility exceptions, deploy pipeline file, link to the deploy
    guide, and link to the repository protection guide (when a remote exists).
-6. **Features**: one line per delivered feature, linking to `features/<slug>.md`.
+6. **Features**: one concise line per delivered feature, linking to `features/<slug>.md` (keep full flows,
+   acceptance criteria, and verification ledgers inside `features/<slug>.md`, loaded on demand).
 7. **Pending**: inherited warnings baseline and the readability debt list (file, rule, short fix).
-8. **History**: one line per finished command (date, command, summary).
+8. **History**: one line per finished command (date, command, summary), keeping at most the **20 most
+   recent entries** (older history lives in `git log`; trimming old rows never drops current stack,
+   architecture, features, or pending items).
+
+## Context size budgets
+
+Keep long-lived projects token-efficient and fast to resume across AI tools:
+
+| Artifact | Target | Hard ceiling | What stays inside |
+|---|---|---|---|
+| `.tailor/project.md` | `<= 12 KB` | `16 KB` | Current Business, Platforms, Stack, Architecture, Delivery/Repository, 1-line Feature index, open Pending items, and last 20 History rows. Detailed feature specs stay in `features/<slug>.md`. |
+| `.tailor/session/checkpoint.json` | `<= 4 KB` | `8 KB` | Compact structured state (`command`, `step`, short `detail`, `next`, `slug`, `attempts`, `activeTask`, approval flags, `updatedAt`). Never embed raw conversation transcripts, diffs, or full logs. |
+| Worker task briefing | `<= 4 KB` | — | Single task's acceptance criteria, target files, exemplar path, and required skill paths only — never the full interview transcript or unrelated feature specs ([tiers.md](tiers.md)). |
 
 ## Features
 
