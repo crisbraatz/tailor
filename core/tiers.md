@@ -13,7 +13,11 @@ Identify the tool once per session, in this order:
 3. If still unsure, ask the user once.
 
 Then read that adapter and `~/.tailor/app/models.json`: they define how to delegate, which model
-family and effort apply to each role, and whether the host switches models automatically.
+family and effort apply to each role, and whether the host switches models automatically. If you are
+running inside a standard-compatible AI tool that loads Tailor via `~/.agents/skills/` and `AGENTS.md`
+without a dedicated adapter (see [adapters/COMPATIBILITY.md](../adapters/COMPATIBILITY.md)), follow the
+two-role discipline in the active session and avoid ultra-extreme burn-rate models (`astra`, `fable`,
+`carbon`).
 
 ## Two tiers
 

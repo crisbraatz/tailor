@@ -1,6 +1,7 @@
 {
   "id": "claude-code",
   "name": "Claude Code",
+  "verification": "maintainer-verified",
   "detect": ["~/.claude"],
   "skillsDirs": ["~/.claude/skills"],
   "agentsDir": "~/.claude/agents",

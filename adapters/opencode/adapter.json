@@ -1,0 +1,26 @@
+{
+  "id": "opencode",
+  "name": "OpenCode",
+  "verification": "maintainer-verified",
+  "detect": ["~/.config/opencode", "~/.opencode"],
+  "skillsDirs": ["~/.config/opencode/skills", "~/.agents/skills"],
+  "agentsDir": "~/.config/opencode/agents",
+  "envHints": ["OPENCODE"],
+  "invocation": "Ask OpenCode to use the tailor-new-project skill (or run opencode with a Tailor prompt).",
+  "projectInstructionsFile": "AGENTS.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Start with `opencode run --model <provider>/<top-non-extreme-model>` or pick your provider's top non-extreme model (avoiding `astra`/`fable`/`carbon`) in OpenCode's model switcher.",
+    "avoid": ["astra", "fable", "carbon"]
+  },
+  "subagents": {
+    "supported": "custom-agent",
+    "modelSelection": "custom-agent",
+    "how": "Delegate to tailor-planner (plan) and tailor-worker (execute) in ~/.config/opencode/agents (mode: subagent). Because OpenCode supports multiple providers, templates inherit the active session model safely by default; users may pin provider/model#variant in opencode.json or custom agent overrides. If delegation is unavailable, keep the two roles in the current session and report the fallback once."
+  },
+  "verified": [
+    "Verified live on OpenCode v2.4.6 (2026-12-14): opencode debug paths reports ~/.config/opencode as config dir and opencode debug config scans ~/.config/opencode and ~/.opencode.",
+    "Verified live on OpenCode v2.4.6 (2026-12-14): opencode debug agents --standalone loads ~/.config/opencode/agents/*.md with mode: subagent.",
+    "Verified live on OpenCode v2.4.6 (2026-12-14): opencode run supports --model provider/model#variant and --agent; global skills load from ~/.config/opencode/skills and ~/.agents/skills."
+  ]
+}

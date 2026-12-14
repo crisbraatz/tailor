@@ -100,6 +100,8 @@ skill"). It looks at the folder and tells you the next step.
 
 ## 🧰 Works with the AI you already have
 
+### Verified by the maintainer
+
 | AI tool | |
 |---|---|
 | Claude Code (CLI, desktop app and IDE extensions) | ✅ |
@@ -107,6 +109,15 @@ skill"). It looks at the folder and tells you the next step.
 | Antigravity CLI | ✅ |
 | GitHub Copilot CLI | ✅ |
 | GitHub Copilot in VS Code | ✅ |
+| OpenCode | ✅ |
+
+### Experimental & standard-compatible tools
+
+Tailor also ships experimental (`documentation-verified`, untested live) adapters for **Cursor** and
+**Gemini CLI**, and always links its commands into `~/.agents/skills/` alongside `AGENTS.md` in every
+project — enabling **Windsurf**, **Cline**, **Roo Code**, **Kiro**, **JetBrains Junie**, and other
+Agent Skills–compatible tools. See [adapters/COMPATIBILITY.md](adapters/COMPATIBILITY.md) for the full
+audit and how to report live test results.
 
 The installer finds every supported tool on your computer and connects Tailor to all of them.
 

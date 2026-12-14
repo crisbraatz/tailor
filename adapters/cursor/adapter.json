@@ -1,0 +1,24 @@
+{
+  "id": "cursor",
+  "name": "Cursor (experimental)",
+  "verification": "documentation-verified",
+  "detect": ["~/.cursor"],
+  "skillsDirs": ["~/.cursor/skills", "~/.agents/skills"],
+  "agentsDir": "~/.cursor/agents",
+  "envHints": ["CURSOR_TRACE_ID"],
+  "invocation": "In Cursor Agent chat, ask to use the tailor-new-project skill (or invoke /tailor-new-project).",
+  "projectInstructionsFile": "AGENTS.md",
+  "sessionModel": {
+    "autoSwitch": "none",
+    "switchHint": "Pick your plan's top non-extreme reasoning model (avoiding `astra`/`fable`/`carbon`) in Cursor's model picker before starting heavy Tailor commands.",
+    "avoid": ["astra", "fable", "carbon"]
+  },
+  "subagents": {
+    "supported": "custom-agent",
+    "modelSelection": "custom-agent",
+    "how": "Delegate to tailor-planner (plan, readonly: true) and tailor-worker (execute) in ~/.cursor/agents when available; templates use model: inherit by default for multi-provider account compatibility. If unavailable, keep the two roles in the current session and report the fallback once."
+  },
+  "verified": [
+    "Documentation-verified (untested live, 2026-12-14): Cursor docs document ~/.cursor/skills, ~/.agents/skills, ~/.cursor/agents/*.md (frontmatter: name, description, model, readonly), and root AGENTS.md."
+  ]
+}

@@ -105,9 +105,23 @@ Describe 'tailor.ps1' {
         New-Item -ItemType Directory -Path $antigravity -Force | Out-Null
         Invoke-Tailor @('install') | Out-Null
         $skills | Should -Exist
+        Join-Path $script:Sandbox '.gemini/skills/tailor' | Should -Not -Exist
         Remove-Item $antigravity
         Invoke-Tailor @('relink') | Out-Null
         $skills | Should -Not -Exist
+    }
+
+    It 'links universal skills and detects opencode, cursor, and gemini-cli cleanly' {
+        New-Item -ItemType Directory -Path (Join-Path $script:Sandbox '.config/opencode'), (Join-Path $script:Sandbox '.cursor'), (Join-Path $script:Sandbox '.gemini') -Force | Out-Null
+        Set-Content -Path (Join-Path $script:Sandbox '.gemini/settings.json') -Value '{}'
+        (Invoke-Tailor @('install')).ExitCode | Should -Be 0
+        Join-Path $script:Sandbox '.agents/skills/tailor/SKILL.md' | Should -Exist
+        Join-Path $script:Sandbox '.config/opencode/skills/tailor/SKILL.md' | Should -Exist
+        Join-Path $script:Sandbox '.config/opencode/agents/tailor-planner.md' | Should -Exist
+        Join-Path $script:Sandbox '.config/opencode/agents/tailor-worker.md' | Should -Exist
+        Join-Path $script:Sandbox '.cursor/skills/tailor/SKILL.md' | Should -Exist
+        Join-Path $script:Sandbox '.cursor/agents/tailor-planner.md' | Should -Exist
+        Join-Path $script:Sandbox '.gemini/skills/tailor/SKILL.md' | Should -Exist
     }
 
     It 'does not count folders it created as a detected tool' {

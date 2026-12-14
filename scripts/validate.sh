@@ -53,7 +53,7 @@ done
 [ ! -e skill-catalog ] || fail "skill-catalog: machine-local catalog must never be committed to Tailor"
 
 # 3. Markdown links inside tailor's own files resolve
-for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do
+for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md adapters/*.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do
     [ -f "$file" ] || continue
     base="$(dirname "$file")"
     grep -oE '\]\([^)#]+' "$file" | sed 's/^](//' | while IFS= read -r target; do
@@ -76,6 +76,8 @@ for adapter in adapters/*/adapter.json; do
     id="$(jq -r .id "$adapter")"
     [ "$id" = "$(basename "$(dirname "$adapter")")" ] || fail "$adapter: id '$id' does not match folder"
     jq -e --arg id "$id" '.providers[$id]' models.json > /dev/null || fail "models.json: missing provider '$id'"
+    jq -e '.verification == "maintainer-verified" or .verification == "documentation-verified"' "$adapter" > /dev/null \
+        || fail "$adapter: verification must be 'maintainer-verified' or 'documentation-verified'"
     jq -e '.sessionModel.switchHint | type == "string" and length > 0' "$adapter" > /dev/null || fail "$adapter: missing sessionModel.switchHint"
     for key in detect skillsDirs; do
         [ "$(grep -c "\"$key\":" "$adapter")" -eq 1 ] || fail "$adapter: '$key' must be on a single line"
