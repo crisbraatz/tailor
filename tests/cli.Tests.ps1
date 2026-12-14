@@ -286,7 +286,7 @@ Describe 'tailor.ps1' {
             (Invoke-Tailor @('uninstall')).ExitCode | Should -Be 0
             $claudeAfter = Get-Content (Join-Path $script:Sandbox '.claude.json') -Raw | ConvertFrom-Json
             $claudeAfter.mcpServers.'my-server'.command | Should -Be 'echo'
-            ($claudeAfter.mcpServers.PSObject.Properties.Name -contains 'chrome-devtools') | Should -BeFalse
+            ($null -ne $claudeAfter.mcpServers.PSObject.Properties['chrome-devtools']) | Should -BeFalse
             (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Not -Match '\[mcp_servers\.chrome-devtools\]'
             (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.my-codex\]'
             $agyAfter = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json

@@ -655,6 +655,11 @@ function Confirm-NodeRuntime([int] $MinMajor = 22) {
     }
 }
 
+function Test-JsonProperty($Object, [string] $Name) {
+    if ($null -eq $Object) { return $false }
+    return $null -ne $Object.PSObject.Properties[$Name]
+}
+
 function Invoke-McpJsonEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal, [bool] $IsManaged) {
     $data = [pscustomobject] @{}
     if (Test-Path -LiteralPath $ConfigPath) {
@@ -666,22 +671,22 @@ function Invoke-McpJsonEntry([string] $Action, [string] $ConfigPath, [string] $F
 
     if ($Action -eq 'add') {
         if ($Format -eq 'json-opencode') {
-            if (-not ($data.PSObject.Properties.Name -contains 'mcp') -or -not $data.mcp) {
+            if (-not (Test-JsonProperty $data 'mcp') -or -not $data.mcp) {
                 $data | Add-Member -NotePropertyName 'mcp' -NotePropertyValue ([pscustomobject] @{}) -Force
             }
-            if (-not ($data.mcp.PSObject.Properties.Name -contains 'servers') -or -not $data.mcp.servers) {
+            if (-not (Test-JsonProperty $data.mcp 'servers') -or -not $data.mcp.servers) {
                 $data.mcp | Add-Member -NotePropertyName 'servers' -NotePropertyValue ([pscustomobject] @{}) -Force
             }
             $container = $data.mcp.servers
         }
         else {
-            if (-not ($data.PSObject.Properties.Name -contains 'mcpServers') -or -not $data.mcpServers) {
+            if (-not (Test-JsonProperty $data 'mcpServers') -or -not $data.mcpServers) {
                 $data | Add-Member -NotePropertyName 'mcpServers' -NotePropertyValue ([pscustomobject] @{}) -Force
             }
             $container = $data.mcpServers
         }
 
-        if (($container.PSObject.Properties.Name -contains $Server) -and -not $IsManaged) {
+        if ((Test-JsonProperty $container $Server) -and -not $IsManaged) {
             return 2
         }
 
@@ -707,14 +712,14 @@ function Invoke-McpJsonEntry([string] $Action, [string] $ConfigPath, [string] $F
         if (-not (Test-Path -LiteralPath $ConfigPath)) { return 0 }
         $container = $null
         if ($Format -eq 'json-opencode') {
-            if (($data.PSObject.Properties.Name -contains 'mcp') -and $data.mcp -and ($data.mcp.PSObject.Properties.Name -contains 'servers')) {
+            if ((Test-JsonProperty $data 'mcp') -and $data.mcp -and (Test-JsonProperty $data.mcp 'servers')) {
                 $container = $data.mcp.servers
             }
         }
-        elseif ($data.PSObject.Properties.Name -contains 'mcpServers') {
+        elseif (Test-JsonProperty $data 'mcpServers') {
             $container = $data.mcpServers
         }
-        if (-not $container -or -not ($container.PSObject.Properties.Name -contains $Server)) { return 0 }
+        if (-not $container -or -not (Test-JsonProperty $container $Server)) { return 0 }
         $container.PSObject.Properties.Remove($Server)
         $tmp = "$ConfigPath.tailor.tmp"
         $data | ConvertTo-Json -Depth 10 | Set-Content -Path $tmp -Encoding UTF8
@@ -750,7 +755,7 @@ function Invoke-McpTomlEntry([string] $Action, [string] $ConfigPath, [string] $S
     $kept = New-Object System.Collections.Generic.List[string]
     if (Test-Path -LiteralPath $ConfigPath) {
         $lines = @(Get-Content -LiteralPath $ConfigPath)
-        $hasHeader = ($lines | Where-Object { $_ -match ("^\[mcp_servers\.(" + [regex]::Escape($Server) + '|"' + [regex]::Escape($Server) + '")\]') }).Count -gt 0
+        $hasHeader = @($lines | Where-Object { $_ -match ("^\[mcp_servers\.(" + [regex]::Escape($Server) + '|"' + [regex]::Escape($Server) + '")\]') }).Count -gt 0
         if ($hasHeader -and ($lines -notcontains $beginMark)) {
             return 2
         }
@@ -798,13 +803,13 @@ function Sync-EnabledMcp {
     $seenPaths = New-Object System.Collections.Generic.HashSet[string]
 
     foreach ($server in $enabled) {
-        if (-not ($registry.servers.PSObject.Properties.Name -contains $server)) { continue }
+        if (-not (Test-JsonProperty $registry.servers $server)) { continue }
         $spec = $registry.servers.$server
         foreach ($adapterFile in Get-ChildItem -Path (Join-Path $AppDir 'adapters') -Filter 'adapter.json' -Recurse) {
             $adapter = Get-Content -LiteralPath $adapterFile.FullName -Raw | ConvertFrom-Json
             if (-not (Test-TargetDetected $adapter)) { continue }
-            if (-not ($adapter.PSObject.Properties.Name -contains 'mcpConfig') -or -not $adapter.mcpConfig) { continue }
-            if (-not ($adapter.PSObject.Properties.Name -contains 'mcpFormat') -or -not $adapter.mcpFormat) { continue }
+            if (-not (Test-JsonProperty $adapter 'mcpConfig') -or -not $adapter.mcpConfig) { continue }
+            if (-not (Test-JsonProperty $adapter 'mcpFormat') -or -not $adapter.mcpFormat) { continue }
 
             $cfgPath = Expand-TailorPath $adapter.mcpConfig
             $dedupKey = "$server|$cfgPath"
@@ -825,7 +830,7 @@ function Sync-EnabledMcp {
 
     foreach ($oldEntry in $oldManaged) {
         if ($newManaged.Contains($oldEntry)) { continue }
-        $parts = $oldEntry -split '\|', 3
+        $parts = @($oldEntry -split '\|', 3)
         if ($parts.Count -eq 3) {
             Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
             Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
@@ -841,7 +846,7 @@ function Invoke-McpRemoveAllManaged {
     if (-not (Test-Path -LiteralPath $McpStateFile)) { return }
     $mcpState = Get-McpState
     foreach ($oldEntry in $mcpState.managed) {
-        $parts = $oldEntry -split '\|', 3
+        $parts = @($oldEntry -split '\|', 3)
         if ($parts.Count -eq 3) {
             Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
             Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
@@ -867,8 +872,9 @@ function Invoke-OptionalMcpPrompt {
     }
 }
 
-function Invoke-McpCommand([string[]] $Options) {
-    $sub = if ($Options -and $Options.Count -gt 0) { $Options[0] } else { 'list' }
+function Invoke-McpCommand([string[]] $Options = @()) {
+    $optList = @($Options)
+    $sub = if ($optList.Count -gt 0) { $optList[0] } else { 'list' }
     $registry = Get-McpRegistry
     if (-not $registry) { Exit-Tailor 'mcp.json registry not found.' }
     $mcpState = Get-McpState
@@ -883,9 +889,9 @@ function Invoke-McpCommand([string[]] $Options) {
             }
         }
         'enable' {
-            $server = if ($Options.Count -ge 2) { $Options[1] } else { '' }
+            $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
             if (-not $server) { Exit-Tailor 'usage: tailor mcp enable <server>' }
-            if (-not ($registry.servers.PSObject.Properties.Name -contains $server)) {
+            if (-not (Test-JsonProperty $registry.servers $server)) {
                 Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
             }
             $spec = $registry.servers.$server
@@ -898,9 +904,9 @@ function Invoke-McpCommand([string[]] $Options) {
             Sync-EnabledMcp
         }
         'disable' {
-            $server = if ($Options.Count -ge 2) { $Options[1] } else { '' }
+            $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
             if (-not $server) { Exit-Tailor 'usage: tailor mcp disable <server>' }
-            if (-not ($registry.servers.PSObject.Properties.Name -contains $server)) {
+            if (-not (Test-JsonProperty $registry.servers $server)) {
                 Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
             }
             $newEnabled = @($mcpState.enabled | Where-Object { $_ -ne $server })
