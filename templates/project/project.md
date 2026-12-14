@@ -31,6 +31,8 @@
 
 ## Features
 
+<!-- One concise line per delivered feature linking to features/<slug>.md; keep details in the feature file. -->
+
 ## Pending
 
 ### Inherited warnings
@@ -41,6 +43,8 @@
 |---|---|---|
 
 ## History
+
+<!-- Keep at most the 20 most recent entries; older history lives in git log. -->
 
 | Date | Command | Summary |
 |---|---|---|

@@ -7,6 +7,15 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Context size budgets (`core/state.md`, `core/resume.md`, `core/tiers.md`, `templates/project/project.md`,
+  all four `tailor-worker` templates, `scripts/check-context-budget.sh`, `tests/context-budget.bats`)
+  capping `.tailor/project.md` (`<= 16 KB`, rolling last-20 History rows, compact 1-line Feature index),
+  `.tailor/session/checkpoint.json` (`<= 8 KB`, structured state only), and focused `execute`-tier worker
+  briefings (`<= 4 KB` target).
+- Quick, profile-adapted project status overview inside the read-only `tailor` entry command
+  (`commands/tailor/SKILL.md`) showing stack/platforms, delivered feature count, open pending debt,
+  active/paused session state, and the recommended next command while skipping the heavy-command model
+  startup guard.
 - Acceptance criteria verification ledger (`templates/project/feature.md`, `core/pipeline.md`,
   `scripts/check-pipeline.sh`, `tests/pipeline.bats`) requiring concrete automated-test or explicit human
   evidence and `passed` verdicts for every agreed `AC-N` criterion before Save.

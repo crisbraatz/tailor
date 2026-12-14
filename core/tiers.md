@@ -80,8 +80,9 @@ context and your own identity) against the adapter's expected `plan` tier and `a
 
 ## Delegation contract
 
-- Give each agent one bounded task with its acceptance criteria, the files involved, and the skills to
-  load.
+- Give each `execute`-tier worker a **focused briefing** (`<= 4 KB` target; [state.md](state.md#context-size-budgets)):
+  only its single task's acceptance criteria, target files, exemplar path, and required skill paths —
+  never the full interview history, raw conversation transcript, or unrelated feature specs.
 - Agents return a **distilled report**: what they did or found, evidence (paths, test output, URLs), and
   what they are unsure about. Never raw file dumps.
 - The `plan`-tier reviewer verifies the actual `git diff` and real gate/test outputs independently rather
