@@ -6,18 +6,9 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 
 | Order | Work | Dependency |
 | --- | --- | --- |
-| 9 | [Local catalog for level 2 skills](#9-local-catalog-for-level-2-skills) | Reuse the skill provenance and vetting rules. |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
 | 12 | [AI tool compatibility audit beyond current adapters](#12-ai-tool-compatibility-audit-beyond-current-adapters) | Align with the two-tier model and adapter contracts. |
 | 14 | [Optional MCP server integrations](#14-optional-mcp-server-integrations) | Keep all default Tailor workflows offline and MCP-free. |
-
-## 9. Local catalog for level 2 skills
-
-A reusable catalog under the Tailor installation root can avoid regenerating Astro and other project technology guidance across repositories. Proposed location is `$TAILOR_HOME/skill-catalog/`, with `~/.tailor/skill-catalog/` as the default. Keep it outside the replaceable `app/` checkout so it survives automatic updates. Projects continue to commit their own approved, pinned copies and `SOURCE.md`. [Level 2 protocol](core/skills.md#level-2-finding-technology-and-style-skills)
-
-- [ ] Identify a reusable technology skill by owner, technology, compatible version or release line, official source and revision, and skill format. Record provenance, license, generated versus upstream status, last verification, and content integrity. Keep the catalog local and exclude project-specific style, variants with restricted licenses, secrets, and business context. Preserve same-machine exports for skills that cannot be redistributed.
-- [ ] Resolve from the catalog before reading or generating from documentation. A fresh compatible entry is copied into the new project with provenance and the existing project approval. For stale entries, check the pinned official source with minimal traffic. Re-vet and replace only when upstream content or compatibility changes. Continue safely offline with a verified compatible pin when appropriate and disclose freshness uncertainty. Keep old supported versions available for projects pinned to them.
-- [ ] Use the catalog from new/adopt, feature commands that introduce technology, and project skill or stack refresh. Keep cache changes atomic across sessions. Verify that two Astro projects use the same vetted entry without a second generation, a newer version refreshes appropriately, an older project keeps its pin, and nothing from the catalog is committed to Tailor. Review the per-project approval friction separately in item 10.
 
 ## 10. Human intervention review
 

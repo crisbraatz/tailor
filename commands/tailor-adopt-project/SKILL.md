@@ -70,8 +70,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 ## 3. Skills
 
-- Level 2: find, vet and present technology and style skills exactly as `tailor-new-project` step 3, for
-  the stack actually in use.
+- Level 2: resolve reusable technology skills from `$TAILOR_HOME/skill-catalog/` first
+  ([skill-catalog](~/.tailor/app/core/skill-catalog.md)), then find, vet, cache (open-license tech skills
+  only) and present technology and style skills exactly as `tailor-new-project` step 3, for the stack
+  actually in use.
 - Level 3: write business skills from the confirmed business summary and features.
 
 ## 4. Inherited warnings

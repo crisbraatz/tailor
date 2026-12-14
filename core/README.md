@@ -20,6 +20,7 @@ the command and the files below from the selected directory.
 | [pipeline.md](pipeline.md) | The six steps every command runs and the quality gates. |
 | [tiers.md](tiers.md) | Which AI tool is running, which model runs each role, and how to delegate. |
 | [skills.md](skills.md) | The three skill levels, how level 2 skills are found and vetted, and which skill each step loads. |
+| [skill-catalog.md](skill-catalog.md) | Machine-local reusable catalog for vetted level 2 technology skills (`$TAILOR_HOME/skill-catalog/`). |
 | [design.md](design.md) | Screens: references, design memory, design plan, visual review and screen approval. |
 | [readability.md](readability.md) | How code must look: the exemplar, the style skill format and the readability review. |
 | [safety.md](safety.md) | Machine permissions, shell commands, failures, credentials and what Tailor never does. |

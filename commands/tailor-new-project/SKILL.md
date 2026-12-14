@@ -86,13 +86,20 @@ host, default branch, visibility, recommended protections, and save mode — and
 
 ## 3. Project skills (level 2) and business skills (level 3)
 
-1. For each technology and for the code style of each language/framework, find skills following
-   [skills](~/.tailor/app/core/skills.md): official owner only, otherwise generate from the latest official docs;
-   vet the whole folder; pin the version.
-2. Present each skill to the user, one at a time: source, what it is for in plain words, why the project
+1. For each technology, check the machine-local catalog (`$TAILOR_HOME/skill-catalog/`,
+   [skill-catalog](~/.tailor/app/core/skill-catalog.md)) first before reading documentation or generating
+   from scratch; for misses or stale entries (`> 30 days`) and for the code style of each
+   language/framework, follow [skills](~/.tailor/app/core/skills.md): official owner only, otherwise
+   generate from the latest official docs; vet the whole folder; pin the version. Store newly vetted
+   open-license technology skills atomically in the local catalog (never style, business, restricted
+   licenses, or secrets).
+2. Present each skill to the user, one at a time: source (noting when a verified local catalog copy is
+   reused or when offline freshness could not be checked), what it is for in plain words, why the project
    needs it. Wait for the answer to each one; a skill the user did not accept in this conversation is never
-   stored, even a generated one. Store accepted ones in `.tailor/skills/tech/` or `.tailor/skills/style/` with `SOURCE.md`.
-   Skills without an open license: reference only, exported to `.tailor/skills/local/`.
+   stored in the project, even a generated or cached one. Store accepted ones in `.tailor/skills/tech/` or
+   `.tailor/skills/style/` with `SOURCE.md` (and `## References` when generated).
+   Skills without an open license: reference only, exported to `.tailor/skills/local/` (never placed in the
+   local catalog).
 3. Every style skill follows the mandatory format in [readability](~/.tailor/app/core/readability.md).
 4. Write the business skills in `.tailor/skills/business/` from the business summary: goal, glossary,
    business rules, main entities.
