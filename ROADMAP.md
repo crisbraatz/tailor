@@ -6,19 +6,10 @@ Baseline reviewed on December 9, 2026: Tailor 1.1.0 at `bedd0ba`. The priorities
 
 | Order | Work | Dependency |
 | --- | --- | --- |
-| 8 | [Global skill refresh](#8-global-skill-refresh) | Review upstream changes and overlapping guidance. |
 | 9 | [Local catalog for level 2 skills](#9-local-catalog-for-level-2-skills) | Reuse the skill provenance and vetting rules. |
 | 10 | [Human intervention review](#10-human-intervention-review) | Use the inventory now and validate it as each workflow changes. |
 | 12 | [AI tool compatibility audit beyond current adapters](#12-ai-tool-compatibility-audit-beyond-current-adapters) | Align with the two-tier model and adapter contracts. |
-
-## 8. Global skill refresh
-
-The upstream default branches have moved since the locked commits for Addy Osmani Agent Skills, Anthropic Skills, and Emil Kowalski Skills. Addy Osmani Web Quality, Trail of Bits, and Vercel matched the lock at review time. A moved head is a cue to inspect the selected paths and license. [Current pins](vendor.lock) · [Vendoring procedure](CONTRIBUTING.md#vendored-skills)
-
-- [ ] Review relevant upstream diffs and refresh affected global skills only when the changes improve Tailor's workflows. Record source, license, exact revision, and routing changes. Review the existing catalog for overlaps and new runtime requirements. New skills in this work must be pure Markdown with redistributable license metadata and usable offline. Skip additions that need scripts, binaries, MCP servers, package managers, live data, or an external install to work.
-- [ ] Pilot a small, pinned selection of [Google Chrome's Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance), starting with Baseline and native HTML, CSS, or browser API patterns. The upstream package is Apache-2.0, and its main skill calls an `npx` search/retrieve workflow. Build a local Markdown entry point around selected self-contained guides with attribution and a dated browser baseline. Compare its platform guidance against `frontend-ui-engineering` and `web-design-guidelines`. Give each topic one primary skill where feasible. Retain distinct visual design, accessibility testing, and Core Web Vitals coverage. [Upstream release package](https://github.com/GoogleChrome/modern-web-guidance) · [Current routing](core/skills.md#routing-which-skills-each-step-loads)
-- [ ] Evaluate [Trail of Bits vulnerability triage](https://github.com/trailofbits/skills/tree/main/plugins/vulnerability-triage-brocards/skills/vulnerability-triage-brocards) for defensive intake, impact assessment, prioritization, and remediation verification. Check overlap with OWASP secure coding, differential review, insecure defaults, sharp edges, and supply-chain review. For workflow gaps, prefer extending the existing Git, CI, release, and recovery guidance. Consider a scoped Markdown reference from [OpenSSF's guides](https://openssf.org/resources/guides/) only where it covers a missing defensive practice. Accept a new skill only when its use case is distinct and it adds no runtime dependencies.
-- [ ] Validate routing on a web UI task, a dependency finding, a code review, and a release workflow. Check that the agent can select and read the intended local guidance without network access or competing required instructions.
+| 14 | [Optional MCP server integrations](#14-optional-mcp-server-integrations) | Keep all default Tailor workflows offline and MCP-free. |
 
 ## 9. Local catalog for level 2 skills
 
@@ -64,3 +55,12 @@ Tailor currently ships adapters for five AI tools (`claude-code`, `codex`, `anti
 - [ ] Audit major candidate providers using their official current documentation — prioritizing Cursor, Windsurf, Gemini CLI, OpenCode, and Cline/Roo Code, with a brief screen of Kiro / Amazon Q Developer and JetBrains Junie. Record exact documented paths, Markdown/frontmatter formats, model-selection constraints, and gaps for each tool, citing official documentation URLs and the review date.
 - [ ] Classify each audited provider into explicit support tiers: **Native adapter candidate** (full skill linking, project bridge, and delegation), **Standard-compatible (`AGENTS.md` + Agent Skills)** (works with minimal or zero bespoke adapter code), or **Blocked / deferred** (missing key primitives, with the exact gap noted). Clearly distinguish **maintainer-verified** tools from **documentation-verified (untested live)** adapters across `README.md`, adapter metadata, and `CONTRIBUTING.md`.
 - [ ] Decide which zero- or low-maintenance additions to ship first (such as documenting universal `~/.agents/skills/` + `AGENTS.md` compatibility or adding clearly labeled experimental adapters backed by static validation in `scripts/validate.sh` and `tests/cli.bats`) and publish a short contributor verification checklist so users who hold accounts on those providers can run and report live tests.
+
+## 14. Optional MCP server integrations
+
+Tailor's core protocol and default skills stay 100% usable offline with zero required MCP servers. However, select capabilities — starting with browser debugging via `chrome-devtools-mcp` (paired with the retained `browser-testing-with-devtools` skill) and future official integrations — benefit from optional, opt-in MCP server configuration managed cleanly across supported AI tools. [Current adapters](adapters/) · [Skills routing](core/skills.md#routing-which-skills-each-step-loads) · [Security rules](core/safety.md)
+
+- [ ] Design an extensible, opt-in MCP integration model in Tailor's CLI and installers (`bin/tailor`, `bin/tailor.ps1`, `install.sh`, `install.ps1`) so users can enable or skip optional MCP servers during first installation or on the first upgrade after MCP support lands, and toggle them later (e.g., via a CLI subcommand) without touching user-managed MCP entries.
+- [ ] Map each supported adapter's native MCP configuration file and format (`claude-code`, `codex`, `antigravity`, `copilot-cli`, `copilot-vscode`), preserving existing user configuration, supporting clean uninstall/rollback, and degrading gracefully on tools that do not expose file-based MCP configuration.
+- [ ] Start with `chrome-devtools-mcp` as the first optional integration, vetting its package source, pinned version, runtime prerequisites (such as Node.js), and privacy/safety boundaries (never reading credentials or untrusted sites without confirmation). Gate `browser-testing-with-devtools` activation cleanly on whether the MCP server is configured.
+- [ ] Add static validation and automated POSIX/PowerShell tests verifying that default installs remain MCP-free, opt-in installs write valid idempotent MCP config without clobbering unrelated servers, and uninstall removes only Tailor-managed entries.

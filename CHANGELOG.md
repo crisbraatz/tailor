@@ -7,6 +7,22 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Four technology-agnostic Level 1 skills in `skills/own/`: `cli-and-scripts` (`clig.dev`),
+  `data-modeling-and-migrations` (Evolutionary Database Design / Expand-Contract),
+  `resilience-and-integrations` (timeouts, retries with jitter, idempotency, circuit breakers, webhooks),
+  and `testing-strategy` (Practical Test Pyramid without heavyweight TDD ceremony).
+- Offline local entry point (`skills/own/modern-web-guidance/`) around a pinned, unmodified Apache-2.0
+  selection of Google Chrome's Modern Web Guidance (`skills/vendor/chrome-modern-web-guidance/`), with
+  attribution and dated Baseline snapshot (zero `npx` or network lookups).
+- Trail of Bits `vulnerability-triage-brocards` (`skills/vendor/trailofbits/vulnerability-triage-brocards/`)
+  for defensive triage of incoming CVEs, advisories, and scanner findings.
+- Separate `skills/own/owasp-secure-coding/references/runtime-boundaries.md` covering untrusted LLM/AI
+  output, SSRF/DNS rebinding, and destructive operations on derived paths, keeping `core.md` cleanly
+  aligned with upstream OWASP updates.
+- Global backing-reference provenance rule in `core/skills.md` and `scripts/validate.sh`: every Level 1
+  `skills/own/` skill and every doc-generated Level 2 skill must cite backing URLs, edition/version, and
+  verification/access date (`YYYY-MM-DD`).
+- Automated offline skill-routing verification (`scripts/check-skill-routing.sh`, `tests/skills-routing.bats`).
 - Session model startup guard (`core/tiers.md`, `adapters/*/adapter.json`) detecting when a heavy Tailor
   command starts below the adapter's `plan` tier or on an ultra-extreme burn-rate family (`astra`,
   `fable`, `carbon`), with automatic `model: opus` frontmatter injection on heavy Claude Code command
@@ -49,6 +65,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
+- Refreshed curated global skills in `vendor.lock` (`addyosmani-agent-skills` at `57d90c8b` with an
+  explicit 19-skill list retaining `browser-testing-with-devtools` for upcoming optional MCP support,
+  `trailofbits` at `c8b88217`, `emilkowalski-skills` at `8660acef`), updated `owasp-secure-coding/core.md`
+  for OWASP ASVS 5.0.0 and `platform-accessibility` for W3C WCAG2ICT (WCAG 2.2), and tightened
+  `core/skills.md` routing to one primary skill per topic.
 - Simplified Tailor from three tiers (`high`/`medium`/`low`) to **two model tiers** (`plan` and
   `execute`) across `models.json` (schema v2), all five adapters, agent templates, installers, and
   protocol docs, retiring Tailor-owned `tailor-scout` definitions while preserving user-customized agent
@@ -64,6 +85,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Removed
 
+- Seven overlapping, stack-prescriptive, or token-heavy vendored skills from `addyosmani-agent-skills`
+  (`test-driven-development`, `accessibility-engineering`, `frontend-ui-engineering`,
+  `security-and-hardening`, `using-agent-skills`, `context-engineering`, and `doubt-driven-development`).
 - Manual SSH tag signing (`trust/allowed_signers` and tag signature verification in `bin/tailor`,
   `bin/tailor.ps1`, `install.sh`, and `install.ps1`). Releases are now verified through protected
   repository rules, CI-gated GitHub Releases, HTTPS transport, and installer `SHA256SUMS`.

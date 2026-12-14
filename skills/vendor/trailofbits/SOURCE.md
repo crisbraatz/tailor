@@ -1,7 +1,7 @@
 # Source
 
 - **Origin**: https://github.com/trailofbits/skills
-- **Pinned commit**: 149d7b21f4067765b82e67029730b42d228ef4b4
+- **Pinned commit**: c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5
 - **License**: see LICENSE in this folder
-- **Retrieved**: 2026-11-27
+- **Retrieved**: 2026-12-14
 - **Modified**: no (files are copied as published)

@@ -40,6 +40,7 @@ grep -v '^[[:space:]]*\(#.*\)\{0,1\}$' "$root/vendor.lock" | while read -r group
                 cp -RL "$directory" "$vendor_dir/$group/$(basename "$directory")"
             done
         else
+            mkdir -p "$(dirname "$vendor_dir/$group/$destination")"
             cp -RL "$checkout/$source_path" "$vendor_dir/$group/$destination"
         fi
         set -f

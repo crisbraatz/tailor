@@ -9,34 +9,67 @@
 | 3 — project business | one project | `.tailor/skills/business/` | new-project, adopt-project, add/change/remove-feature |
 
 Global skills are never linked into the AI tools directly: commands load them by path at the step that
-needs them (routing below). This keeps skills with similar descriptions from competing.
+needs them (routing below). This keeps skills with similar descriptions from competing and guarantees
+that platform-specific guidance costs zero tokens on unrelated projects.
+
+## Backing references and provenance (global rule)
+
+Every skill built from documentation or engineering references must stay auditable and refreshable:
+
+- **Level 1 `skills/own/` skills**: every `skills/own/<name>/SKILL.md` must end with a `## References`
+  section citing each backing source (URL or Tailor protocol path), its edition or version (or
+  `living documentation` / `living standard`), and its verification date (`Verified: YYYY-MM-DD`).
+- **Level 1 `skills/vendor/` skills**: copied unmodified from `vendor.lock` via `scripts/vendor.sh`,
+  carrying `LICENSE` and `SOURCE.md` with origin URL, pinned commit SHA, license, retrieval date, and
+  `Modified: no`.
+- **Level 2 generated skills**: whenever a project skill is generated from official documentation (no
+  official skill exists), record the exact documentation URL(s), documentation version/edition, and
+  access date (`YYYY-MM-DD`) in **both** `SOURCE.md` **and** a `## References` section inside `SKILL.md`.
 
 ## Level 1 catalog
+
+### Tailor-authored skills (`skills/own/`, MIT)
 
 | Skill | Path under `~/.tailor/app/skills/` |
 |---|---|
 | Policies | `own/tailor-policies/` |
 | Design patterns and refactoring | `own/design-patterns/` |
-| Secure coding (web, API, mobile, threat modeling, personal data) | `own/owasp-secure-coding/` |
-| Mobile and desktop accessibility | `own/platform-accessibility/` |
-| 26 engineering skills (Addy Osmani) | `vendor/addyosmani-agent-skills/<name>/` |
-| Web accessibility (build) and Core Web Vitals | `vendor/addyosmani-web-quality/accessibility/`, `.../core-web-vitals/` |
-| Security audit (Trail of Bits) | `vendor/trailofbits/<name>/` |
-| Visual design direction (Anthropic) | `vendor/anthropics-skills/frontend-design/` |
-| Web interface guidelines (Vercel) | `vendor/vercel-web-design/web-design-guidelines/` |
-| Interaction, motion, gestures, mobile web, worst-case UI data, prototypes and design rules (Emil Kowalski) | `vendor/emilkowalski-skills/<name>/` (14 skills; routing in [design.md](design.md)) |
+| Secure coding (OWASP ASVS 5.0, API Top 10, MASVS v2.1, runtime boundaries, threat modeling, personal data) | `own/owasp-secure-coding/` |
+| Mobile and desktop accessibility (WCAG2ICT 2.2) | `own/platform-accessibility/` |
+| Command-line interfaces and scripts (`clig.dev`) | `own/cli-and-scripts/` |
+| Data modeling and zero-downtime migrations | `own/data-modeling-and-migrations/` |
+| Resilient external integrations, retries, idempotency and webhooks | `own/resilience-and-integrations/` |
+| Pragmatic testing strategy (unit, integration, contract, E2E) | `own/testing-strategy/` |
+| Modern web platform offline entry point (Baseline HTML, CSS, forms, browser APIs, dialogs) | `own/modern-web-guidance/` |
+
+### Vendored third-party skills (`skills/vendor/`, unmodified, pinned in `vendor.lock`)
+
+| Group | Path under `~/.tailor/app/skills/` | License |
+|---|---|---|
+| 19 engineering skills (Addy Osmani; includes optional `browser-testing-with-devtools` for MCP-enabled hosts) | `vendor/addyosmani-agent-skills/<name>/` | MIT |
+| Web accessibility (WCAG 2.2) and Core Web Vitals (Addy Osmani) | `vendor/addyosmani-web-quality/accessibility/`, `.../core-web-vitals/` | MIT |
+| Security audit & vulnerability triage (Trail of Bits: `sharp-edges`, `differential-review`, `supply-chain-risk-auditor`, `open-sourcing`, `audit-context-building`, `vulnerability-triage-brocards`, `insecure-defaults`) | `vendor/trailofbits/<name>/` | CC-BY-SA-4.0 |
+| Visual design direction (Anthropic) | `vendor/anthropics-skills/frontend-design/` | Apache-2.0 |
+| Web interface & polish guidelines (Vercel) | `vendor/vercel-web-design/web-design-guidelines/` | MIT |
+| Interaction, motion, gestures, mobile web, worst-case UI data, prototypes and design rules (Emil Kowalski, 14 skills; routing in [design.md](design.md)) | `vendor/emilkowalski-skills/<name>/` | MIT |
+| Pinned offline guides from Google Chrome Modern Web Guidance (loaded through `own/modern-web-guidance/`; never via `npx`) | `vendor/chrome-modern-web-guidance/guides/` | Apache-2.0 |
 
 ## Routing: which skills each step loads
 
+Each topic has **one primary skill** so instructions do not compete. All default paths work fully
+offline without MCP servers, `npx`, or live fetches. `browser-testing-with-devtools` is loaded **only**
+when the user has explicitly configured a browser DevTools MCP integration; otherwise browser checks use
+the project's local test tool.
+
 | Step | Always | When it applies |
 |---|---|---|
-| Interview | policies, `interview-me`, `idea-refine`; screens: `animation-vocabulary` | `spec-driven-development` (features); threat modeling in `owasp-secure-coding` (sensitive data, money, authentication) |
-| Plan | `planning-and-task-breakdown`, `design-patterns`, `api-and-interface-design` | `constraint-driven-development`, `documentation-and-adrs` (ADR needed); screens: `frontend-design` ([design.md](design.md)) |
-| Execution | project style and tech skills, exemplar, `incremental-implementation`, `test-driven-development`, `source-driven-development` | web: `accessibility` (web-quality), `frontend-ui-engineering`, `core-web-vitals`; mobile/desktop: `platform-accessibility`; screens: `frontend-design`, `emil-design-eng`, `break-ui` (user data), motion skills ([design.md](design.md)), web: `web-design-guidelines`; services: `observability-and-instrumentation`; `supply-chain-risk-auditor` before adding a dependency |
-| Review | `code-review-and-quality`, `code-simplification`, `differential-review`, `insecure-defaults`, `sharp-edges`, `owasp-secure-coding` | web: `accessibility-engineering`, `web-design-guidelines`; screens: visual review with `frontend-design`, `review-animations` (motion changed), `break-ui`, `find-animation-opportunities`, `remove-animations`; screen approval: `prototype` (comparing directions), `learn-taste`; `performance-optimization` when volume is high |
+| Interview | `tailor-policies`, `interview-me`, `idea-refine`; screens: `animation-vocabulary` | `spec-driven-development` (features); threat modeling in `owasp-secure-coding` (sensitive data, money, authentication) |
+| Plan | `planning-and-task-breakdown`, `design-patterns`, `api-and-interface-design` | `constraint-driven-development`, `documentation-and-adrs` (ADR needed); persistence or schema changes: `data-modeling-and-migrations`; external calls, queues or webhooks: `resilience-and-integrations`; CLIs or scripts: `cli-and-scripts`; screens: `frontend-design` ([design.md](design.md)) |
+| Execution | project style and tech skills, exemplar, `incremental-implementation`, `testing-strategy`, `source-driven-development` | web: `modern-web-guidance` (native HTML/CSS/forms/browser APIs), `accessibility` (web-quality WCAG 2.2), `core-web-vitals`, `web-design-guidelines`; mobile/desktop: `platform-accessibility`; screens: `frontend-design`, `emil-design-eng`, `break-ui` (user data), motion skills ([design.md](design.md)); services/backend: `observability-and-instrumentation`, `data-modeling-and-migrations`, `resilience-and-integrations`; CLIs/scripts: `cli-and-scripts`; `supply-chain-risk-auditor` before adding a dependency; optional MCP-configured browser debugging: `browser-testing-with-devtools` |
+| Review | `code-review-and-quality`, `code-simplification`, `differential-review`, `insecure-defaults`, `sharp-edges`, `owasp-secure-coding` (including `runtime-boundaries.md` for AI output, outbound URLs or derived-path mutations), `testing-strategy` | web: `accessibility` (web-quality), `web-design-guidelines`, `modern-web-guidance`; mobile/desktop: `platform-accessibility`; screens: visual review with `frontend-design`, `review-animations` (motion changed), `break-ui`, `find-animation-opportunities`, `remove-animations`; screen approval: `prototype` (comparing directions), `learn-taste`; `performance-optimization` when volume is high; incoming CVE, advisory or scanner finding: `vulnerability-triage-brocards`; persistence/migrations: `data-modeling-and-migrations`; external integrations: `resilience-and-integrations`; CLIs/scripts: `cli-and-scripts` |
 | Save | `git-workflow-and-versioning` | `open-sourcing` before a repository becomes public |
 | Adopt | `audit-context-building` | — |
-| Failures | `debugging-and-error-recovery` | — |
+| Failures | `debugging-and-error-recovery` | security or dependency advisory triage: `vulnerability-triage-brocards` |
 | Delivery | `ci-cd-and-automation`, `shipping-and-launch` | `deprecation-and-migration` (removals, upgrades) |
 
 ## Level 2: finding technology and style skills
@@ -44,7 +77,9 @@ needs them (routing below). This keeps skills with similar descriptions from com
 1. **Official source only**: the current owner of the technology (company or person). Example: .NET →
    Microsoft, Angular → Google, Android → Google, Spring → Broadcom/the Spring team.
 2. **No official skill**: read the most recent official documentation and write the skill from it, with
-   links. Record `generatedFrom` (URL and documentation version).
+   links. Record the source URL(s), documentation version/edition, and access date (`YYYY-MM-DD`) in
+   **both** `SOURCE.md` (`generatedFrom`, version, date) **and** a `## References` section inside
+   `SKILL.md`.
 3. **Versions**: latest LTS → otherwise latest STS → never beta, RC or preview. Applies to every
    technology, framework, library and package.
 4. **Vetting before offering** (OWASP Agentic Skills Top 10): read the whole skill folder, including hidden
@@ -59,7 +94,9 @@ needs them (routing below). This keeps skills with similar descriptions from com
    export them on each machine into `.tailor/skills/local/`.
 
 Every level 2 skill folder carries `SOURCE.md`: origin URL, owner, license, pinned commit or documentation
-version, date, and `generated: true|false`.
+version, access/retrieval date (`YYYY-MM-DD`), and `generated: true|false`. When `generated: true`,
+`SKILL.md` must also include a `## References` section repeating each source URL, documentation version,
+and access date.
 
 ## Style skills: mandatory format
 
@@ -71,11 +108,11 @@ configuration with every style rule as an error, `idioms.md` and `references.md`
 
 | Platform | Global (level 1) | Project (level 2, official) |
 |---|---|---|
-| Web | addyosmani accessibility and core-web-vitals; axe-core in tests; `frontend-design`, `web-design-guidelines`, `emil-design-eng`, `break-ui`, `mobile-native`, `animation-performance` | framework skills |
-| API | `owasp-secure-coding` → API section | framework skills |
-| Mobile | `owasp-secure-coding` → mobile section; `platform-accessibility` → mobile; `frontend-design`, `emil-design-eng`, `break-ui`, `gestures`, `apple-design` | Apple: Xcode skills (exported locally); Android: `android/skills` |
-| Desktop | `platform-accessibility` → desktop; `frontend-design`, `emil-design-eng`, `break-ui` | Electron: generated from its official security checklist; native: generated from official docs |
-| CLI | Trail of Bits `insecure-defaults`, `supply-chain-risk-auditor` | language skills |
+| Web | `modern-web-guidance` (Baseline HTML/CSS/forms/APIs), `addyosmani-web-quality/accessibility` (WCAG 2.2) and `core-web-vitals`; axe-core in tests; `frontend-design`, `web-design-guidelines`, `emil-design-eng`, `break-ui`, `mobile-native`, `animation-performance`; `owasp-secure-coding`, `testing-strategy` | framework skills |
+| API / Backend | `owasp-secure-coding` (ASVS 5.0 + API Top 10 + `runtime-boundaries.md`), `api-and-interface-design`, `data-modeling-and-migrations`, `resilience-and-integrations`, `observability-and-instrumentation`, `testing-strategy`, `trailofbits` (`vulnerability-triage-brocards`, `supply-chain-risk-auditor`, `insecure-defaults`, `sharp-edges`) | framework and database skills |
+| Mobile | `owasp-secure-coding` → mobile section (MASVS v2.1); `platform-accessibility` → mobile (WCAG2ICT 2.2); `frontend-design`, `emil-design-eng`, `break-ui`, `gestures`, `apple-design`, `resilience-and-integrations`, `testing-strategy` | Apple: Xcode skills (exported locally); Android: `android/skills` |
+| Desktop | `platform-accessibility` → desktop (WCAG2ICT 2.2); `frontend-design`, `emil-design-eng`, `break-ui`, `resilience-and-integrations`, `testing-strategy`, `owasp-secure-coding` | Electron: generated from its official security checklist; native: generated from official docs |
+| CLI / Scripts | `cli-and-scripts` (`clig.dev`), `owasp-secure-coding` (core + `runtime-boundaries.md`), `testing-strategy`, Trail of Bits (`insecure-defaults`, `sharp-edges`, `supply-chain-risk-auditor`, `vulnerability-triage-brocards`) | language skills |
 
 ## Level 3: business skills
 

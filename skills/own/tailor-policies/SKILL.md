@@ -71,3 +71,9 @@ The technology's convention wins when it says otherwise.
 - Checkpoint after every answer and every task; immediately when a usage limit seems close.
 - ADRs only when the user approved a change of technology, architecture or design pattern.
 - Tailor collects no telemetry and sends nothing anywhere.
+
+## References
+
+- [Tailor core protocol](../../../core/README.md) — Version: Tailor repository `main` — Verified: 2026-12-14
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/) — Version: 2.2 Recommendation — Verified: 2026-12-14
+- [Semantic Versioning](https://semver.org/) — Version: 2.0.0 — Verified: 2026-12-14

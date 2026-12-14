@@ -42,3 +42,9 @@ project's architecture (layers, modules, services) and code style come from the 
 - No pattern is used where a plain function, a parameter or a native language feature would do.
 - Names reveal intent (`OrderPricingStrategy`, not `OrderStrategyImpl2`).
 - No smell from the [smells list](references/smells.md) was introduced.
+
+## References
+
+- [Refactoring.Guru — Design Patterns & Refactoring](https://refactoring.guru) — Version: living catalog — Verified: 2026-12-14
+- Gamma, Helm, Johnson, Vlissides — *Design Patterns: Elements of Reusable Object-Oriented Software* (1994) — Verified: 2026-12-14
+- Martin Fowler — *Refactoring: Improving the Design of Existing Code* (2nd edition, 2018) — Verified: 2026-12-14
