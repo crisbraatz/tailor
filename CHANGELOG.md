@@ -7,6 +7,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Optional, opt-in MCP server integration model (`mcp.json`, `core/mcp.md`, `tailor mcp list|enable|disable`,
+  `tailor install --with-mcp <name>`) starting with pinned `chrome-devtools-mcp@1.16.0`
+  (`--no-usage-statistics`, zero telemetry), conditional Node.js LTS check only when enabling a
+  Node-based MCP, native per-adapter config writing (`claude-code`, `codex`, `antigravity`, `copilot-cli`,
+  `copilot-vscode`, `opencode`, `cursor`, `gemini-cli`) that never overwrites user-managed entries, and
+  clean managed-only removal on `disable` and `uninstall`.
 - Maintainer-verified **OpenCode** adapter (`adapters/opencode/`, `templates/agents/opencode/`, verified
   live on OpenCode `v2.4.6`) with global skill linking and two-tier custom subagent templates.
 - Always-linked universal Agent Skills directory (`~/.agents/skills/`) in `bin/tailor` and `bin/tailor.ps1`
@@ -80,6 +86,9 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Changed
 
+- Strengthened `core/skills.md` and `core/skill-catalog.md` so doc-generated Level 2 skills must always
+  fetch and read live official documentation for the exact latest LTS/STS release (never relying on model
+  training memory) and record URLs, doc version, and access date.
 - Refreshed curated global skills in `vendor.lock` (`addyosmani-agent-skills` at `57d90c8b` with an
   explicit 19-skill list retaining `browser-testing-with-devtools` for upcoming optional MCP support,
   `trailofbits` at `c8b88217`, `emilkowalski-skills` at `8660acef`), updated `owasp-secure-coding/core.md`

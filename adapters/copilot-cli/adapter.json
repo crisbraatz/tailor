@@ -5,6 +5,8 @@
   "detect": ["~/.copilot/session-state", "~/.copilot/logs"],
   "skillsDirs": ["~/.copilot/skills"],
   "agentsDir": "~/.copilot/agents",
+  "mcpConfig": "~/.copilot/mcp-config.json",
+  "mcpFormat": "json-mcpServers-stdio",
   "envHints": [],
   "invocation": "Ask Copilot to use the tailor-new-project skill.",
   "projectInstructionsFile": ".github/copilot-instructions.md",

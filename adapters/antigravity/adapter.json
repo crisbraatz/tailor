@@ -5,6 +5,8 @@
   "detect": ["~/.gemini/antigravity-cli"],
   "skillsDirs": ["~/.gemini/config/skills"],
   "agentsDir": "",
+  "mcpConfig": "~/.gemini/config/mcp_config.json",
+  "mcpFormat": "json-mcpServers",
   "envHints": [],
   "invocation": "Ask Antigravity CLI (agy) to use the tailor-new-project skill.",
   "projectInstructionsFile": "AGENTS.md",

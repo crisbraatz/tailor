@@ -68,10 +68,12 @@ for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_
     done
 done
 
-# 4. JSON files are valid; models cover every adapter
-for file in adapters/*/adapter.json models.json templates/project/state.json; do
+# 4. JSON files are valid; models cover every adapter; mcp registry is valid
+for file in adapters/*/adapter.json models.json mcp.json templates/project/state.json; do
     jq empty "$file" 2> /dev/null || fail "$file: invalid JSON"
 done
+jq -e '.schemaVersion == 1 and (.servers | type == "object" and length > 0) and ([.servers[] | (.name and .source and .license and .version and .command and (.args | type == "array") and .skill)] | all)' mcp.json > /dev/null \
+    || fail "mcp.json: invalid server catalog metadata"
 for adapter in adapters/*/adapter.json; do
     id="$(jq -r .id "$adapter")"
     [ "$id" = "$(basename "$(dirname "$adapter")")" ] || fail "$adapter: id '$id' does not match folder"
@@ -79,6 +81,8 @@ for adapter in adapters/*/adapter.json; do
     jq -e '.verification == "maintainer-verified" or .verification == "documentation-verified"' "$adapter" > /dev/null \
         || fail "$adapter: verification must be 'maintainer-verified' or 'documentation-verified'"
     jq -e '.sessionModel.switchHint | type == "string" and length > 0' "$adapter" > /dev/null || fail "$adapter: missing sessionModel.switchHint"
+    jq -e '(.mcpConfig | type == "string") and (.mcpFormat == "" or .mcpFormat == "json-mcpServers" or .mcpFormat == "json-mcpServers-stdio" or .mcpFormat == "json-opencode" or .mcpFormat == "toml-mcp_servers")' "$adapter" > /dev/null \
+        || fail "$adapter: invalid mcpConfig or mcpFormat"
     for key in detect skillsDirs; do
         [ "$(grep -c "\"$key\":" "$adapter")" -eq 1 ] || fail "$adapter: '$key' must be on a single line"
     done

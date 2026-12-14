@@ -5,6 +5,8 @@
   "detect": ["~/.gemini/settings.json", "~/.gemini/oauth_creds.json"],
   "skillsDirs": ["~/.gemini/skills", "~/.agents/skills"],
   "agentsDir": "",
+  "mcpConfig": "~/.gemini/settings.json",
+  "mcpFormat": "json-mcpServers",
   "envHints": ["GEMINI_CLI"],
   "invocation": "In Gemini CLI, ask to use the tailor-new-project skill.",
   "projectInstructionsFile": "AGENTS.md",

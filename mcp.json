@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-12-14",
+  "policy": "All Tailor workflows stay 100% usable offline with zero required MCP servers. Optional MCP integrations are strictly opt-in, pinned to vetted releases with telemetry disabled, and never overwrite user-managed MCP entries.",
+  "servers": {
+    "chrome-devtools": {
+      "name": "Chrome DevTools",
+      "description": "Inspect live web pages, console errors, network requests, layout, and Core Web Vitals in a local Chrome browser.",
+      "source": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "license": "BSD-3-Clause",
+      "package": "chrome-devtools-mcp",
+      "version": "1.16.0",
+      "runtime": "node",
+      "minNodeMajor": 22,
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@1.16.0", "--no-usage-statistics"],
+      "skill": "browser-testing-with-devtools",
+      "safety": "Never read credentials or navigate to untrusted external URLs without explicit user confirmation; usage statistics are disabled via --no-usage-statistics."
+    }
+  }
+}

@@ -461,3 +461,72 @@ STUB
     [ "$("$TAILOR_HOME/bin/tailor" __agent-start)" = "$TAILOR_HOME/snapshots/v1.1.0" ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
 }
+
+@test "default install stays MCP-free and mcp list reports disabled chrome-devtools" {
+    mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode"
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.claude.json" ]
+    [ ! -e "$HOME/.codex/config.toml" ]
+    [ ! -e "$HOME/.config/opencode/opencode.json" ]
+    run "$CLI" mcp list
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"chrome-devtools"* ]]
+    [[ "$output" == *"[disabled]"* ]]
+}
+
+@test "opt-in MCP writes valid idempotent configs without clobbering user entries and uninstall removes only Tailor-managed ones" {
+    mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini/antigravity-cli" "$HOME/.gemini/config" \
+        "$HOME/.copilot/session-state" "$HOME/.config/opencode"
+
+    # Pre-existing unrelated user servers across tools
+    printf '{"mcpServers":{"my-server":{"command":"echo","args":["hi"]}}}\n' > "$HOME/.claude.json"
+    printf '[mcp_servers.my-codex]\ncommand = "echo"\nargs = ["ok"]\n' > "$HOME/.codex/config.toml"
+    # Pre-existing user-managed chrome-devtools in Antigravity must NEVER be overwritten or deleted
+    printf '{"mcpServers":{"chrome-devtools":{"command":"custom-chrome","args":[]}}}\n' > "$HOME/.gemini/config/mcp_config.json"
+
+    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" install --with-mcp chrome-devtools
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"skipping MCP 'chrome-devtools'"* ]]
+
+    # Claude Code JSON preserves my-server and adds pinned chrome-devtools with --no-usage-statistics
+    jq -e '.mcpServers["my-server"].command == "echo"' "$HOME/.claude.json"
+    jq -e '.mcpServers["chrome-devtools"].type == "stdio" and (.mcpServers["chrome-devtools"].args | index("--no-usage-statistics") != null)' "$HOME/.claude.json"
+
+    # Codex TOML preserves my-codex and appends fenced Tailor block
+    grep -q '^\[mcp_servers\.my-codex\]' "$HOME/.codex/config.toml"
+    grep -q '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml"
+    grep -q 'chrome-devtools-mcp@1.16.0' "$HOME/.codex/config.toml"
+
+    # OpenCode JSON uses verified mcp.servers.<name> format
+    jq -e '.mcp.servers["chrome-devtools"].type == "local" and (.mcp.servers["chrome-devtools"].command[0] == "npx")' "$HOME/.config/opencode/opencode.json"
+
+    # Copilot JSON uses mcpServers with type stdio
+    jq -e '.mcpServers["chrome-devtools"].type == "stdio"' "$HOME/.copilot/mcp-config.json"
+
+    # User-managed Antigravity chrome-devtools entry untouched
+    jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
+
+    # Idempotent second enable leaves single TOML block and valid JSON
+    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" mcp enable chrome-devtools
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml")" -eq 1 ]
+
+    # Disable removes only Tailor-managed entries, preserving user servers and user chrome-devtools
+    run "$CLI" mcp disable chrome-devtools
+    [ "$status" -eq 0 ]
+    jq -e '.mcpServers["my-server"].command == "echo" and (.mcpServers | has("chrome-devtools") | not)' "$HOME/.claude.json"
+    grep -q '^\[mcp_servers\.my-codex\]' "$HOME/.codex/config.toml"
+    ! grep -q '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml"
+    jq -e '.mcp.servers | has("chrome-devtools") | not' "$HOME/.config/opencode/opencode.json"
+    jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
+
+    # Re-enable then uninstall removes Tailor-managed entries cleanly too
+    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" mcp enable chrome-devtools
+    [ "$status" -eq 0 ]
+    run "$CLI" uninstall
+    [ "$status" -eq 0 ]
+    jq -e '.mcpServers["my-server"].command == "echo" and (.mcpServers | has("chrome-devtools") | not)' "$HOME/.claude.json"
+    ! grep -q '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml"
+    jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
+}
