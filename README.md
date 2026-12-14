@@ -175,8 +175,9 @@ checkpoint can continue with the version it started on.
   fixed order omitting unavailable ones; [core/project-readme.md](core/project-readme.md)), and offers
   missing community files during project setup or adoption ([core/open-source.md](core/open-source.md)).
 - **Three skill levels** — global skills shipped with Tailor; project skills for your technologies and code
-  style, taken from each technology's owner or generated from its latest official docs; and business skills
-  written from your interview.
+  style, taken from each technology's owner or generated from its latest official docs (with vetted,
+  open-license technology skills reused locally across projects via `~/.tailor/skill-catalog/`); and
+  business skills written from your interview.
 - **Quality gates & first-run CI** — formatter, clean locked install, build and analyzers with warnings as
   errors, tests (using empty-suite mode or a scaffold smoke test before the first feature), a readability
   review against the project's exemplar, security and accessibility reviews, OSV-Scanner and gitleaks,

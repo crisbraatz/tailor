@@ -74,24 +74,33 @@ the project's local test tool.
 
 ## Level 2: finding technology and style skills
 
-1. **Official source only**: the current owner of the technology (company or person). Example: .NET →
+1. **Check the local catalog first (technology skills only)**: before reading documentation or generating
+   a technology skill from scratch, resolve `<owner>/<technology>/<version-line>` in
+   `$TAILOR_HOME/skill-catalog/` ([skill-catalog.md](skill-catalog.md)). Reuse a fresh verified entry
+   (`<= 30 days`) with explicit per-project approval; for stale entries, check the pinned official source
+   with minimal traffic (or continue safely offline with freshness uncertainty disclosed). Never store
+   style skills, business skills, restricted licenses, or secrets in the catalog.
+2. **Official source only**: the current owner of the technology (company or person). Example: .NET →
    Microsoft, Angular → Google, Android → Google, Spring → Broadcom/the Spring team.
-2. **No official skill**: read the most recent official documentation and write the skill from it, with
+3. **No official skill**: read the most recent official documentation and write the skill from it, with
    links. Record the source URL(s), documentation version/edition, and access date (`YYYY-MM-DD`) in
    **both** `SOURCE.md` (`generatedFrom`, version, date) **and** a `## References` section inside
    `SKILL.md`.
-3. **Versions**: latest LTS → otherwise latest STS → never beta, RC or preview. Applies to every
+4. **Versions**: latest LTS → otherwise latest STS → never beta, RC or preview. Applies to every
    technology, framework, library and package.
-4. **Vetting before offering** (OWASP Agentic Skills Top 10): read the whole skill folder, including hidden
+5. **Vetting before offering** (OWASP Agentic Skills Top 10): read the whole skill folder, including hidden
    files, scripts and binaries. Reject skills that run network calls, touch credentials, or contain
-   instructions unrelated to their stated purpose. Pin the exact commit or version.
-5. **Present each skill** to the user one at a time: source, what it is for in plain words, and why the
-   project needs it. The user accepts or declines, and you wait for that answer before the next skill. A
-   skill without an explicit yes in this conversation is never stored, generated skills included.
-6. **License**: open licenses are copied into `.tailor/skills/tech|style/<name>/` with their license file.
-   Skills without an open license (for example skills bundled with Xcode) are **never committed**: store
-   only a reference in `.tailor/skills/references.json` (name, tool, tool version, export command) and
-   export them on each machine into `.tailor/skills/local/`.
+   instructions unrelated to their stated purpose. Pin the exact commit or version. After vetting an
+   open-licensed technology skill, store it atomically in `$TAILOR_HOME/skill-catalog/` so future projects
+   can reuse it without regenerating.
+6. **Present each skill** to the user one at a time: source, what it is for in plain words, and why the
+   project needs it (noting when a verified local catalog copy is reused). The user accepts or declines,
+   and you wait for that answer before the next skill. A skill without an explicit yes in this
+   conversation is never stored in the project, generated and cached skills included.
+7. **License**: open licenses are copied into `.tailor/skills/tech|style/<name>/` with their license file.
+   Skills without an open license (for example skills bundled with Xcode) are **never committed** and
+   **never placed in the local catalog**: store only a reference in `.tailor/skills/references.json`
+   (name, tool, tool version, export command) and export them on each machine into `.tailor/skills/local/`.
 
 Every level 2 skill folder carries `SOURCE.md`: origin URL, owner, license, pinned commit or documentation
 version, access/retrieval date (`YYYY-MM-DD`), and `generated: true|false`. When `generated: true`,

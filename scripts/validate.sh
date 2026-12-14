@@ -45,11 +45,12 @@ for file in skills/own/*/SKILL.md; do
     grep -qE 'Verified: [0-9]{4}-[0-9]{2}-[0-9]{2}' "$file" || fail "$file: references must record 'Verified: YYYY-MM-DD'"
 done
 
-# 2. Vendored groups carry license and source
+# 2. Vendored groups carry license and source; local skill catalog is never committed
 for group in skills/vendor/*/; do
     [ -f "$group/LICENSE" ] || fail "$group: missing LICENSE"
     [ -f "$group/SOURCE.md" ] || fail "$group: missing SOURCE.md"
 done
+[ ! -e skill-catalog ] || fail "skill-catalog: machine-local catalog must never be committed to Tailor"
 
 # 3. Markdown links inside tailor's own files resolve
 for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do

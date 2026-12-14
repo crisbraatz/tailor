@@ -45,7 +45,9 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 **Design and delivery changes**: if the feature needs a new technology, a new architectural element or a
 new design pattern, or changes an existing one, follow the global and project skills and ask one question
-per decision. New technology → find, vet and present level 2 skills as in `tailor-new-project` step 3.
+per decision. New technology → resolve from `$TAILOR_HOME/skill-catalog/` first
+([skill-catalog](~/.tailor/app/core/skill-catalog.md)), then find, vet, cache and present level 2 skills as
+in `tailor-new-project` step 3.
 Every approved change gets an ADR. If the feature introduces or changes delivery, code hosting, CI, or
 open-source distribution and relevant repository settings are still undecided
 ([migrations](~/.tailor/app/core/migrations.md)), confirm them one question at a time in plain outcome

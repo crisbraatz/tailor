@@ -7,6 +7,11 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Machine-local reusable catalog for vetted, open-license level 2 technology skills
+  (`$TAILOR_HOME/skill-catalog/`, `core/skill-catalog.md`, `scripts/skill-catalog.sh`,
+  `tests/skill-catalog.bats`) surviving Tailor automatic updates, with atomic locked writes, SHA-256
+  integrity verification, 30-day freshness window with offline disclosure, multi-version retention across
+  projects, and strict exclusions for style, business, secrets, and restricted-license skills.
 - Four technology-agnostic Level 1 skills in `skills/own/`: `cli-and-scripts` (`clig.dev`),
   `data-modeling-and-migrations` (Evolutionary Database Design / Expand-Contract),
   `resilience-and-integrations` (timeouts, retries with jitter, idempotency, circuit breakers, webhooks),
