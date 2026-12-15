@@ -7,6 +7,20 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Added
 
+- Human-intervention contract and standardized 4-part recovery format (`core/interventions.md`,
+  `scripts/check-interventions.sh`, `tests/interventions.bats`) distinguishing protected explicit gates
+  (brand approval, removals/destructive data changes, machine permissions, protected Git boundaries, and
+  explicit Level 2 skill consent) from contextual decisions and non-blocking notices.
+- Machine-level preferences (`$TAILOR_HOME/preferences.json`) storing `profile` (`layperson` /
+  `professional`) and local skill-catalog opt-in (`skillCatalog: true|false`), asked once on the first
+  project (or first project after upgrading) instead of repeated on every repository.
+- On-the-spot condensed vs. one-by-one review option whenever presenting 2+ Level 2 skills (with upfront
+  local-catalog reuse notice), 2+ acceptance criteria, or 2+ threat-modeling items (single items always
+  show full details directly; review-style choice is never saved across projects).
+- Fact reuse without re-asking unambiguous stated answers in `core/interview.md`, simplified default
+  `local + production` environments for simple/solo projects, index-only feature reads in
+  `tailor-add-feature`, and most-recent-first **Top 10** feature lookup (with exact-match shortcut on
+  `tailor-change-feature`) in `project.md` → `## Features`.
 - Context size budgets (`core/state.md`, `core/resume.md`, `core/tiers.md`, `templates/project/project.md`,
   all four `tailor-worker` templates, `scripts/check-context-budget.sh`, `tests/context-budget.bats`)
   capping `.tailor/project.md` (`<= 16 KB`, rolling last-20 History rows, compact 1-line Feature index),

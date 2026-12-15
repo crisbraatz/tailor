@@ -33,7 +33,9 @@ system copy.
 
 ## Failures
 
-At most two attempts for any failure; then stop and explain (see [pipeline.md](pipeline.md)).
+At most two attempts for any failure; then record the checkpoint and stop using the 4-part recovery
+format in [interventions.md](interventions.md#standardized-recovery-format) (see also
+[pipeline.md](pipeline.md)).
 
 ## Credentials and delivery
 

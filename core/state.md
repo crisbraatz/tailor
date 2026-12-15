@@ -74,6 +74,9 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 - `initialized` becomes `true` only when `tailor-new-project` or `tailor-adopt-project` finishes
   successfully. Every other command except `tailor`, `tailor-resume-session` and `tailor-save-mode`
   refuses to run without it.
+- `profile`: machine-level `$TAILOR_HOME/preferences.json` → `profile` (`layperson` or `professional`;
+  [interventions.md](interventions.md)) is the primary source; `.tailor/state.json` → `profile` is kept
+  for backward compatibility with older projects.
 - `saveMode`: `main` (direct commits on `repository.defaultBranch`) or `branch` (one branch per command
   from `repository.defaultBranch`; see [git.md](git.md)).
 - `readmeAudience`: primary reader of `README.md` — `end-user`, `developer`, `operator`, `contributor`,
@@ -115,8 +118,10 @@ Sections, in this order. Keep it current at the end of every successful command.
    file, CI verification status (local parity verified; remote status verified, unverified, or not
    applicable) and any pinned-version compatibility exceptions, deploy pipeline file, link to the deploy
    guide, and link to the repository protection guide (when a remote exists).
-6. **Features**: one concise line per delivered feature, linking to `features/<slug>.md` (keep full flows,
-   acceptance criteria, and verification ledgers inside `features/<slug>.md`, loaded on demand).
+6. **Features**: one concise line per delivered feature ordered **most recently created or changed
+   first**, linking to `features/<slug>.md` with the last-changed date `(YYYY-MM-DD)` and a short summary.
+   Keep full flows, acceptance criteria, and verification ledgers inside `features/<slug>.md`, loaded on
+   demand.
 7. **Pending**: inherited warnings baseline and the readability debt list (file, rule, short fix).
 8. **History**: one line per finished command (date, command, summary), keeping at most the **20 most
    recent entries** (older history lives in `git log`; trimming old rows never drops current stack,

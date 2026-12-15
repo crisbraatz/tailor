@@ -106,8 +106,9 @@ Run in this order. A gate that fails sends the work back to execution; see the a
 At most **two attempts** for any failure (failing test, broken build, tool that does not install, gate
 that rejects, or missing acceptance proof). Every fix counts, including a fix made after the user reports
 the output of a command they ran for you; the same failure coming back after two fixes means stop and ask.
-Then stop and ask the user — plain words for a layperson; error, likely cause and options for a
-professional. Record the failure in the checkpoint first.
+Record the failure in the checkpoint first, then stop and report using the standardized 4-part recovery
+format in [interventions.md](interventions.md#standardized-recovery-format) (where we stopped, what
+already succeeded, why it stopped adapted to `profile`, and concrete next options with one recommended).
 
 ## 6. Save
 

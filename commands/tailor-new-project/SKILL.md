@@ -27,12 +27,19 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 **Exactly one question per message**, never several in one message, each with a recommendation when there are options; checkpoint after each answer ([interview](~/.tailor/app/core/interview.md)). Order:
 
-1. **Profile** (always asked): is the user a layperson in technology or a professional? Recommend layperson
-   unless the user's own words already show technical background; explaining too simply is the safer mistake.
-2. **Business**: goal, audience, problem, restrictions. Follow up only until you can explain the business in
-   three sentences. Do not collect a feature list.
+1. **Profile** (machine preference, asked once): check `$TAILOR_HOME/preferences.json` → `profile` first
+   ([interventions](~/.tailor/app/core/interventions.md)). If already set, reuse it without asking again.
+   Only if unset, ask whether the user is a layperson in technology or a professional (recommend layperson
+   unless the user's own words already show technical background) and save it to
+   `$TAILOR_HOME/preferences.json`.
+2. **Business**: goal, audience, problem, restrictions. Reuse any unambiguous facts already stated in the
+   user's opening prompt without re-asking them ([interview](~/.tailor/app/core/interview.md)). Follow up
+   only until you can explain the business in three sentences. Do not collect a feature list.
 3. **Volume**: users, transactions, data size, growth expectation. This guides architecture and services.
-4. **Environments**: only local and production, or more (for example development, staging, production)?
+4. **Environments**: for simple, solo, static-site, or CLI projects with low volume, default to `local`
+   and `production` (confirmed in the final summary) without a separate question. Ask a dedicated
+   environments question (for example `development`, `staging`, `production`) only for server/API products
+   with medium-high volume, a team, or when the user mentions staging/testing environments.
 5. **Product purpose and license** (always asked, even for a small or personal project): commercial closed
    source, open source, internal use, personal, … → suggest the most fitting license. Keep product
    purpose and license distinct from repository visibility and product availability (explain the
@@ -86,22 +93,30 @@ host, default branch, visibility, recommended protections, and save mode — and
 
 ## 3. Project skills (level 2) and business skills (level 3)
 
-1. For each technology, check the machine-local catalog (`$TAILOR_HOME/skill-catalog/`,
-   [skill-catalog](~/.tailor/app/core/skill-catalog.md)) first before reading documentation or generating
-   from scratch; for misses or stale entries (`> 30 days`) and for the code style of each
-   language/framework, follow [skills](~/.tailor/app/core/skills.md): official owner only, otherwise
-   generate from the latest official docs; vet the whole folder; pin the version. Store newly vetted
-   open-license technology skills atomically in the local catalog (never style, business, restricted
-   licenses, or secrets).
-2. Present each skill to the user, one at a time: source (noting when a verified local catalog copy is
-   reused or when offline freshness could not be checked), what it is for in plain words, why the project
-   needs it. Wait for the answer to each one; a skill the user did not accept in this conversation is never
-   stored in the project, even a generated or cached one. Store accepted ones in `.tailor/skills/tech/` or
-   `.tailor/skills/style/` with `SOURCE.md` (and `## References` when generated).
-   Skills without an open license: reference only, exported to `.tailor/skills/local/` (never placed in the
-   local catalog).
-3. Every style skill follows the mandatory format in [readability](~/.tailor/app/core/readability.md).
-4. Write the business skills in `.tailor/skills/business/` from the business summary: goal, glossary,
+1. **Local catalog opt-in** (machine preference, asked once): check `$TAILOR_HOME/preferences.json` →
+   `skillCatalog` ([interventions](~/.tailor/app/core/interventions.md)). If unset, ask once whether
+   Tailor may store and reuse vetted open-license technology skills across projects on this computer, and
+   save the answer in `$TAILOR_HOME/preferences.json`.
+2. For each technology, check `$TAILOR_HOME/skill-catalog/` when `skillCatalog` is `true`
+   ([skill-catalog](~/.tailor/app/core/skill-catalog.md)) first before reading documentation or generating
+   from scratch; for misses, stale entries (`> 30 days`), when `skillCatalog` is `false`, and for the code
+   style of each language/framework, follow [skills](~/.tailor/app/core/skills.md): official owner only,
+   otherwise read live official docs for the exact latest LTS/STS release; vet the whole folder; pin the
+   version. Store newly vetted open-license technology skills atomically in the local catalog only when
+   `skillCatalog` is `true` (never style, business, restricted licenses, or secrets).
+3. Present skills for explicit approval ([interventions](~/.tailor/app/core/interventions.md)):
+   - **1 skill**: present full details (source, what it is for in plain words, why the project needs it,
+     noting if already verified in the local catalog or if offline freshness could not be checked) and
+     wait for approval.
+   - **2+ skills**: announce upfront when any proposed skills are already verified in the local catalog,
+     then offer a choice between a **condensed list (all at once)** (approve all or exclude items) and
+     **one by one with full details**. Never persist this review-style choice across projects.
+   A skill the user did not explicitly accept in this conversation is never stored in the project, even a
+   generated or cached one. Store accepted ones in `.tailor/skills/tech/` or `.tailor/skills/style/` with
+   `SOURCE.md` (and `## References` when generated). Skills without an open license: reference only,
+   exported to `.tailor/skills/local/` (never placed in the local catalog).
+4. Every style skill follows the mandatory format in [readability](~/.tailor/app/core/readability.md).
+5. Write the business skills in `.tailor/skills/business/` from the business summary: goal, glossary,
    business rules, main entities.
 
 ## 4. Plan

@@ -56,8 +56,10 @@ beyond the last 20 preserves every fact needed for resume and adoption.
 ## Resuming
 
 1. Read `lock.json`, `checkpoint.json`, `interview.md` and `plan.md`.
-2. Tell the user in one or two sentences where things stopped ("You were on question 7 of the new project
-   interview, about the frontend").
+2. Report concisely using the recovery framing in [interventions.md](interventions.md#standardized-recovery-format):
+   where things stopped and what is already saved ("You were on question 7 of the new project interview,
+   about the frontend; your earlier answers are saved"). Never re-ask facts already recorded in
+   `interview.md` or already confirmed in `brandApproval`/`screenApproval`.
 3. Update `lock.json` → `tool` to the current tool.
 4. Continue from `next`, following the original command's skill. If `plan.md` contains legacy tier labels
    (`high`, `medium`, `low`), map `high` to `plan` and `medium`/`low` to `execute` ([tiers.md](tiers.md)).

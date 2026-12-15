@@ -16,7 +16,11 @@ Same as `tailor-add-feature` step 0.
 ## 1. Guard
 
 - `initialized: true` is required.
-- Confirm which feature from `project.md` → Features is meant (one question, candidates listed).
+- Read ONLY `project.md` → `## Features` first (ordered most recently created or changed first) — never
+  open every file under `features/`. Show all features if `<= 10`, or the **Top 10 most recent** (plus
+  any keyword matches) with a clear note that the user can name an older feature. Because removal is
+  destructive, always confirm the exact target feature explicitly before opening `features/<slug>.md` and
+  running the impact analysis.
 - Create the lock and checkpoint.
 
 ## 2. Impact analysis and interview

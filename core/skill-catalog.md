@@ -6,6 +6,10 @@ Tailor does not re-read documentation or regenerate identical guidance (for exam
 
 ## Location and boundaries
 
+- **Opt-in preference**: controlled by `$TAILOR_HOME/preferences.json` → `skillCatalog` (`true` or
+  `false`, asked once on the first project or first project after upgrading; see
+  [interventions.md](interventions.md)). When `skillCatalog` is `false`, Tailor does not read or write
+  this directory.
 - **Path**: `$TAILOR_HOME/skill-catalog/` (default `~/.tailor/skill-catalog/`; Windows:
   `%USERPROFILE%\.tailor\skill-catalog\`).
 - **Survives updates**: lives outside `$TAILOR_HOME/app/`, so Tailor's automatic updates replace `app/`

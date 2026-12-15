@@ -46,8 +46,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 **Exactly one question per message**, never several in one message, each with a recommendation when there are options; checkpoint after each answer:
 
-1. Profile (layperson or professional). Recommend layperson unless the user's own words already show
-   technical background.
+1. Profile (machine preference, asked once): check `$TAILOR_HOME/preferences.json` → `profile` first
+   ([interventions](~/.tailor/app/core/interventions.md)). Reuse it if already set; ask only if unset
+   (recommend layperson unless the user's own words already show technical background) and save it to
+   `$TAILOR_HOME/preferences.json`.
 2. Confirm or correct each section of the draft, one at a time, starting with the business summary.
 3. Product purpose (license suggestion), product languages, environments, delivery (who uses the product
    and how they get it), and code repository context — when the code does not answer them. If the remote
@@ -70,10 +72,10 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 ## 3. Skills
 
-- Level 2: resolve reusable technology skills from `$TAILOR_HOME/skill-catalog/` first
-  ([skill-catalog](~/.tailor/app/core/skill-catalog.md)), then find, vet, cache (open-license tech skills
-  only) and present technology and style skills exactly as `tailor-new-project` step 3, for the stack
-  actually in use.
+- Level 2: check `$TAILOR_HOME/preferences.json` → `skillCatalog` (asking once if unset), then find, vet,
+  optionally cache (open-license tech skills only when `skillCatalog` is `true`), and present technology
+  and style skills (full detail for 1 skill; condensed vs. one-by-one choice for 2+ skills) exactly as
+  `tailor-new-project` step 3, for the stack actually in use.
 - Level 3: write business skills from the confirmed business summary and features.
 
 ## 4. Inherited warnings

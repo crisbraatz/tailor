@@ -31,7 +31,7 @@
 
 ## Features
 
-<!-- One concise line per delivered feature linking to features/<slug>.md; keep details in the feature file. -->
+<!-- Ordered most recently created or changed first: link to features/<slug>.md with (YYYY-MM-DD) date and short summary; keep details in the feature file. -->
 
 ## Pending
 
