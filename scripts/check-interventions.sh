@@ -25,12 +25,24 @@ check_repo() {
         grep -Fq "$token" "$root/core/interventions.md" || fail "core/interventions.md: missing '$token'"
     done
 
-    # Machine preferences (profile, skillCatalog) wired across interview, skills, catalog, and new/adopt
+    # Machine preferences (profile, skillCatalog, optional MCP) wired across interview, skills, catalog, preferences, and new/adopt
     grep -Fq 'preferences.json' "$root/core/interview.md" || fail "core/interview.md: missing preferences.json profile rule"
     grep -Fq 'skillCatalog' "$root/core/skills.md" || fail "core/skills.md: missing skillCatalog opt-in rule"
     grep -Fq 'skillCatalog' "$root/core/skill-catalog.md" || fail "core/skill-catalog.md: missing skillCatalog opt-in rule"
     grep -Fq 'preferences.json' "$root/commands/tailor-new-project/SKILL.md" || fail "tailor-new-project: missing machine preferences check"
+    grep -Fq 'mcp-state.json' "$root/commands/tailor-new-project/SKILL.md" || fail "tailor-new-project: missing one-time optional MCP check"
     grep -Fq 'preferences.json' "$root/commands/tailor-adopt-project/SKILL.md" || fail "tailor-adopt-project: missing machine preferences check"
+    grep -Fq 'mcp-state.json' "$root/commands/tailor-adopt-project/SKILL.md" || fail "tailor-adopt-project: missing one-time optional MCP check"
+    for cmd in tailor-add-feature tailor-update-skills tailor-update-stack; do
+        grep -Fq 'skillCatalog' "$root/commands/$cmd/SKILL.md" || fail "$cmd: must check skillCatalog opt-in before using local catalog"
+    done
+
+    # Unified tailor-preferences command replaces retired tailor-save-mode
+    [ -f "$root/commands/tailor-preferences/SKILL.md" ] || fail "missing commands/tailor-preferences/SKILL.md"
+    [ ! -e "$root/commands/tailor-save-mode" ] || fail "commands/tailor-save-mode must be retired in favor of tailor-preferences"
+    for token in 'preferences.json' '__mcp' 'saveMode' 'readmeAudience'; do
+        grep -Fq "$token" "$root/commands/tailor-preferences/SKILL.md" || fail "tailor-preferences: missing '$token'"
+    done
 
     # Condensed vs one-by-one rule for 2+ items (never persisted across projects)
     grep -Fq 'Never save this review-style choice across projects' "$root/core/interventions.md" \

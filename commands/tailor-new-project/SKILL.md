@@ -32,40 +32,47 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    Only if unset, ask whether the user is a layperson in technology or a professional (recommend layperson
    unless the user's own words already show technical background) and save it to
    `$TAILOR_HOME/preferences.json`.
-2. **Business**: goal, audience, problem, restrictions. Reuse any unambiguous facts already stated in the
+2. **Optional MCP integrations** (machine preference, asked once): check `$TAILOR_HOME/mcp-state.json`
+   → `prompted` ([mcp](~/.tailor/app/core/mcp.md)). If already `true`, skip without asking again. Only on
+   the first project (or first project after upgrading to this version), ask once in plain words whether to
+   enable the optional Chrome DevTools MCP (`chrome-devtools`, for live browser inspection; recommend
+   skipping unless they want live browser inspection now, noting it can be toggled anytime with
+   `tailor-preferences`). If accepted, run `tailor __mcp enable chrome-devtools` and note that a new AI
+   session will pick up the browser tools; if declined, run `tailor __mcp mark-prompted`.
+3. **Business**: goal, audience, problem, restrictions. Reuse any unambiguous facts already stated in the
    user's opening prompt without re-asking them ([interview](~/.tailor/app/core/interview.md)). Follow up
    only until you can explain the business in three sentences. Do not collect a feature list.
-3. **Volume**: users, transactions, data size, growth expectation. This guides architecture and services.
-4. **Environments**: for simple, solo, static-site, or CLI projects with low volume, default to `local`
+4. **Volume**: users, transactions, data size, growth expectation. This guides architecture and services.
+5. **Environments**: for simple, solo, static-site, or CLI projects with low volume, default to `local`
    and `production` (confirmed in the final summary) without a separate question. Ask a dedicated
    environments question (for example `development`, `staging`, `production`) only for server/API products
    with medium-high volume, a team, or when the user mentions staging/testing environments.
-5. **Product purpose and license** (always asked, even for a small or personal project): commercial closed
+6. **Product purpose and license** (always asked, even for a small or personal project): commercial closed
    source, open source, internal use, personal, … → suggest the most fitting license. Keep product
    purpose and license distinct from repository visibility and product availability (explain the
    difference in plain words for a layperson). For open source, use
    [open-source.md](~/.tailor/app/core/open-source.md) to offer missing community files during the
    interview.
-6. **Product languages**: one or several? Several → internationalization in the architecture from the start.
-7. **Platforms**: web, mobile, desktop, API, CLI (one or more).
-8. **Brand and references**: the brand (always asked: existing brand placed as copies in `brand/` and
+7. **Product languages**: one or several? Several → internationalization in the architecture from the start.
+8. **Platforms**: web, mobile, desktop, API, CLI (one or more).
+9. **Brand and references**: the brand (always asked: existing brand placed as copies in `brand/` and
    normalized, or created by Tailor with immediate 3-option logo approval followed by final `brand/`
    assets — never HTML previews) and, when platforms include web, mobile or desktop, references by link
    or attachment, one question each, as in [design](~/.tailor/app/core/design.md).
-9. **Technologies**: ask whether Tailor may suggest them or the user will specify. Either way, decide
+10. **Technologies**: ask whether Tailor may suggest them or the user will specify. Either way, decide
    **one at a time**, only what the business needs: backend, frontend, database, messaging, cache,
    object storage, observability (proportional to the business), … For each: recommendation, why it
    fits the business and volume, main alternative, approval. Versions follow LTS → STS → never beta/RC.
    Recommend the version the policy picks, never the one already on the computer (for example a Python
    that came with the operating system); an older installed version is updated in step 5, with approval.
-10. **Architecture**: same flow, one decision at a time (for example modular monolith, clean architecture,
+11. **Architecture**: same flow, one decision at a time (for example modular monolith, clean architecture,
    vertical slices, DDD, microservices), justified by volume and team. Prefer architectures with
    well-documented use cases for this volume.
-11. **Delivery** (always asked): start with **who can use the product and how they get it** (for example
+12. **Delivery** (always asked): start with **who can use the product and how they get it** (for example
     anyone on the web, signed-in customers, internal team, or a downloadable app/package), then settle
     where the product will run (static hosting such as GitHub Pages, a VPS, a cloud provider, package
     registry, or local), worded for the user's `profile` without jargon for a layperson.
-12. **Code repository, visibility, and collaboration**: first inspect `git remote -v` and the default
+13. **Code repository, visibility, and collaboration**: first inspect `git remote -v` and the default
     branch ([git](~/.tailor/app/core/git.md)) without asking unnecessarily.
     - **Where the code will live**: if a single clear remote already exists on a recognized provider,
       record it. If the remote is absent, multiple/ambiguous, or on an unrecognized provider, ask **one
@@ -83,7 +90,7 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
       ([git](~/.tailor/app/core/git.md)). Present the recommended protections and save mode in the
       final summary to decide together with the user (speaking in outcomes, never narrating filenames;
       the user can always accept or keep direct saves to `defaultBranch`).
-13. **Load testing**: offer it as an optional stack only when the volume justifies it.
+14. **Load testing**: offer it as an optional stack only when the volume justifies it.
 
 Stop criterion: the brand is settled and you can choose technology, architecture, delivery, and
 repository policy. Derive `readmeAudience` from the answers already given (asking one focused follow-up

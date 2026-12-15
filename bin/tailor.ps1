@@ -203,6 +203,57 @@ function Confirm-Git {
 }
 # END git-check
 
+# BEGIN node-check (keep identical in install.ps1)
+function Get-NodeInstalledVersion {
+    $ErrorActionPreference = 'Continue'
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        return ''
+    }
+
+    $raw = (& node -v) 2>$null
+    return ConvertTo-PlainVersion "$raw"
+}
+
+function Confirm-NodeRuntime([int] $MinMajor = 22) {
+    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
+    $ErrorActionPreference = 'Continue'
+    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
+    if ($nodeCmd -and $npxCmd) {
+        $verText = Get-NodeInstalledVersion
+        $major = 0
+        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
+            return
+        }
+        Write-Info "Node.js $verText is installed, but Node.js LTS ($MinMajor+) with npx is required."
+    }
+    else {
+        Write-Info "Node.js LTS ($MinMajor+) with npx is required and is not installed."
+    }
+
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
+    }
+
+    $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
+    Write-Info "tailor would run: $installCmd"
+    Write-Info 'The Node.js installer may ask for administrator rights (a Windows UAC prompt).'
+    if (-not (Confirm-Action 'Install or update Node.js LTS now?')) {
+        Exit-Tailor 'Node.js LTS was not installed; nothing was changed.'
+    }
+    & winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) {
+        Exit-Tailor 'Node.js installation failed.'
+    }
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = "$machinePath;$userPath"
+    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
+        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
+    }
+}
+# END node-check
+
 function Get-CurrentVersion([string] $Directory = $AppDir) {
     $ErrorActionPreference = 'Continue'
     $versionFile = Join-Path $Directory 'VERSION'
@@ -345,7 +396,7 @@ function New-ClaudeSkill {
     }
 
     $name = Split-Path -Leaf $Source
-    if ($name -eq 'tailor' -or $name -eq 'tailor-save-mode') {
+    if ($name -eq 'tailor' -or $name -eq 'tailor-preferences') {
         New-TailorLink $Source $Destination $Links
         return
     }
@@ -621,40 +672,6 @@ function Save-McpState([bool] $Prompted, [string[]] $Enabled, [string[]] $Manage
     Move-Item -Path $tmp -Destination $McpStateFile -Force
 }
 
-function Confirm-NodeRuntime([int] $MinMajor = 22) {
-    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
-    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
-    if ($nodeCmd -and $npxCmd) {
-        $verText = (& node -v 2>$null | Out-String).Trim().TrimStart('v')
-        $major = 0
-        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
-            return
-        }
-        Write-Info "Node.js $verText is installed, but this optional MCP requires Node.js LTS ($MinMajor+)."
-    }
-    else {
-        Write-Info "Node.js LTS ($MinMajor+) with npx is required for this optional MCP and is not installed."
-    }
-
-    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
-    }
-
-    $installCmd = 'winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements'
-    Write-Info "tailor would run: $installCmd"
-    if (-not (Confirm-Action 'Install or update Node.js LTS now?')) {
-        Exit-Tailor 'Node.js LTS was not installed; MCP configuration was not changed.'
-    }
-    & winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements
-    if ($LASTEXITCODE -ne 0) {
-        Exit-Tailor 'Node.js installation failed.'
-    }
-    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
-    }
-}
-
 function Test-JsonProperty($Object, [string] $Name) {
     if ($null -eq $Object) { return $false }
     return $null -ne $Object.PSObject.Properties[$Name]
@@ -854,24 +871,6 @@ function Invoke-McpRemoveAllManaged {
     }
 }
 
-function Invoke-OptionalMcpPrompt {
-    $mcpState = Get-McpState
-    if ($mcpState.prompted) { return }
-    if ($env:TAILOR_ASSUME_YES -eq '1' -or $env:TAILOR_ASSUME_NO -eq '1') { return }
-    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected -or [Console]::IsOutputRedirected) { return }
-
-    Write-Info ''
-    Write-Info 'Optional MCP integration: Chrome DevTools lets your AI inspect live web pages (requires Node.js LTS).'
-    if (Confirm-Action 'Enable optional Chrome DevTools MCP now?') {
-        Save-McpState $true $mcpState.enabled $mcpState.managed
-        Invoke-McpCommand @('enable', 'chrome-devtools')
-    }
-    else {
-        Save-McpState $true $mcpState.enabled $mcpState.managed
-        Write-Info 'Skipped optional MCPs. You can enable them anytime with: tailor mcp enable chrome-devtools'
-    }
-}
-
 function Invoke-McpCommand([string[]] $Options = @()) {
     $optList = @($Options)
     $sub = if ($optList.Count -gt 0) { $optList[0] } else { 'list' }
@@ -890,9 +889,9 @@ function Invoke-McpCommand([string[]] $Options = @()) {
         }
         'enable' {
             $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
-            if (-not $server) { Exit-Tailor 'usage: tailor mcp enable <server>' }
+            if (-not $server) { Exit-Tailor 'usage: tailor __mcp enable <server>' }
             if (-not (Test-JsonProperty $registry.servers $server)) {
-                Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+                Exit-Tailor "unknown MCP server '$server'. Run 'tailor __mcp list' to see available servers."
             }
             $spec = $registry.servers.$server
             if ($spec.runtime -eq 'node') {
@@ -905,16 +904,19 @@ function Invoke-McpCommand([string[]] $Options = @()) {
         }
         'disable' {
             $server = if ($optList.Count -ge 2) { $optList[1] } else { '' }
-            if (-not $server) { Exit-Tailor 'usage: tailor mcp disable <server>' }
+            if (-not $server) { Exit-Tailor 'usage: tailor __mcp disable <server>' }
             if (-not (Test-JsonProperty $registry.servers $server)) {
-                Exit-Tailor "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+                Exit-Tailor "unknown MCP server '$server'. Run 'tailor __mcp list' to see available servers."
             }
             $newEnabled = @($mcpState.enabled | Where-Object { $_ -ne $server })
             Save-McpState $true $newEnabled $mcpState.managed
             Sync-EnabledMcp
         }
+        'mark-prompted' {
+            Save-McpState $true $mcpState.enabled $mcpState.managed
+        }
         default {
-            Exit-Tailor "unknown mcp subcommand '$sub' (use: list, enable <server>, disable <server>)"
+            Exit-Tailor "unknown __mcp subcommand '$sub' (use: list, enable <server>, disable <server>, mark-prompted)"
         }
     }
 }
@@ -929,32 +931,15 @@ function Test-GitRequirement {
 }
 
 function Invoke-Install([string[]] $Options = @()) {
-    $withMcp = New-Object System.Collections.Generic.List[string]
-    if ($Options) {
-        for ($i = 0; $i -lt $Options.Count; $i++) {
-            if ($Options[$i] -eq '--with-mcp') {
-                if (($i + 1) -ge $Options.Count) { Exit-Tailor '--with-mcp requires a server name' }
-                $i++
-                $withMcp.Add($Options[$i])
-            }
-            else {
-                Exit-Tailor "unknown option for install: $($Options[$i])"
-            }
-        }
+    if ($Options -and $Options.Count -gt 0) {
+        Exit-Tailor "unknown option for install: $($Options[0])"
     }
     Test-GitRequirement
+    Confirm-NodeRuntime 22
     New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
     Add-TailorToPath
     Update-TailorLink
-    if ($withMcp.Count -gt 0) {
-        foreach ($srv in $withMcp) {
-            Invoke-McpCommand @('enable', $srv)
-        }
-    }
-    else {
-        Sync-EnabledMcp
-        Invoke-OptionalMcpPrompt
-    }
+    Sync-EnabledMcp
     Write-Info "tailor $(Get-CurrentVersion) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
@@ -1170,7 +1155,10 @@ function Invoke-Version([string[]] $Options) {
         Write-Info "tailor $version"
         Write-Info "os: $([Environment]::OSVersion.VersionString)"
         Write-Info "powershell: $($PSVersionTable.PSVersion)"
+        $nodeVersion = Get-NodeInstalledVersion
+        if (-not $nodeVersion) { $nodeVersion = 'not-installed' }
         Write-Info "git: $(Get-GitInstalledVersion)"
+        Write-Info "node: $nodeVersion"
         Write-Info "home: $TailorHome"
         Write-Info "targets: $targets"
         Write-Info 'Copy this report into an issue if you need help. tailor never sends it anywhere.'
@@ -1186,11 +1174,10 @@ Usage: tailor <command>
 
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
-  mcp         Manage optional MCP integrations (list, enable <name>, disable <name>).
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
-The AI commands (tailor, tailor-new-project, ...) run inside your AI tool, not here.
+The AI commands (tailor, tailor-new-project, tailor-preferences, ...) run inside your AI tool, not here.
 '@
 }
 
@@ -1225,14 +1212,13 @@ if ($AppDir -eq (Join-Path $TailorHome 'app.old') -and -not (Test-Path -LiteralP
 
 switch ($Command) {
     'install' { Invoke-Install $Arguments }
-    'mcp' { Invoke-McpCommand $Arguments }
+    '__mcp' { Invoke-McpCommand $Arguments }
     '__agent-start' { Invoke-AgentPreflight $Arguments }
     'uninstall' { Invoke-Uninstall }
     { $_ -in @('version', '--version', '-v') } { Invoke-Version $Arguments }
     'relink' {
         Update-TailorLink
         Sync-EnabledMcp
-        Invoke-OptionalMcpPrompt
     }
     { $_ -in @('help', '--help', '-h', '') } { Show-Usage }
     default {

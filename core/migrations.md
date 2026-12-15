@@ -48,8 +48,8 @@ or new metadata files inside `.tailor/` without breaking older projects:
    undecided defaults. Ask about an undecided setting — one question at a time, adapted to `profile`,
    and phrased in outcomes rather than filenames — only when the current command depends on that
    decision:
-   - `tailor-save-mode`: when repository visibility, collaboration, or protection policy is still
-     undecided.
+   - `tailor-preferences`: when switching `saveMode` and repository visibility, collaboration, or
+     protection policy is still undecided.
    - `tailor-add-feature` or `tailor-change-feature`: when the change introduces or modifies delivery,
      code hosting, CI, or open-source distribution and related repository settings are still undecided;
      when refreshing `README.md` and `readmeAudience` is `"unknown"` and cannot be derived clearly from

@@ -32,10 +32,12 @@ or framework get an ADR.
 Follow [pipeline](~/.tailor/app/core/pipeline.md) with `deprecation-and-migration`:
 
 1. Upgrade one approved item at a time, following the official migration guide.
-2. Update the matching level 2 skills to the new version ([skills](~/.tailor/app/core/skills.md)): resolve
-   the target version line from `$TAILOR_HOME/skill-catalog/` first
-   ([skill-catalog](~/.tailor/app/core/skill-catalog.md)), vet and cache the new version line if missing,
-   and keep older supported version lines intact in the catalog for other projects still pinned to them.
+2. Update the matching level 2 skills to the new version ([skills](~/.tailor/app/core/skills.md)): check
+   `$TAILOR_HOME/preferences.json` → `skillCatalog` first; only when `true`, resolve the target version
+   line from `$TAILOR_HOME/skill-catalog/` ([skill-catalog](~/.tailor/app/core/skill-catalog.md)) and
+   atomically cache the new version line if missing (keeping older supported version lines intact in the
+   catalog for other projects still pinned to them). When `skillCatalog` is `false`, skip reading and
+   writing the local catalog.
 3. Run **all** gates and the **full regression suite** after each item. Two failed attempts on an item →
    revert that item, explain, and ask whether to continue with the others.
 

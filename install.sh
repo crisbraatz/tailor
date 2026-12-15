@@ -3,7 +3,7 @@
 # Usage: curl -fsSL https://raw.githubusercontent.com/crisbraatz/tailor/main/install.sh | sh
 #
 # What it does, in order:
-#   1. Checks git (asks before installing or updating it; stops if you say no).
+#   1. Checks git and Node.js LTS (asks before installing or updating them; stops if you say no).
 #   2. Downloads the latest tailor release into ~/.tailor/app.
 #   3. Runs `tailor install`, which adds tailor to your PATH and links it into your AI tools.
 # It sends nothing anywhere and never touches your projects.
@@ -169,6 +169,64 @@ ensure_git() {
 }
 # END git-check
 
+# BEGIN node-check (keep identical in install.sh)
+node_installed_version() {
+    node -v 2> /dev/null | sed -e 's/^v//' -e 's/[^0-9.].*$//' -e 's/\.$//'
+}
+
+node_install_command() {
+    case "$(uname -s)" in
+        Darwin)
+            if command -v brew > /dev/null 2>&1; then
+                echo "brew install node"
+            fi
+            ;;
+        Linux)
+            if command -v apt-get > /dev/null 2>&1; then
+                echo "sudo apt-get update && sudo apt-get install -y nodejs npm"
+            elif command -v dnf > /dev/null 2>&1; then
+                echo "sudo dnf install -y nodejs npm"
+            elif command -v pacman > /dev/null 2>&1; then
+                echo "sudo pacman -S --noconfirm nodejs npm"
+            elif command -v zypper > /dev/null 2>&1; then
+                echo "sudo zypper --non-interactive install nodejs npm"
+            fi
+            ;;
+    esac
+}
+
+ensure_node_lts() {
+    min_major="${1:-22}"
+    [ "${TAILOR_SKIP_NODE_CHECK:-}" = "1" ] && return 0
+    install_cmd="$(node_install_command)"
+    if command -v node > /dev/null 2>&1 && command -v npx > /dev/null 2>&1; then
+        node_ver="$(node_installed_version)"
+        node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
+        if [ -n "$node_major" ] && [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
+            return 0
+        fi
+        say "Node.js $node_ver is installed, but Node.js LTS ($min_major+) with npx is required."
+    else
+        say "Node.js LTS ($min_major+) with npx is required and is not installed."
+    fi
+    [ -n "$install_cmd" ] || die "no supported package manager found; install Node.js LTS ($min_major+) manually and run again."
+    say "tailor would run: $install_cmd"
+    case "$install_cmd" in
+        sudo*) say "This needs administrator rights: your system will ask for your password." ;;
+    esac
+    confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; nothing was changed."
+    sh -c "$install_cmd" || die "Node.js installation failed."
+    if ! command -v node > /dev/null 2>&1 || ! command -v npx > /dev/null 2>&1; then
+        die "node/npx is still not available; open a new terminal and run again."
+    fi
+    node_ver="$(node_installed_version)"
+    node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
+    if [ -z "$node_major" ] || ! [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
+        warn "Node.js ${node_ver:-unknown} is the newest your system package manager offers; Node.js LTS ($min_major+) is recommended for optional MCP servers."
+    fi
+}
+# END node-check
+
 # Download one release tag without a full clone (a shallow clone of an annotated tag prints a warning).
 fetch_release() {
     rm -rf "$1"
@@ -180,6 +238,7 @@ fetch_release() {
 main() {
     say "Installing tailor into $TAILOR_HOME"
     ensure_git
+    ensure_node_lts 22
     cli="$TAILOR_HOME/app/bin/tailor"
     if [ ! -x "$cli" ] && [ -x "$TAILOR_HOME/app.old/bin/tailor" ]; then
         cli="$TAILOR_HOME/app.old/bin/tailor"

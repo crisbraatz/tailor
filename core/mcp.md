@@ -6,19 +6,20 @@ servers**. Optional MCP integrations are strictly **opt-in** and managed from th
 
 ## How opt-in works
 
-- **Default / non-interactive install**: installs zero MCP servers. Only `git` is required.
-- **Interactive first install or first upgrade**: Tailor asks once whether to enable optional MCPs (today
-  `chrome-devtools`) and records the choice in `~/.tailor/mcp-state.json` so it does not ask again.
-- **Terminal management anytime**:
-  - `tailor mcp list` — list available optional MCP servers and their status.
-  - `tailor mcp enable <name>` — check runtime prerequisites (asking permission before installing or
-    updating Node.js LTS when required), write the pinned server config into every detected AI tool's
-    native MCP file, and record Tailor-managed entries in `~/.tailor/mcp-state.json`.
-  - `tailor mcp disable <name>` — remove only Tailor-managed entries for `<name>`.
-  - `tailor install --with-mcp <name>` — scripted opt-in during installation.
+- **Default install stays MCP-free**: `tailor install` checks `git` and Node.js LTS (`22+`, asking before
+  installing or updating either) so the runtime is ready, and links zero MCP servers by default.
+- **First project / first project after upgrade**: during `tailor-new-project` or `tailor-adopt-project`,
+  if `~/.tailor/mcp-state.json` → `prompted` is unset or `false`, Tailor asks **once** in plain words
+  whether to enable optional MCPs (today `chrome-devtools`) and records the choice in
+  `~/.tailor/mcp-state.json` so it does not ask again.
+- **Manage anytime in `tailor-preferences`**: run the AI command `tailor-preferences` to view and toggle
+  optional MCP integrations (behind the scenes, Tailor invokes the hidden internal CLI plumbing
+  `tailor __mcp list|enable|disable|mark-prompted` to write atomic native configs into every detected AI
+  tool and track only Tailor-managed entries in `~/.tailor/mcp-state.json`). After enabling or disabling an
+  MCP, open a new AI session so the tool reloads its MCP server list.
 - **Never overwrite user-managed MCP entries**: if a tool's MCP config already defines a server with the
   same name that Tailor did not create, Tailor skips it with a warning and never modifies or deletes it
-  on `disable` or `uninstall`.
+  when disabling or running `tailor uninstall`.
 
 ## Supported adapter config map
 
@@ -36,7 +37,8 @@ servers**. Optional MCP integrations are strictly **opt-in** and managed from th
 
 - **Package**: `chrome-devtools-mcp@1.16.0` ([ChromeDevTools/chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp), BSD-3-Clause).
 - **Telemetry disabled**: always launched with `--no-usage-statistics`.
-- **Prerequisite**: Node.js LTS (`22+`) with `npx` — checked only when enabling a Node-based MCP.
+- **Prerequisite**: Node.js LTS (`22+`) with `npx` — checked upfront by Tailor's installer and CLI (and
+  verified again before enabling a Node-based MCP).
 - **Skill gating**: load `browser-testing-with-devtools` **only** when `chrome-devtools` MCP tools are
   actually available in the current session (or configured in `~/.tailor/mcp-state.json`); otherwise use
   the project's local test tool for screenshots and checks.

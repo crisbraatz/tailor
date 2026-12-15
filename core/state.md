@@ -72,7 +72,7 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 ```
 
 - `initialized` becomes `true` only when `tailor-new-project` or `tailor-adopt-project` finishes
-  successfully. Every other command except `tailor`, `tailor-resume-session` and `tailor-save-mode`
+  successfully. Every other command except `tailor`, `tailor-resume-session`, and `tailor-preferences`
   refuses to run without it.
 - `profile`: machine-level `$TAILOR_HOME/preferences.json` → `profile` (`layperson` or `professional`;
   [interventions.md](interventions.md)) is the primary source; `.tailor/state.json` → `profile` is kept

@@ -2,7 +2,7 @@
 # Usage (PowerShell): irm https://raw.githubusercontent.com/crisbraatz/tailor/main/install.ps1 | iex
 #
 # What it does, in order:
-#   1. Checks git (asks before installing or updating it; stops if you say no).
+#   1. Checks git and Node.js LTS (asks before installing or updating them; stops if you say no).
 #   2. Downloads the latest tailor release into %USERPROFILE%\.tailor\app.
 #   3. Runs `tailor install`, which adds tailor to your PATH and links it into your AI tools.
 # It sends nothing anywhere and never touches your projects.
@@ -180,8 +180,60 @@ function Confirm-Git {
 }
 # END git-check
 
+# BEGIN node-check (keep identical in install.ps1)
+function Get-NodeInstalledVersion {
+    $ErrorActionPreference = 'Continue'
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        return ''
+    }
+
+    $raw = (& node -v) 2>$null
+    return ConvertTo-PlainVersion "$raw"
+}
+
+function Confirm-NodeRuntime([int] $MinMajor = 22) {
+    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
+    $ErrorActionPreference = 'Continue'
+    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
+    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
+    if ($nodeCmd -and $npxCmd) {
+        $verText = Get-NodeInstalledVersion
+        $major = 0
+        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
+            return
+        }
+        Write-Info "Node.js $verText is installed, but Node.js LTS ($MinMajor+) with npx is required."
+    }
+    else {
+        Write-Info "Node.js LTS ($MinMajor+) with npx is required and is not installed."
+    }
+
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
+    }
+
+    $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
+    Write-Info "tailor would run: $installCmd"
+    Write-Info 'The Node.js installer may ask for administrator rights (a Windows UAC prompt).'
+    if (-not (Confirm-Action 'Install or update Node.js LTS now?')) {
+        Exit-Tailor 'Node.js LTS was not installed; nothing was changed.'
+    }
+    & winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) {
+        Exit-Tailor 'Node.js installation failed.'
+    }
+    $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = "$machinePath;$userPath"
+    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
+        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
+    }
+}
+# END node-check
+
 Write-Info "Installing tailor into $TailorHome"
 Confirm-Git
+Confirm-NodeRuntime 22
 
 $app = Join-Path $TailorHome 'app'
 $cli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
