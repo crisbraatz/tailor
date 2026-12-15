@@ -3,9 +3,11 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import InterviewDemo from "../../components/InterviewDemo.astro";
 import ProcessFlow from "../../components/ProcessFlow.astro";
 import Installation from "../../components/Installation.astro";
-import ToolMarquee from "../../components/ToolMarquee.astro";
+import ToolShowcase from "../../components/ToolShowcase.astro";
 import BenefitIcon from "../../components/BenefitIcon.astro";
+import FlipCard from "../../components/FlipCard.astro";
 import { homeContent } from "../../content/home";
+import { whyContent } from "../../content/why";
 import { shellCopy } from "../../content/shell";
 import { localizedPaths, localPath, publicPath } from "../../lib/site";
 import type { SiteLocale } from "../../lib/site";
@@ -16,7 +18,10 @@ interface Props {
 }
 const { locale } = Astro.props;
 const copy = homeContent[locale];
-const source = "https://github.com/crisbraatz/tailor/tree/gh-pages";
+const why = whyContent[locale];
+const docs = localPath(locale, "technical");
+const repository = "https://github.com/crisbraatz/tailor";
+const source = `${repository}/tree/gh-pages`;
 ---
 
 <SiteLayout
@@ -26,12 +31,10 @@ const source = "https://github.com/crisbraatz/tailor/tree/gh-pages";
   description={copy.description}
 >
   <section class="hero drafting-surface">
-    <div class="wrap hero-layout">
+    <div class="wrap hero-inner hero-layout">
       <div class="hero-copy">
         <h1>
-          {copy.headline}
-          <br />
-          <em>{copy.accent}</em>
+          {copy.headline} <em>{copy.accent}</em>
         </h1>
         <p>{copy.hero}</p>
         <div class="hero-actions">
@@ -39,51 +42,64 @@ const source = "https://github.com/crisbraatz/tailor/tree/gh-pages";
             {copy.start} <span aria-hidden="true">↘</span>
           </a>
           <a href="#demo" class="secondary-action">
-            {copy.watch} <span aria-hidden="true">↓</span>
+            {copy.demo} <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>
-      <ol class="hero-workflow" aria-label={copy.storyIntro}>
-        {copy.workflow.map((step) => (
-          <li>{step}</li>
-        ))}
-      </ol>
+      <ToolShowcase {...copy.tools} detailsPath={`${docs}#compatibility`} />
     </div>
   </section>
 
-  <ToolMarquee {...copy.tools} />
-
-  <section class="wrap story">
-    <div class="story-lead">
-      <h2>{copy.story}</h2>
-      <p>{copy.storyIntro}</p>
+  <section class="wrap why-section" id="why" aria-labelledby="why-title">
+    <div class="why-lead">
+      <h2 id="why-title">{why.title}</h2>
+      <p>{why.intro}</p>
     </div>
-    <ul class="story-points">
-      {copy.points.map((point) => (
-        <li>
-          <BenefitIcon name={point.icon} />
-          <div>
-            <h3>{point.title}</h3>
-            <p>{point.body}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  </section>
 
-  <section class="wrap benefits">
-    <h2>{copy.benefitTitle}</h2>
-    <ul>
-      {copy.benefits.map((benefit) => (
-        <li>
-          <BenefitIcon name={benefit.icon} />
-          <div>
-            <h3>{benefit.title}</h3>
-            <p>{benefit.body}</p>
-          </div>
-        </li>
+    <div class="why-contrast">
+      <div class="contrast-card contrast-without">
+        <h3>
+          <span class="contrast-dot" aria-hidden="true">
+            ×
+          </span>
+          {why.contrast.without.label}
+        </h3>
+        <ul role="list">
+          {why.contrast.without.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div class="contrast-card contrast-with">
+        <h3>
+          <span class="contrast-dot" aria-hidden="true">
+            ✓
+          </span>
+          {why.contrast.with.label}
+        </h3>
+        <ul role="list">
+          {why.contrast.with.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="why-grid">
+      {why.reasons.map((reason) => (
+        <FlipCard
+          id={reason.id}
+          icon={reason.icon}
+          eyebrow={reason.eyebrow}
+          title={reason.title}
+          body={reason.description}
+          detail={reason.details}
+          detailsLabel={why.details}
+          backLabel={why.back}
+          backTitle={why.backTitle}
+        />
       ))}
-    </ul>
+    </div>
   </section>
 
   <div class="demo-band drafting-surface">
@@ -126,15 +142,71 @@ const source = "https://github.com/crisbraatz/tailor/tree/gh-pages";
         </li>
         <li>
           <a href={`${source}/.tailor`}>
+            <BenefitIcon name="layers" size={18} />
             {copy.proof.memory} <span aria-hidden="true">↗</span>
           </a>
         </li>
         <li>
-          <a href={localPath(locale, "technical")}>
+          <a href={`${repository}/releases`}>
+            <BenefitIcon name="launch" size={18} />
+            {copy.proof.release} <span aria-hidden="true">↗</span>
+          </a>
+        </li>
+        <li>
+          <a href={docs}>
+            <BenefitIcon name="history" size={18} />
             {shellCopy[locale].technical} <span aria-hidden="true">→</span>
           </a>
         </li>
       </ul>
     </div>
   </section>
+
+  <section class="wrap home-faq" aria-labelledby="faq-title">
+    <div class="faq-lead">
+      <h2 id="faq-title">{copy.faq.title}</h2>
+      <p>{copy.faq.intro}</p>
+    </div>
+    <div class="faq-list" data-faq-list>
+      {copy.faq.items.map(({ question, answer }) => (
+        <details name="home-faq">
+          <summary>
+            <span>{question}</span>
+            <span class="faq-indicator" aria-hidden="true"></span>
+          </summary>
+          <p>{answer}</p>
+        </details>
+      ))}
+    </div>
+  </section>
 </SiteLayout>
+
+<script>
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute("data-in-view", "");
+        observer.unobserve(target);
+      }
+    },
+    { rootMargin: "0px 0px -32px", threshold: 0.14 },
+  );
+
+  const motionTargets = document.querySelectorAll(
+    ".why-contrast, .why-grid > .flip-card, .flow-step, .process-evidence, .architecture-grid > .flip-card",
+  );
+  for (const target of motionTargets) observer.observe(target);
+
+  const faqItems = Array.from(
+    document.querySelectorAll<HTMLDetailsElement>("[data-faq-list] details"),
+  );
+  for (const item of faqItems) {
+    item.addEventListener("toggle", () => {
+      if (!item.open) return;
+      for (const other of faqItems) {
+        if (other !== item && other.open) other.open = false;
+      }
+    });
+  }
+</script>

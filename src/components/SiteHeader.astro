@@ -13,14 +13,23 @@ interface Props {
 const { locale, page } = Astro.props;
 const copy = shellCopy[locale];
 const current = page === "technical" ? ("page" as const) : undefined;
+const home = localPath(locale);
+const isHome = page === "home";
 const navigation = [
-  { label: copy.demo, href: `${localPath(locale)}#demo` },
-  { label: copy.install, href: `${localPath(locale)}#install` },
+  ...(isHome ? [{ label: copy.why, href: `${home}#why` }] : []),
+  { label: copy.demo, href: `${home}#demo` },
+  ...(isHome
+    ? [
+        { label: copy.process, href: `${home}#process` },
+        { label: copy.skills, href: `${home}#skills` },
+      ]
+    : []),
+  { label: copy.install, href: `${home}#install` },
   { label: copy.technical, href: localPath(locale, "technical"), current },
 ];
 ---
 
-<header class="site-header">
+<header class:list={["site-header", { "home-header": isHome }]}>
   <div class="wrap header-inner">
     <a class="brand" href={localPath(locale)}>
       <img

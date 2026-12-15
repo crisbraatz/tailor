@@ -2,6 +2,7 @@
 import logoLight from "../../brand/tailor-logo-light.svg?url";
 import logoDark from "../../brand/tailor-logo-dark.svg?url";
 import SiteHeader from "../components/SiteHeader.astro";
+import SiteMeta from "../components/SiteMeta.astro";
 import { shellCopy } from "../content/shell";
 import { localPath, publicPath } from "../lib/site";
 import type { PageKind, SiteLocale } from "../lib/site";
@@ -23,11 +24,12 @@ const owner = "https://github.com/crisbraatz/tailor";
 <!doctype html>
 <html lang={locale}>
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
-    <link rel="icon" href={publicPath("favicon.svg")} type="image/svg+xml" />
-    <title>{title}</title>
+    <SiteMeta
+      locale={locale}
+      page={page}
+      title={title}
+      description={description}
+    />
     <script is:inline>
       try {
         const theme = localStorage.getItem("tailor.theme");

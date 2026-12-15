@@ -1,0 +1,95 @@
+---
+import {
+  localPath,
+  publicPath,
+  siteLocales,
+  type PageKind,
+  type SiteLocale,
+} from "../lib/site";
+
+interface Props {
+  locale: SiteLocale;
+  page?: PageKind;
+  title: string;
+  description: string;
+}
+
+const { locale, page = "home", title, description } = Astro.props;
+const siteOrigin = Astro.site ?? new URL("https://crisbraatz.github.io");
+const canonicalUrl = new URL(Astro.url.pathname, siteOrigin).toString();
+const openGraphImageUrl = new URL(
+  publicPath("og-image.png"),
+  siteOrigin,
+).toString();
+const rootUrl = new URL(publicPath(""), siteOrigin).toString();
+
+const openGraphLocales: Record<SiteLocale, string> = {
+  en: "en_US",
+  "pt-BR": "pt_BR",
+  es: "es_ES",
+};
+const imageAlts: Record<SiteLocale, string> = {
+  en: "Tailor — Stop guessing with AI. Ship software made to measure.",
+  "pt-BR": "Tailor — Sua IA para de chutar. E entrega software sob medida.",
+  es: "Tailor — Tu IA deja de adivinar. Y entrega software a medida.",
+};
+
+const currentOgLocale = openGraphLocales[locale];
+const alternateOgLocales = siteLocales
+  .filter((candidate) => candidate !== locale)
+  .map((candidate) => openGraphLocales[candidate]);
+const imageAlt = imageAlts[locale];
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="author" content="Cristopher Braatz Cardoso" />
+<meta
+  name="theme-color"
+  content="#f8f4ec"
+  media="(prefers-color-scheme: light)"
+/>
+<meta
+  name="theme-color"
+  content="#1b1c19"
+  media="(prefers-color-scheme: dark)"
+/>
+
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Tailor" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={openGraphImageUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={imageAlt} />
+<meta property="og:locale" content={currentOgLocale} />
+{alternateOgLocales.map((altLocale) => (
+  <meta property="og:locale:alternate" content={altLocale} />
+))}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={openGraphImageUrl} />
+<meta name="twitter:image:alt" content={imageAlt} />
+
+<link rel="canonical" href={canonicalUrl} />
+{siteLocales.map((candidate) => (
+  <link
+    rel="alternate"
+    hreflang={candidate}
+    href={new URL(localPath(candidate, page), siteOrigin).toString()}
+  />
+))}
+<link rel="alternate" hreflang="x-default" href={rootUrl} />
+
+<link rel="icon" type="image/svg+xml" href={publicPath("favicon.svg")} />
+<link
+  rel="apple-touch-icon"
+  sizes="180x180"
+  href={publicPath("apple-touch-icon.png")}
+/>

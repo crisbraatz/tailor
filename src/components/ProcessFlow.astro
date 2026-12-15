@@ -1,64 +1,206 @@
 ---
-import { processContent } from "../content/process";
+import {
+  demoCommandOrder,
+  getDemo,
+  getDemoMenu,
+} from "../content/demoScenarios";
+import { getProcessContent } from "../content/process";
 import { localPath, type SiteLocale } from "../lib/site";
-import ScenarioTabs from "./ScenarioTabs.astro";
+import BenefitIcon from "./BenefitIcon.astro";
+import FlipCard from "./FlipCard.astro";
 
 interface Props {
   locale: SiteLocale;
 }
 const { locale } = Astro.props;
-const copy = processContent[locale];
-const scenarios = ["feature", "scaffold"] as const;
-const skillLevels = ["global", "technology", "business"] as const;
+const copy = getProcessContent(locale);
+const menu = getDemoMenu(locale);
+const initial = getDemo(locale, "scaffold");
+const exampleTerms = ["input", "evidence", "output"] as const;
+const metaByScenario = Object.fromEntries(
+  demoCommandOrder.map((id) => {
+    const scenario = getDemo(locale, id);
+    return [id, { command: scenario.command, summary: scenario.summary }];
+  }),
+);
 ---
 
-<section id="process" class="process-band" aria-labelledby="process-title">
+<section
+  id="process"
+  class="process-band"
+  data-process-section
+  aria-labelledby="process-title"
+>
   <div class="wrap">
     <div class="process-heading">
       <h2 id="process-title">{copy.title}</h2>
       <p>{copy.intro}</p>
     </div>
-    <ScenarioTabs
-      id="process-scenarios"
-      label={copy.label}
-      feature={copy.feature}
-      scaffold={copy.scaffold}
-    >
-      {scenarios.map((scenario) => (
-        <ol class="process-steps" role="list" slot={scenario}>
-          {copy.flows[scenario].map((step, index) => (
-            <li>
-              <span class="step-position" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3>{step.title}</h3>
-              <p>{step.body}</p>
-              <ul class="step-skills" role="list">
-                {step.skills.map((skill) => (
-                  <li>{copy.skills[skill]}</li>
+
+    <div class="process-picker">
+      <div class="picker-control">
+        <label for="process-command-select">{copy.label}</label>
+        <div class="select-shell">
+          <select id="process-command-select" data-process-select>
+            {menu.map((group) => (
+              <optgroup label={group.label}>
+                {group.items.map((item) => (
+                  <option value={item.id} selected={item.id === "scaffold"}>
+                    {item.command} — {item.label}
+                  </option>
                 ))}
-              </ul>
+              </optgroup>
+            ))}
+          </select>
+          <span class="select-chevron" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="picker-meta">
+        <code class="command-pill" data-process-command>
+          {initial.command}
+        </code>
+        <p class="command-summary" data-process-summary>
+          {initial.summary}
+        </p>
+      </div>
+    </div>
+
+    {demoCommandOrder.map((scenario) => (
+      <div
+        class="flow-layout"
+        data-process-panel={scenario}
+        data-panel-command={metaByScenario[scenario]?.command}
+        data-panel-summary={metaByScenario[scenario]?.summary}
+        hidden={scenario !== "scaffold"}
+      >
+        <ol class="process-steps" role="list">
+          {copy.flows[scenario].map((step, index) => (
+            <li class="flow-step" data-flow-step>
+              <div class="flow-rail" aria-hidden="true">
+                <span class="step-medallion">
+                  <BenefitIcon name={step.icon} size={22} />
+                  <span class="step-badge">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                </span>
+              </div>
+              <FlipCard
+                id={`step-${scenario}-${index + 1}`}
+                title={step.title}
+                body={step.body}
+                detail={step.details}
+                detailsLabel={copy.detailsLabel}
+                backLabel={copy.backLabel}
+                backTitle={copy.backTitle}
+                skills={step.skills.map((skill) => copy.skills[skill])}
+              />
             </li>
           ))}
         </ol>
-      ))}
-    </ScenarioTabs>
-    <dl class="skill-key">
-      {skillLevels.map((skill) => (
-        <div>
-          <dt>{copy.skills[skill]}</dt>
-          <dd>{copy.skillDescriptions[skill]}</dd>
-        </div>
-      ))}
-    </dl>
-    <a
-      class="process-docs"
-      href={`${localPath(locale, "technical")}#skill-levels`}
+
+        <aside
+          class="process-evidence"
+          aria-label={copy.examples[scenario].title}
+        >
+          <h3>{copy.examples[scenario].title}</h3>
+          <dl class="process-definitions">
+            {exampleTerms.map((term) => {
+              const entry = copy.examples[scenario].entries[term];
+              return (
+                <div class="evidence-row">
+                  <dt>
+                    <span
+                      class="icon-medallion icon-medallion-sm"
+                      aria-hidden="true"
+                    >
+                      <BenefitIcon name={term} size={18} />
+                    </span>
+                    <span>{entry.label}</span>
+                  </dt>
+                  <dd>{entry.value}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </aside>
+      </div>
+    ))}
+
+    <section
+      id="skills"
+      class="process-skill-levels"
+      aria-labelledby="skills-title"
     >
-      {copy.docs} <span aria-hidden="true">↗</span>
-    </a>
+      <div class="skills-heading">
+        <h2 id="skills-title">{copy.skillsTitle}</h2>
+        <p>{copy.skillsIntro}</p>
+      </div>
+      <div class="architecture-grid">
+        {copy.architecture.map((card) => (
+          <FlipCard
+            id={card.id}
+            icon={card.icon}
+            eyebrow={card.eyebrow}
+            title={card.title}
+            body={card.body}
+            detail={card.details}
+            detailsLabel={copy.detailsLabel}
+            backLabel={copy.backLabel}
+            backTitle={copy.backTitle}
+          />
+        ))}
+      </div>
+      <a
+        class="process-docs"
+        href={`${localPath(locale, "technical")}#skill-levels`}
+      >
+        {copy.docs} <span aria-hidden="true">↗</span>
+      </a>
+    </section>
   </div>
 </section>
+
+<script>
+  const section = document.querySelector<HTMLElement>("[data-process-section]");
+  const select = section?.querySelector<HTMLSelectElement>(
+    "[data-process-select]",
+  );
+  const commandPill = section?.querySelector<HTMLElement>(
+    "[data-process-command]",
+  );
+  const commandSummary = section?.querySelector<HTMLElement>(
+    "[data-process-summary]",
+  );
+  const panels = Array.from(
+    section?.querySelectorAll<HTMLElement>("[data-process-panel]") ?? [],
+  );
+
+  if (select && panels.length > 0) {
+    const showScenario = (chosen: string) => {
+      document.dispatchEvent(
+        new CustomEvent("tailor:flip-open", { detail: { card: null } }),
+      );
+      for (const panel of panels) {
+        const active = panel.dataset.processPanel === chosen;
+        panel.hidden = !active;
+        if (!active) continue;
+        if (commandPill && panel.dataset.panelCommand) {
+          commandPill.textContent = panel.dataset.panelCommand;
+        }
+        if (commandSummary && panel.dataset.panelSummary) {
+          commandSummary.textContent = panel.dataset.panelSummary;
+        }
+        for (const target of panel.querySelectorAll<HTMLElement>(
+          ".flow-step, .process-evidence",
+        )) {
+          target.setAttribute("data-in-view", "");
+        }
+      }
+    };
+
+    select.addEventListener("change", () => showScenario(select.value));
+  }
+</script>
 
 <style>
   .process-band {
@@ -89,143 +231,277 @@ const skillLevels = ["global", "technology", "business"] as const;
     font-size: var(--text-medium);
   }
 
-  .process-steps {
-    --step-gap: var(--space-6);
-
+  .process-picker {
     display: grid;
-    gap: var(--step-gap);
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-rule);
+    border-radius: 1.5rem;
+    background: var(--color-surface);
+  }
+
+  .picker-control {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .picker-control label {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .select-shell {
+    position: relative;
+    display: grid;
+  }
+
+  .select-shell select {
+    appearance: none;
+    inline-size: 100%;
+    min-block-size: 3rem;
+    padding: 0.55rem 2.75rem 0.55rem 1rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-text);
+    font: 600 0.94rem / 1.3 var(--font-body);
+    cursor: pointer;
+  }
+
+  .select-shell select:focus-visible {
+    outline: 2px solid var(--color-emphasis);
+    outline-offset: 3px;
+  }
+
+  .select-chevron {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 1.15rem;
+    inline-size: 0.52rem;
+    block-size: 0.52rem;
+    border-inline-end: 2px solid var(--color-emphasis);
+    border-block-end: 2px solid var(--color-emphasis);
+    transform: translateY(-65%) rotate(45deg);
+    pointer-events: none;
+  }
+
+  .picker-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .command-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border: 1px dashed var(--color-emphasis);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-emphasis);
+    font: 700 0.84rem / 1.3 var(--font-code);
+  }
+
+  .command-summary {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
+
+  .flow-layout {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .process-steps {
+    display: grid;
+    gap: var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .process-steps > li {
+  .flow-step {
     position: relative;
     display: grid;
-    align-content: start;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    padding: var(--space-5);
-    border: 1px solid var(--color-rule);
-    box-shadow: var(--space-1) var(--space-1) 0
-      color-mix(in srgb, var(--color-text) 8%, transparent);
-    background: var(--color-surface);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: stretch;
   }
 
-  .process-steps > li:not(:last-child)::after {
+  .flow-rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block-start: 0.45rem;
+  }
+
+  .flow-step:not(:last-child) .flow-rail::after {
     position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: var(--space-6);
-    block-size: var(--step-gap);
+    inset-block: 4.1rem calc(var(--space-5) * -1 - 0.45rem);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
     border-inline-start: 2px dashed var(--color-accent);
     content: "";
     pointer-events: none;
   }
 
-  .step-position {
+  .step-medallion {
+    position: relative;
+    z-index: 1;
     display: grid;
-    align-items: center;
-    inline-size: max-content;
-    min-inline-size: 2.5rem;
-    min-block-size: 2rem;
-    margin-block-end: var(--space-1);
-    border-block-end: 2px solid var(--color-accent);
-    font: 700 0.875rem / 1 var(--font-code);
+    place-items: center;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border: 1.5px dashed var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-emphasis);
+    box-shadow: 0 0 0 4px var(--color-panel);
   }
 
-  .process-steps h3 {
+  .step-badge {
+    position: absolute;
+    inset: -0.35rem -0.35rem auto auto;
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: var(--color-emphasis);
+    color: var(--color-button-text);
+    font: 700 0.72rem / 1 var(--font-code);
+  }
+
+  .process-evidence {
+    padding: var(--space-5);
+    border: 1px solid var(--color-rule);
+    border-radius: 1.5rem;
+    background: var(--color-surface);
+  }
+
+  .process-evidence h3 {
     margin: 0;
-    font: 400 var(--text-large) / 1.1 var(--font-display);
+    padding-block-end: var(--space-3);
+    border-block-end: 1px dashed var(--color-accent);
+    font: 400 var(--text-large) / 1.15 var(--font-display);
     text-wrap: balance;
   }
 
-  .process-steps p {
-    margin: 0;
-    color: var(--color-muted);
-  }
-
-  .step-skills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-block-start: var(--space-2);
-    padding: 0;
-    list-style: none;
-  }
-
-  .step-skills > li {
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-rule);
-    border-radius: var(--radius-small);
-    font-size: 0.8125rem;
-    font-weight: 650;
-  }
-
-  .skill-key {
+  .process-definitions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--space-4) var(--space-5);
-    margin-block: var(--space-6) 0;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+  }
+
+  .evidence-row {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .evidence-row + .evidence-row {
     padding-block-start: var(--space-4);
     border-block-start: 1px solid var(--color-rule);
   }
 
-  .skill-key dt {
+  .process-definitions dt {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
     font-weight: 700;
   }
 
-  .skill-key dd {
-    margin: var(--space-1) 0 0;
+  .process-definitions dd {
+    margin: 0;
     color: var(--color-muted);
-    font-size: 0.9375rem;
+    font-size: 0.94rem;
+    line-height: 1.58;
+  }
+
+  .process-skill-levels {
+    margin-block-start: var(--space-7);
+    padding-block-start: var(--space-6);
+    border-block-start: 1px dashed var(--color-accent);
+  }
+
+  .skills-heading {
+    margin-block-end: var(--space-5);
+  }
+
+  .skills-heading h2 {
+    max-inline-size: 26ch;
+    margin: 0;
+    font: 400 clamp(2rem, 4.4vw, 3rem) / 1.05 var(--font-display);
+    text-wrap: balance;
+  }
+
+  .skills-heading p {
+    max-inline-size: 58ch;
+    margin-block: var(--space-3) 0;
+    color: var(--color-muted);
+    font-size: 1.08rem;
+  }
+
+  .architecture-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
 
   .process-docs {
     display: inline-flex;
+    min-block-size: 2.75rem;
+    align-items: center;
     gap: var(--space-2);
     margin-block-start: var(--space-5);
     font-weight: 650;
     text-underline-offset: 0.22em;
   }
 
-  @media (width >= 58rem) {
-    .process-steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  @media (width >= 48rem) {
+    .architecture-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-5);
+    }
+  }
+
+  @media (width >= 56rem) {
+    .process-picker {
+      grid-template-columns: minmax(19rem, 1.15fr) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-5);
+    }
+  }
+
+  @media (width >= 62rem) {
+    .flow-layout {
+      grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 0.75fr);
+      gap: var(--space-6);
     }
 
-    .process-steps > li:nth-child(4) {
-      grid-area: 2 / 3;
+    .process-evidence {
+      position: sticky;
+      inset-block-start: calc(var(--header-height) + 1.5rem);
+    }
+  }
+
+  @media (width <= 540px) {
+    .flow-step {
+      gap: var(--space-3);
     }
 
-    .process-steps > li:nth-child(5) {
-      grid-area: 2 / 2;
+    .step-medallion {
+      inline-size: 2.9rem;
+      block-size: 2.9rem;
     }
 
-    .process-steps > li:nth-child(6) {
-      grid-area: 2 / 1;
-    }
-
-    .process-steps
-      > li:is(
-        :nth-child(1),
-        :nth-child(2),
-        :nth-child(4),
-        :nth-child(5)
-      )::after {
-      inset-block-start: var(--space-6);
-      inset-inline-start: 100%;
-      inline-size: var(--step-gap);
-      block-size: 0;
-      border-block-start: 2px dashed var(--color-accent);
-      border-inline-start: 0;
-    }
-
-    .process-steps > li:is(:nth-child(4), :nth-child(5))::after {
-      inset-inline: auto 100%;
-    }
-
-    .process-steps > li:nth-child(3)::after {
-      inset-inline: auto var(--space-6);
+    .flow-step:not(:last-child) .flow-rail::after {
+      inset-block-start: 3.45rem;
     }
   }
 </style>

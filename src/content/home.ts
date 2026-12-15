@@ -7,13 +7,15 @@ export type BenefitIconName =
   | "design"
   | "change"
   | "launch"
-  | "control";
-
-interface Point {
-  icon: BenefitIconName;
-  title: string;
-  body: string;
-}
+  | "control"
+  | "input"
+  | "evidence"
+  | "output"
+  | "plan"
+  | "build"
+  | "layers"
+  | "test"
+  | "branch";
 
 interface HomeCopy {
   title: string;
@@ -21,15 +23,9 @@ interface HomeCopy {
   headline: string;
   accent: string;
   hero: string;
+  demo: string;
   start: string;
-  story: string;
-  storyIntro: string;
-  points: readonly Point[];
-  watch: string;
-  workflow: readonly string[];
-  benefitTitle: string;
-  benefits: readonly Point[];
-  tools: { title: string; motionLabel: string };
+  tools: { title: string; subtitle: string; details: string };
   install: {
     title: string;
     intro: string;
@@ -42,255 +38,272 @@ interface HomeCopy {
     invoke: string;
     syntax: string;
   };
-  proof: { title: string; body: string; source: string; memory: string };
+  proof: {
+    title: string;
+    body: string;
+    source: string;
+    memory: string;
+    release: string;
+  };
+  faq: {
+    title: string;
+    intro: string;
+    items: { question: string; answer: string }[];
+  };
 }
 
-export const homeContent = {
-  en: {
-    title: "Tailor | Software, made to measure",
-    description:
-      "Turn your idea into real software with the AI you already use. Tailor asks the right questions, builds with care, and remembers every decision.",
-    headline: "Software,",
-    accent: "made to measure.",
-    hero: "Tell the AI you already use what you’d like to build. Tailor asks the right questions, explains the choices, and brings a team of agents together to build it with you. You can start even if you’ve never written code.",
-    start: "Get started",
-    story: "Good software starts with a good question.",
-    storyIntro:
-      "From a first idea to a project you can keep improving, Tailor gives your AI a way to work.",
-    points: [
-      {
-        icon: "conversation",
-        title: "Find the right fit.",
-        body: "Tailor asks one question at a time and recommends a path in plain language. You approve the decisions that shape your project.",
-      },
-      {
-        icon: "shield",
-        title: "Build with confidence.",
-        body: "Agents plan, build and check the work. Tests, security and accessibility reviews help catch problems before changes are saved.",
-      },
-      {
-        icon: "history",
-        title: "Pick up where you left off.",
-        body: "Your project keeps its decisions and history alongside the code. Come back later, or continue in another supported AI tool on the same computer.",
-      },
-    ],
-    watch: "See Tailor in action",
-    workflow: ["Describe what you need", "Decide together", "Build and verify"],
-    benefitTitle: "A better way to build and keep building.",
-    benefits: [
-      {
-        icon: "design",
-        title: "Design that fits your idea.",
-        body: "Bring a brand or start with references. You can review the screens while there’s still time to shape them.",
-      },
-      {
-        icon: "change",
-        title: "Ready for your next change.",
-        body: "Tailor uses supported technologies and consistent code so you or another developer can pick up the project later.",
-      },
-      {
-        icon: "launch",
-        title: "A clear path to launch.",
-        body: "Tailor prepares a deployment workflow and shows you how to publish. You decide when it goes live.",
-      },
-      {
-        icon: "control",
-        title: "Control stays with you.",
-        body: "Tailor collects no telemetry, and the decisions and code live in your repository.",
-      },
-    ],
-    tools: {
-      title: "Works with the AI tools you already use",
-      motionLabel: "Logo animation",
-    },
-    install: {
-      title: "From idea to first use.",
-      intro:
-        "You’ll need Git and one of the supported AI tools. Run the installer for your computer.",
-      platform: "Operating system",
-      detected: "Detected",
-      copy: "Copy command",
-      copied: "Command copied",
-      copyError: "Select and copy the command manually.",
-      open: "Open your AI tool in an empty project folder.",
-      invoke:
-        "Type the command below in the AI conversation. Tailor looks at the folder and guides you to the next step.",
-      syntax:
-        "Use /tailor in Claude Code, $tailor in Codex, or ask your agent to use the Tailor skill.",
-    },
-    proof: {
-      title: "This site was made with Tailor.",
-      body: "We used Tailor to plan and build this site. Tailor is free and open source. The project memory shows the decisions, skills, and design behind it.",
-      source: "Explore the website source",
-      memory: "Read the .tailor project memory",
-    },
-  },
+export const homeContent: Record<SiteLocale, HomeCopy> = {
   "pt-BR": {
-    title: "Tailor | Software sob medida",
+    title: "Tailor | Sua IA para de chutar e entrega software sob medida",
     description:
-      "Transforme sua ideia em software com a IA que você já usa. O Tailor faz as perguntas certas, constrói com cuidado e guarda cada decisão.",
-    headline: "Software",
-    accent: "sob medida.",
-    hero: "Conte à IA que você já usa o que quer criar. O Tailor faz as perguntas certas, explica as escolhas e reúne uma equipe de agentes para construir com você. Dá para começar mesmo que você nunca tenha programado.",
-    start: "Começar agora",
-    story: "Um bom software começa com uma boa pergunta.",
-    storyIntro:
-      "Da primeira ideia a um projeto que você pode continuar evoluindo, o Tailor dá um método de trabalho à sua IA.",
-    points: [
-      {
-        icon: "conversation",
-        title: "Encontre a solução certa.",
-        body: "O Tailor faz uma pergunta por vez e recomenda um caminho em linguagem simples. Você aprova as decisões que dão forma ao projeto.",
-      },
-      {
-        icon: "shield",
-        title: "Construa com confiança.",
-        body: "Os agentes planejam, constroem e verificam o trabalho. Testes e revisões de segurança e acessibilidade ajudam a detectar problemas antes de salvar as mudanças.",
-      },
-      {
-        icon: "history",
-        title: "Continue de onde parou.",
-        body: "O projeto guarda decisões e histórico junto ao código. Volte mais tarde ou continue em outra ferramenta de IA compatível no mesmo computador.",
-      },
-    ],
-    watch: "Veja o Tailor em ação",
-    workflow: [
-      "Conte o que você precisa",
-      "Decida com a IA",
-      "Construa e verifique",
-    ],
-    benefitTitle: "Feito para crescer com a sua ideia.",
-    benefits: [
-      {
-        icon: "design",
-        title: "Um design com a sua cara.",
-        body: "Traga a sua marca ou comece por referências. Você pode revisar as telas enquanto ainda dá tempo de mudar os detalhes.",
-      },
-      {
-        icon: "change",
-        title: "Pronto para a próxima mudança.",
-        body: "O Tailor usa tecnologias com suporte e mantém o código consistente para que você ou outra pessoa possa evoluir o projeto.",
-      },
-      {
-        icon: "launch",
-        title: "Um caminho claro para publicar.",
-        body: "O Tailor prepara o fluxo de publicação e explica como usá-lo. Você escolhe quando colocar o projeto no ar.",
-      },
-      {
-        icon: "control",
-        title: "Você mantém o controle.",
-        body: "O Tailor não coleta telemetria. As decisões e o código ficam no seu repositório.",
-      },
-    ],
+      "O Tailor transforma a IA que você já usa em um fluxo de engenharia: entrevista antes do código, critérios provados por testes, skills oficiais e memória entre sessões.",
+    headline: "Sua IA para de chutar.",
+    accent: "E entrega software sob medida.",
+    hero: "O Tailor pluga um fluxo de engenharia em Claude Code, Codex, Copilot, OpenCode e Antigravity: entrevista antes do código, execução em dois níveis, skills oficiais e cada regra provada antes do commit.",
+    demo: "Experimente a demonstração",
+    start: "Instalar o Tailor",
     tools: {
-      title: "Funciona com a IA que você já usa",
-      motionLabel: "Animação dos logos",
+      title: "Pluga na IA que você já usa",
+      subtitle:
+        "Verificado nestas 5 ferramentas + suporte experimental para Cursor, Gemini CLI e ~/.agents/skills/.",
+      details: "Ver matriz de compatibilidade",
     },
     install: {
-      title: "Da ideia ao primeiro uso.",
+      title: "Instale e comece uma conversa",
       intro:
-        "Você precisa do Git e de uma ferramenta de IA compatível. Rode o instalador do seu sistema.",
+        "Escolha seu sistema e rode o comando. Se faltar Git ou Node.js LTS (22+), o Tailor pede sua autorização e faz a instalação. O instalador avisa se o seu sistema exigir algum passo extra.",
       platform: "Sistema operacional",
       detected: "Detectado",
       copy: "Copiar comando",
       copied: "Comando copiado",
       copyError: "Selecione e copie o comando manualmente.",
-      open: "Abra a ferramenta de IA em uma pasta de projeto vazia.",
+      open: "Abra sua ferramenta de IA em uma pasta vazia para um projeto novo ou no repositório que você quer evoluir.",
       invoke:
-        "Digite o comando abaixo na conversa com a IA. O Tailor olha a pasta e orienta o próximo passo.",
+        "Na conversa da ferramenta, invoque a skill abaixo. O Tailor lê a pasta, resume o estado e indica o próximo passo.",
       syntax:
         "Use /tailor no Claude Code, $tailor no Codex ou peça ao agente para usar a skill Tailor.",
     },
     proof: {
-      title: "Este site foi feito com o Tailor.",
-      body: "Usamos o Tailor para planejar e construir este site. O Tailor é gratuito e de código aberto. A memória do projeto mostra as decisões, as skills e o design por trás dele.",
+      title: "Este site foi feito com Tailor",
+      body: "Você pode ler o código e a pasta .tailor deste site. Ela reúne as funcionalidades, o guia visual, o exemplar de código e as decisões de arquitetura e publicação.",
       source: "Ver o código do site",
       memory: "Ler a memória do projeto em .tailor",
+      release: "Ver lançamentos no GitHub",
+    },
+    faq: {
+      title: "Antes de começar",
+      intro:
+        "As respostas diretas para quem vai começar do zero ou trazer o Tailor para um repositório em produção.",
+      items: [
+        {
+          question:
+            "Qual a diferença entre o Tailor e só mandar um prompt para a IA?",
+          answer:
+            "Sozinha, a IA chuta requisitos, escolhe bibliotecas desatualizadas ou betas, pula verificações e esquece tudo na sessão seguinte. O Tailor impõe um método repetível: entrevista uma pergunta por vez, registra critérios de aceite (AC-1, AC-2…), busca skills oficiais da versão estável atual, revisa o diff de forma independente e só salva quando cada critério tem prova concreta.",
+        },
+        {
+          question: "Preciso saber programar para usar?",
+          answer:
+            "Não. No primeiro projeto, o Tailor pergunta seu perfil (leigo ou profissional), lembra nessa máquina e permite trocar quando quiser com tailor-preferences. Para quem não programa, cada opção e consequência vem em linguagem simples; para profissionais, a conversa vai direto a trade-offs técnicos, versões exatas e ADRs.",
+        },
+        {
+          question: "Posso usar em um projeto que já existe?",
+          answer:
+            "Sim. Abra o repositório na sua ferramenta de IA e invoque tailor. O comando tailor-adopt-project mapeia a stack, a arquitetura, a marca e as funcionalidades existentes, confirma cada descoberta com você e inicializa a pasta .tailor sem reescrever sua aplicação.",
+        },
+        {
+          question:
+            "Funciona na minha ferramenta de IA — e posso trocar no meio de uma tarefa?",
+          answer:
+            "Sim. O instalador detecta e conecta automaticamente Claude Code, Codex, GitHub Copilot (CLI e VS Code), Antigravity CLI e OpenCode — além de adaptadores experimentais para Cursor e Gemini CLI e o padrão ~/.agents/skills/ (Windsurf, Cline, Roo Code, Kiro, Junie). Se a cota acabar ou você fechar o notebook, o checkpoint local permite retomar do ponto exato na mesma ou em outra ferramenta compatível.",
+        },
+        {
+          question:
+            "Usar o Tailor gasta muito mais tokens da minha assinatura?",
+          answer:
+            "Ele foi desenhado justamente para controlar o consumo: o modelo forte cuida do planejamento e da revisão independente, enquanto tarefas menores rodam na camada de execução. Além disso, as skills carregam sob demanda (plataformas não usadas custam zero tokens) e a memória segue orçamentos rígidos (project.md até 16 KB, checkpoint até 8 KB e briefings de tarefa até 4 KB).",
+        },
+        {
+          question:
+            "O Tailor mexe nas minhas senhas, configurações pessoais ou faz deploy sozinho?",
+          answer:
+            "Nunca. Ele não pede, digita nem armazena credenciais, não sobrescreve configurações suas em ferramentas de IA e nunca faz deploy por conta própria — em vez disso, gera CI de validação sem credenciais e um guia passo a passo de publicação. Ações de alto risco (remoções, permissões de máquina, aprovação de marca e consentimento de skills) sempre exigem sua confirmação explícita.",
+        },
+        {
+          question: "Quanto custa, como atualiza e onde ficam meus dados?",
+          answer:
+            "O Tailor é gratuito, open source sob licença MIT e não coleta nenhuma telemetria — você só paga pelo plano da IA que já usa. Instalações de release verificam novas versões estáveis automaticamente no máximo uma vez a cada 24 horas sem mudar as regras no meio da sessão, e toda a memória do projeto fica versionada em .tailor dentro do seu próprio repositório Git.",
+        },
+      ],
+    },
+  },
+  en: {
+    title: "Tailor | Stop guessing with AI — ship software made to measure",
+    description:
+      "Tailor turns the AI you already use into an engineering workflow: structured interviews before code, test-backed acceptance proof, official skills, and memory across sessions.",
+    headline: "Stop guessing with AI.",
+    accent: "Ship software made to measure.",
+    hero: "Tailor plugs an engineering workflow into Claude Code, Codex, Copilot, OpenCode, and Antigravity: interviews before code, two-tier execution, official skills, and every rule proven before saving.",
+    demo: "Try the interactive demo",
+    start: "Install Tailor",
+    tools: {
+      title: "Plugs into the AI you already use",
+      subtitle:
+        "Maintainer-verified on these 5 tools + experimental Cursor & Gemini CLI adapters and ~/.agents/skills/.",
+      details: "See compatibility matrix",
+    },
+    install: {
+      title: "Install Tailor and start a conversation",
+      intro:
+        "Choose your system and run the command. If Git or Node.js LTS (22+) is missing, Tailor asks permission and installs it. The installer tells you if your system needs an extra step.",
+      platform: "Operating system",
+      detected: "Detected",
+      copy: "Copy command",
+      copied: "Command copied",
+      copyError: "Select and copy the command manually.",
+      open: "Open your AI tool in an empty folder for a new project, or in a repository you want to improve.",
+      invoke:
+        "Invoke the skill below in the AI conversation. Tailor reads the folder, summarizes status, and recommends the next step.",
+      syntax:
+        "Use /tailor in Claude Code, $tailor in Codex, or ask your agent to use the Tailor skill.",
+    },
+    proof: {
+      title: "This site was made with Tailor",
+      body: "You can read the code and this site’s .tailor folder. It records the features, design guidance, code exemplar, and architecture and publishing decisions.",
+      source: "Explore the website source",
+      memory: "Read the .tailor project memory",
+      release: "See releases on GitHub",
+    },
+    faq: {
+      title: "Before you start",
+      intro:
+        "Direct answers whether you’re starting from a blank folder or bringing Tailor into a production repository.",
+      items: [
+        {
+          question:
+            "How is Tailor different from just prompting my AI directly?",
+          answer:
+            "Left on its own, AI guesses requirements, mixes outdated or beta packages, skips checks, and forgets everything in the next session. Tailor enforces a repeatable method: it interviews one question at a time, records acceptance criteria (AC-1, AC-2…), pulls official guidance for current stable releases, reviews the real git diff independently, and saves only after every criterion has concrete proof.",
+        },
+        {
+          question: "Do I need to know how to code?",
+          answer:
+            "No. On your first project, Tailor asks for your profile (layperson or professional), remembers it on this machine, and lets you change it anytime with tailor-preferences. Non-technical users get plain-language options and business consequences; software professionals get crisp technical trade-offs, exact versions, and ADRs.",
+        },
+        {
+          question: "Can I use it on a project I already have?",
+          answer:
+            "Yes. Open the repository in your AI tool and invoke tailor. The tailor-adopt-project command maps your existing stack, architecture, brand, and features, confirms each finding with you, and initializes .tailor/ without rewriting your application.",
+        },
+        {
+          question: "Does it work with my AI tool — and can I switch mid-task?",
+          answer:
+            "Yes. The installer detects and links Claude Code, Codex, GitHub Copilot (CLI and VS Code), Antigravity CLI, and OpenCode — plus experimental Cursor and Gemini CLI adapters and universal ~/.agents/skills/ support (Windsurf, Cline, Roo Code, Kiro, Junie). If you hit a usage limit or close your laptop, the local checkpoint lets you resume at the exact step in the same or another compatible tool.",
+        },
+        {
+          question: "Will Tailor burn through way more tokens on my plan?",
+          answer:
+            "It is built to control token spend: a planning tier handles architecture and independent review while bounded tasks run on the execution tier. Skills load on demand so unused platforms cost zero tokens, and project memory obeys strict size budgets (project.md <= 16 KB, checkpoint <= 8 KB, worker briefings <= 4 KB).",
+        },
+        {
+          question:
+            "Does Tailor touch my passwords, tool configs, or deploy on its own?",
+          answer:
+            "Never. It never asks for, types, or stores credentials, never overwrites user-managed AI tool configs, and never deploys automatically — instead it creates credential-free validation CI and a step-by-step deploy guide. High-risk actions (removals, machine permissions, brand approval, and Level 2 skill consent) always require explicit confirmation.",
+        },
+        {
+          question:
+            "What does it cost, how does it update, and where does my data stay?",
+          answer:
+            "Tailor is free, open source under the MIT license, and collects zero telemetry — you only pay for the AI tool you already use. Release installs check for stable updates at most once every 24 hours without shifting rules mid-session, and all project memory stays versioned in .tailor/ inside your own Git repository.",
+        },
+      ],
     },
   },
   es: {
-    title: "Tailor | Software a medida",
+    title: "Tailor | Tu IA deja de adivinar y entrega software a medida",
     description:
-      "Convierte tu idea en software con la IA que ya usas. Tailor hace las preguntas adecuadas, construye con cuidado y guarda cada decisión.",
-    headline: "Software",
-    accent: "a medida.",
-    hero: "Cuéntale a la IA que ya usas qué quieres crear. Tailor hace las preguntas adecuadas, explica las opciones y reúne a un equipo de agentes para construirlo contigo. Puedes empezar aunque nunca hayas programado.",
-    start: "Empezar",
-    story: "El buen software empieza con una buena pregunta.",
-    storyIntro:
-      "Desde la primera idea hasta un proyecto que puedes seguir mejorando, Tailor le da un método de trabajo a tu IA.",
-    points: [
-      {
-        icon: "conversation",
-        title: "Encuentra la solución adecuada.",
-        body: "Tailor hace una pregunta a la vez y recomienda un camino en un lenguaje claro. Tú apruebas las decisiones que dan forma a tu proyecto.",
-      },
-      {
-        icon: "shield",
-        title: "Construye con confianza.",
-        body: "Los agentes planifican, construyen y comprueban el trabajo. Las pruebas y revisiones de seguridad y accesibilidad ayudan a detectar problemas antes de guardar los cambios.",
-      },
-      {
-        icon: "history",
-        title: "Retoma donde lo dejaste.",
-        body: "Tu proyecto guarda sus decisiones y su historial junto al código. Vuelve cuando quieras o continúa en otra herramienta de IA compatible en el mismo equipo.",
-      },
-    ],
-    watch: "Mira Tailor en acción",
-    workflow: [
-      "Cuenta qué necesitas",
-      "Decide con la IA",
-      "Construye y verifica",
-    ],
-    benefitTitle: "Hecho para crecer con tu idea.",
-    benefits: [
-      {
-        icon: "design",
-        title: "Un diseño a tu medida.",
-        body: "Trae tu marca o parte de algunas referencias. Puedes revisar las pantallas mientras aún hay tiempo para ajustar los detalles.",
-      },
-      {
-        icon: "change",
-        title: "Listo para el siguiente cambio.",
-        body: "Tailor usa tecnologías con soporte y mantiene un estilo de código coherente para que tú u otra persona pueda continuar el proyecto.",
-      },
-      {
-        icon: "launch",
-        title: "Un camino claro para publicar.",
-        body: "Tailor prepara el flujo de publicación y te explica cómo usarlo. Tú decides cuándo publicarlo.",
-      },
-      {
-        icon: "control",
-        title: "Tú mantienes el control.",
-        body: "Tailor no recoge telemetría. El código y las decisiones quedan en tu repositorio.",
-      },
-    ],
+      "Tailor convierte la IA que ya usas en un flujo de ingeniería: entrevistas antes de programar, criterios probados con evidencia, skills oficiales y memoria entre sesiones.",
+    headline: "Tu IA deja de adivinar.",
+    accent: "Y entrega software a medida.",
+    hero: "Tailor conecta un flujo de ingeniería a Claude Code, Codex, Copilot, OpenCode y Antigravity: entrevista antes del código, ejecución en dos niveles, skills oficiales y cada regla probada antes de guardar.",
+    demo: "Probar la demostración",
+    start: "Instalar Tailor",
     tools: {
-      title: "Funciona con la IA que ya usas",
-      motionLabel: "Animación de los logos",
+      title: "Se conecta a la IA que ya usas",
+      subtitle:
+        "Verificado en estas 5 herramientas + soporte experimental para Cursor, Gemini CLI y ~/.agents/skills/.",
+      details: "Ver matriz de compatibilidad",
     },
     install: {
-      title: "De la idea al primer uso.",
+      title: "Instala Tailor y empieza una conversación",
       intro:
-        "Necesitas Git y una herramienta de IA compatible. Ejecuta el instalador para tu sistema.",
+        "Elige tu sistema y ejecuta el comando. Si falta Git o Node.js LTS (22+), Tailor te pide permiso y lo instala. El instalador te avisa si tu sistema requiere algún paso adicional.",
       platform: "Sistema operativo",
       detected: "Detectado",
       copy: "Copiar comando",
       copied: "Comando copiado",
       copyError: "Selecciona y copia el comando manualmente.",
-      open: "Abre tu herramienta de IA en una carpeta de proyecto vacía.",
+      open: "Abre tu herramienta de IA en una carpeta vacía para un proyecto nuevo o en el repositorio que quieras mejorar.",
       invoke:
-        "Escribe el siguiente comando en la conversación con la IA. Tailor examina la carpeta y te indica el siguiente paso.",
+        "Invoca la skill en la conversación. Tailor lee la carpeta, resume el estado y recomienda el siguiente paso.",
       syntax:
-        "Usa /tailor en Claude Code, $tailor en Codex o pide a tu agente que use la skill Tailor.",
+        "Usa /tailor en Claude Code, $tailor en Codex o pide al agente que use la skill Tailor.",
     },
     proof: {
-      title: "Este sitio se hizo con Tailor.",
-      body: "Usamos Tailor para planificar y construir este sitio. Tailor es gratuito y de código abierto. La memoria del proyecto muestra las decisiones, las skills y el diseño que hay detrás.",
-      source: "Ver el código del sitio",
+      title: "Este sitio se hizo con Tailor",
+      body: "Puedes leer el código y la carpeta .tailor de este sitio. Ahí se registran las funciones, las pautas de diseño, el código ejemplar y las decisiones de arquitectura y publicación.",
+      source: "Explorar el código del sitio",
       memory: "Leer la memoria del proyecto en .tailor",
+      release: "Ver lanzamientos en GitHub",
+    },
+    faq: {
+      title: "Antes de empezar",
+      intro:
+        "Respuestas claras tanto si empiezas desde cero como si llevas Tailor a un repositorio en producción.",
+      items: [
+        {
+          question:
+            "¿En qué se diferencia Tailor de simplemente enviar un prompt a mi IA?",
+          answer:
+            "Por sí sola, la IA adivina requisitos, mezcla versiones antiguas o betas, omite comprobaciones y olvida todo en la siguiente sesión. Tailor impone un método repetible: entrevista una pregunta por vez, registra criterios de aceptación (AC-1, AC-2…), busca skills oficiales de la versión estable actual, revisa el diff de forma independiente y solo guarda cuando cada criterio tiene prueba concreta.",
+        },
+        {
+          question: "¿Necesito saber programar para usarlo?",
+          answer:
+            "No. En el primer proyecto, Tailor pregunta tu perfil (no técnico o profesional), lo recuerda en ese equipo y te permite cambiarlo en cualquier momento con tailor-preferences. Sin perfil técnico explica cada opción en palabras simples; para profesionales ofrece trade-offs técnicos, versiones exactas y ADRs.",
+        },
+        {
+          question: "¿Puedo usarlo en un proyecto que ya existe?",
+          answer:
+            "Sí. Abre el repositorio en tu herramienta de IA e invoca tailor. El comando tailor-adopt-project mapea tu stack, arquitectura, marca y funciones actuales, confirma cada hallazgo contigo e inicializa .tailor/ sin reescribir la aplicación.",
+        },
+        {
+          question:
+            "¿Funciona con mi herramienta de IA — y puedo cambiar en medio de una tarea?",
+          answer:
+            "Sí. El instalador detecta y vincula automáticamente Claude Code, Codex, GitHub Copilot (CLI y VS Code), Antigravity CLI y OpenCode — además de adaptadores experimentales para Cursor y Gemini CLI y soporte universal ~/.agents/skills/ (Windsurf, Cline, Roo Code, Kiro, Junie). Si alcanzas un límite de uso o cierras el portátil, el checkpoint local permite continuar en el punto exacto desde la misma u otra herramienta compatible.",
+        },
+        {
+          question: "¿Tailor consume muchos más tokens de mi suscripción?",
+          answer:
+            "Está diseñado para controlar el consumo: el nivel de planificación se encarga de la arquitectura y la revisión independiente, mientras las tareas acotadas corren en el nivel de ejecución. Las skills se cargan bajo demanda (las plataformas no usadas cuestan cero tokens) y la memoria mantiene presupuestos estrictos (project.md hasta 16 KB, checkpoint hasta 8 KB y briefings hasta 4 KB).",
+        },
+        {
+          question:
+            "¿Tailor toca mis contraseñas, configuraciones personales o despliega solo?",
+          answer:
+            "Nunca. Jamás pide, escribe ni guarda credenciales, no sobrescribe configuraciones gestionadas por ti y nunca despliega por su cuenta — genera CI de validación sin credenciales y una guía paso a paso de despliegue. Las acciones de alto riesgo (eliminaciones, permisos de máquina, aprobación de marca y consentimiento de skills) siempre exigen confirmación explícita.",
+        },
+        {
+          question:
+            "¿Cuánto cuesta, cómo se actualiza y dónde quedan mis datos?",
+          answer:
+            "Tailor es gratuito, de código abierto bajo licencia MIT y no recoge telemetría — solo pagas el plan de la IA que ya usas. Las instalaciones de release buscan versiones estables como máximo una vez cada 24 horas sin alterar las reglas en mitad de una sesión, y toda la memoria del proyecto vive versionada en .tailor/ dentro de tu propio repositorio Git.",
+        },
+      ],
     },
   },
-} satisfies Record<SiteLocale, HomeCopy>;
+};
 
 export type InstallCopy = HomeCopy["install"];

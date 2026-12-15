@@ -2,40 +2,43 @@
 
 ## Problem
 
-Visitors need to understand what Tailor does, see it in use, and start from the correct installation instructions. Developers need a stable reference for commands, workflow, skills, and contribution.
+Visitors need to understand what Tailor does beyond raw AI prompting, see all Tailor commands in action, and start from the correct installation instructions. Developers need an accurate, scannable Tailor 2.0.0 reference for commands, two-tier orchestration, skills, budgets, security gates, and contribution.
 
 ## Solution
 
-The static site provides a branded language entry and localized home and Docs pages in English, Brazilian Portuguese, and Spanish. The home explains the benefits of Tailor, displays its supported tools, and lets visitors try two scripted sessions before installing Tailor. A workflow diagram below the demo shows where each kind of skill enters the process. Docs covers installation, commands, automatic updates, agent roles, skills and their upstream sources, quality checks, project memory, open-source community files, and contribution.
+The static site provides a dark-default branded locale splash with complete OpenGraph/Twitter metadata and localized home and Docs pages in English, Brazilian Portuguese, and Spanish. The home contrasts loose AI prompting against Tailor's workflow, presents verified tool compatibility in a circular stitched showcase, lets visitors step through all 10 Tailor commands on the Encore Festival project in an interactive demo and vertical stitched workflow, explains the two-tier architecture and three skill levels with exclusive 3D flip cards, guides OS-aware installation, and answers key onboarding questions in an exclusive FAQ. Docs provides an editorial Tailor `v2.0.0` reference with active sidebar scroll-spy covering installation, CLI & automatic updates, all 10 AI commands, two-tier orchestration & context budgets, bundled skills and upstream sources, protected quality & security gates, project memory, open-source community files, and contribution.
 
 ## Flow
 
-1. Open the entry route. The brand and a stitched progress line appear before navigation to an explicitly saved or supported browser locale. English is the fallback.
-2. Read the localized home. Use the fixed navigation or its mobile menu to reach the demo, installation, or Docs. Language and theme choices are remembered independently.
-3. Choose between starting the Encore Festival project, which opens by default, and adding a waitlist for a sold-out show. Send the prepared request. The simulated assistant types into a scrollable transcript. Choose from two fixed replies inside the composer and send the selection.
-4. Confirm the interview decisions to see planning, implementation and verification. Each session ends with an example commit. Reset returns the selected session to its prepared request. Use the separate workflow tabs to see how the two processes use skills.
-5. Choose or verify the detected operating system, copy the appropriate installer, and invoke `tailor` in a supported AI tool. Follow the website source and project-memory links to inspect the implementation.
-6. Open the same-locale `docs/` route for details and contribution resources.
+1. Open the entry route (`/tailor/`). A dark-default splash with the Tailor wordmark and stitched spinner pill appears briefly while resolving the saved or browser locale (English fallback), preserving any URL `#hash`, and redirecting in `280 ms` (`0 ms` with reduced motion). Without JavaScript, `<noscript>` exposes direct links to `/tailor/en/`, `/tailor/pt-br/`, and `/tailor/es/`.
+2. Read the localized home. Use the fixed navigation or mobile menu to jump across sections or switch to Docs. Language and theme choices are remembered independently.
+3. Compare raw AI prompting with Tailor and flip individual 3D detail cards (opening one flips back any previously open card).
+4. Pick any of the 10 Tailor commands from the Encore Festival dropdown in the interactive demo. Send the prepared request, choose fixed replies inside the composer, confirm the summary, and watch planning, implementation, verification, and the resulting verification card unfold with distinct Tailor vs. user speaker styling. Reset restores the active scenario.
+5. Explore the vertical stitched workflow using its independent 10-command dropdown, inspect each stage's 3D card and sticky Evidence card, and review the two-tier / 3-level skill cards.
+6. Verify the detected operating system, copy the installer, run `tailor` in a supported AI tool, or expand one FAQ item at a time.
+7. Open the same-locale `docs/` route for the `v2.0.0` technical reference, using quick-jump pills or the active scroll-spy sidebar index.
 
 ## Acceptance criteria
 
-- **Given** the entry URL is opened, **when** the page first renders, **then** it shows the Tailor wordmark and progress treatment and routes as soon as it can resolve the language. Direct locale links remain usable without JavaScript.
-- **Given** a home or Docs page is open, **when** a language or theme is selected, **then** the page kind and the other preference are preserved. An explicit choice is used on later visits.
-- **Given** the demo receives the prepared request, **when** a visitor selects and sends fixed choices, **then** the transcript retains prior messages and summarizes their decisions. Planning begins after explicit confirmation. Reset cancels active work and restores the initial request.
-- **Given** the demo and workflow each offer two tabs, **when** the home loads, **then** project creation opens first and the selected tabs can change independently by mouse or keyboard.
-- **Given** installation is open, **when** the browser identifies a supported operating system or the visitor chooses one, **then** the matching command is shown and available to copy. The visible first-use instructions include the bare `tailor` command outside the demo.
-- **Given** a visitor follows Docs, **when** the page loads in a supported locale, **then** installation precedes terminal commands and AI commands, with the skill and contribution references available through the index.
-- **Given** the user prefers reduced motion, **when** they browse the home, **then** the logo row and anchor navigation are static and the transcript omits typing animation.
+- **Given** the entry URL is opened with JavaScript enabled, **when** the page first renders, **then** it displays a dark-default splash with only the Tailor wordmark and stitched spinner pill (zero visible links) and routes as soon as the locale resolves while preserving `#hash`. Without JavaScript, `<noscript>` provides direct locale links. Every route includes complete OpenGraph, Twitter, canonical, and `hreflang` metadata with a valid `og-image.png`.
+- **Given** a home or Docs page is open, **when** a language or theme is selected, **then** the page kind and the other preference are preserved across visits.
+- **Given** multiple 3D flip cards or FAQ items exist on the home page, **when** a visitor opens one flip card or FAQ item, **then** any previously open card or FAQ item closes automatically.
+- **Given** the demo receives a prepared request for any of the 10 Tailor commands, **when** a visitor selects fixed choices and confirms, **then** the transcript differentiates Tailor, user, and pipeline turns, completes delivery, updates the verification card, and resets cleanly on demand.
+- **Given** the vertical workflow is visible, **when** a visitor switches between any of the 10 Tailor commands, **then** the stitched stages, skill chips, and Evidence card update independently from the demo.
+- **Given** installation is open, **when** the browser identifies a supported operating system or the visitor chooses one, **then** the matching command is shown and copyable, and the bare `tailor` command remains visible outside the demo.
+- **Given** a visitor browses Docs in a supported locale, **when** they scroll through sections, **then** the `v2.0.0` reference badge is shown (without a version dropdown), installation precedes CLI and AI commands, and the sidebar highlights the active section in vermilion/coral (`aria-current="location"`).
+- **Given** the user prefers reduced motion, **when** they browse the site, **then** stitch animations and anchor navigation settle immediately, the entry splash redirects without delay, and the demo omits typing animation.
 
 ## Implementation
 
-Seven prerendered Astro routes with localized content, shared navigation, two scripted browser-only demos, accessible scenario tabs, workflow diagrams, and local brand assets. Locale and theme are the two independent values stored on the visitor's browser.
+Seven prerendered Astro routes (`/` plus `en`, `pt-br`, and `es` home and `docs/` pages) with shared `SiteMeta.astro` social/SEO tags, `FlipCard.astro` exclusive 3D cards, `BenefitIcon.astro` semantic SVG icons, `ToolShowcase.astro` circular stitch hoop, `InterviewDemo.astro` + `DemoSession.astro` 10-command Encore Festival simulator, `ProcessFlow.astro` vertical stitched workflow, active scroll-spy Docs layout, WebKit-safe `<clipPath>` Antigravity SVG mark, and local OpenCode marks.
 
 ## Verification
 
-The seven routes build with zero warnings. Three unit tests and 24 Chromium tests passed, including keyboard, mobile and axe checks. The revised design was approved in the localhost preview on December 6, 2026.
+All seven routes build with zero warnings (`format:check`, `typecheck`, `lint`, `lint:css`, `build`, 3 unit tests, 30 Chromium Playwright + axe-core WCAG 2.2 AA tests, and `gitleaks dir` clean). The redesigned Home, Docs, entry splash, and OpenGraph metadata were reviewed and approved by the owner on December 15, 2026.
 
 ## History
 
 - 2026-11-30 · Implement and approve the official website experience.
 - 2026-12-06 · Expand the official demos, workflow diagrams and Docs.
+- 2026-12-15 · Redesign Home, Docs, and entry splash for Tailor 2.0.0 with circular stitched motifs, exclusive 3D flip cards and FAQ, 10-command Encore demo and vertical workflow, Docs active scroll-spy and `v2.0.0` reference badge, Safari-safe Antigravity SVG, and unified OpenGraph metadata.

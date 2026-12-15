@@ -19,19 +19,33 @@ for (const [path, language] of [
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(
           "Docs",
         );
-        await expect(page.locator(".technical-index li a")).toHaveCount(10);
+        await expect(page.locator(".docs-version-pill")).toContainText(
+          "v2.0.0",
+        );
+        await expect(page.locator(".technical-index li a")).toHaveCount(18);
+        await expect(
+          page.locator('.technical-index a[data-docs-link="installation"]'),
+        ).toHaveAttribute("aria-current", "location");
         const sections = await page
           .locator(".technical-article > [id]")
           .evaluateAll((elements) => elements.map((element) => element.id));
         expect(sections).toEqual([
           "installation",
+          "quickstart",
           "terminal-commands",
           "automatic-updates",
+          "compatibility",
           "ai-commands",
+          "preferences",
           "agent-roles",
+          "acceptance",
+          "project-memory",
           "skill-levels",
           "bundled-skills",
+          "integrations",
           "quality-and-memory",
+          "delivery",
+          "troubleshooting",
           "open-source",
           "contribution",
         ]);
@@ -45,22 +59,24 @@ for (const [path, language] of [
           "https://devguide.owasp.org/",
           "https://github.com/trailofbits/skills",
           "https://github.com/anthropics/skills",
-          "https://github.com/vercel-labs/agent-skills",
+          "https://github.com/vercel-labs/web-interface-guidelines",
           "https://github.com/emilkowalski/skills",
           "https://github.com/addyosmani/web-quality-skills",
+          "https://github.com/GoogleChrome/modern-web-guidance",
         ]);
         await expect(page.locator("#quality-and-memory dd a")).toHaveText([
           "OSV-Scanner",
           "Gitleaks",
         ]);
         await expect(page.locator("#ai-commands dt")).toHaveCount(10);
-        await expect(page.locator("#terminal-commands dt")).toHaveCount(4);
-        const updates = page.locator("#automatic-updates");
-        await expect(updates.locator("dt code")).toHaveText([
-          "tailor auto-update on",
-          "tailor auto-update status",
-          "tailor auto-update off",
-        ]);
+        await expect(page.locator("#terminal-commands dt")).toHaveCount(3);
+        await expect(page.locator("#installation")).toContainText(
+          "Node.js LTS",
+        );
+        await expect(page.locator("#ai-commands")).toContainText(
+          "tailor-preferences",
+        );
+        await expect(page.locator("#automatic-updates")).toContainText("24");
         const community = page.locator("#open-source");
         await expect(community).toContainText("ACCESSIBILITY.md");
         await expect(community).toContainText("CODEOWNERS");
@@ -78,6 +94,133 @@ for (const [path, language] of [
     });
   }
 }
+
+for (const [path, headline, menuName, hooks] of [
+  [
+    "en",
+    "Stop guessing with AI. Ship software made to measure.",
+    "Menu",
+    ["Why Tailor", "How it works", "Skills"],
+  ],
+  [
+    "pt-br",
+    "Sua IA para de chutar. E entrega software sob medida.",
+    "Menu",
+    ["Por que usar", "Como funciona", "Skills"],
+  ],
+  [
+    "es",
+    "Tu IA deja de adivinar. Y entrega software a medida.",
+    "Menú",
+    ["Por qué usarlo", "Cómo funciona", "Skills"],
+  ],
+] as const) {
+  test(`the ${path} home connects the hero, flip cards, workflow, skills, and FAQ`, async ({
+    page,
+    scanAccessibility,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(`/tailor/${path}/`);
+    const hero = page.locator(".hero");
+    await expect(hero.getByRole("heading", { level: 1 })).toHaveText(headline);
+    await expect(hero.getByRole("tablist")).toHaveCount(0);
+    await expect(hero.getByRole("img", { name: "OpenCode" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("2.0");
+    await expect(page.locator("#why [data-flip-card]")).toHaveCount(6);
+    await expect(page.locator("#demo [data-demo-select] option")).toHaveCount(
+      10,
+    );
+    await expect(
+      page.locator("#process [data-process-select] option"),
+    ).toHaveCount(10);
+    await expect(page.locator("#skills [data-flip-card]")).toHaveCount(4);
+    await expect(page.locator(".faq-list details")).toHaveCount(7);
+
+    const firstFaq = page.locator(".faq-list details").first();
+    const secondFaq = page.locator(".faq-list details").nth(1);
+    await firstFaq.locator("summary").click();
+    await expect(firstFaq).toHaveAttribute("open", "");
+    await secondFaq.locator("summary").click();
+    await expect(secondFaq).toHaveAttribute("open", "");
+    await expect(firstFaq).not.toHaveAttribute("open", "");
+    await expect(page.locator(".faq-list details[open]")).toHaveCount(1);
+    await secondFaq.locator("summary").click();
+
+    const firstWhyCard = page.locator("#why [data-flip-card]").first();
+    const secondWhyCard = page.locator("#why [data-flip-card]").nth(1);
+    await firstWhyCard.locator("[data-flip-open]").click();
+    await expect(firstWhyCard).toHaveAttribute("data-flipped", "");
+    await expect(firstWhyCard.locator("[data-flip-close]")).toBeFocused();
+    await secondWhyCard.locator("[data-flip-open]").click();
+    await expect(secondWhyCard).toHaveAttribute("data-flipped", "");
+    await expect(firstWhyCard).not.toHaveAttribute("data-flipped", "");
+    await expect(page.locator("[data-flip-card][data-flipped]")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(secondWhyCard).not.toHaveAttribute("data-flipped", "");
+    await expect(secondWhyCard.locator("[data-flip-open]")).toBeFocused();
+
+    const firstArchCard = page.locator("#skills [data-flip-card]").first();
+    await firstArchCard.locator("[data-flip-open]").click();
+    await expect(firstArchCard).toHaveAttribute("data-flipped", "");
+    await expect(page.locator("[data-flip-card][data-flipped]")).toHaveCount(1);
+    await firstArchCard.locator("[data-flip-close]").click();
+    await expect(firstArchCard).not.toHaveAttribute("data-flipped", "");
+
+    for (const [section, label] of [
+      ["why", hooks[0]],
+      ["process", hooks[1]],
+      ["skills", hooks[2]],
+    ] as const) {
+      await page.getByLabel(menuName, { exact: true }).click();
+      const link = page
+        .locator(".mobile-links")
+        .getByRole("link", { name: label, exact: true });
+      await expect(link).toHaveAttribute("href", `/tailor/${path}/#${section}`);
+      await link.click();
+      await expect(page.locator(`#${section} h2`).first()).toBeInViewport();
+    }
+    await scanAccessibility();
+  });
+}
+
+test("home flip cards and vertical workflow seams animate on scroll with a static reduced-motion state", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/tailor/en/");
+  const firstWhyCard = page.locator("#why [data-flip-card]").first();
+  await firstWhyCard.scrollIntoViewIfNeeded();
+  await expect(firstWhyCard).toHaveCSS("animation-name", "home-reveal");
+
+  for (const scenario of ["scaffold", "feature"]) {
+    await page.locator("#process [data-process-select]").selectOption(scenario);
+    const step = page
+      .locator(`[data-process-panel="${scenario}"] .flow-step`)
+      .first();
+    await step.scrollIntoViewIfNeeded();
+    await expect(step).toHaveCSS("animation-name", "home-reveal");
+    const rail = step.locator(".flow-rail");
+    await expect
+      .poll(() =>
+        rail.evaluate(
+          (element) => getComputedStyle(element, "::after").animationName,
+        ),
+      )
+      .toBe("home-stitch");
+  }
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const visibleStep = page.locator(".flow-step:visible").first();
+  await expect(visibleStep).toHaveCSS("animation-name", "none");
+  expect(
+    await visibleStep
+      .locator(".flow-rail")
+      .evaluate(
+        (element) => getComputedStyle(element, "::after").animationName,
+      ),
+  ).toBe("none");
+});
 
 test("manual locale and theme choices survive navigation and revisits independently", async ({
   page,
@@ -101,6 +244,52 @@ test("manual locale and theme choices survive navigation and revisits independen
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await scanAccessibility();
+});
+
+test("the Docs sidebar highlights the active section while scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tailor/pt-br/docs/");
+  const installLink = page.locator(
+    '.technical-index a[data-docs-link="installation"]',
+  );
+  const acceptanceLink = page.locator(
+    '.technical-index a[data-docs-link="acceptance"]',
+  );
+  await expect(installLink).toHaveAttribute("data-active", "");
+  await page.locator("#acceptance").scrollIntoViewIfNeeded();
+  await page.evaluate(() => {
+    const target = document.querySelector("#acceptance");
+    if (!target) return;
+    window.scrollTo({
+      top: target.getBoundingClientRect().top + window.scrollY - 90,
+      behavior: "instant",
+    });
+  });
+  await expect(acceptanceLink).toHaveAttribute("data-active", "");
+  await expect(acceptanceLink).toHaveAttribute("aria-current", "location");
+  await expect(installLink).not.toHaveAttribute("data-active", "");
+});
+
+test("the mobile Docs index opens on demand and navigates to a technical section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tailor/pt-br/docs/");
+  const contents = page.getByRole("navigation", { name: "Nesta página" });
+  const destination = contents.getByRole("link", {
+    name: "Critérios de aceite e evidências",
+  });
+  await expect(destination).toHaveCount(0);
+  await contents.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(destination).toBeVisible();
+  await destination.click();
+  await expect(page).toHaveURL(/#acceptance$/);
+  await expect(page.locator("#acceptance h2")).toBeInViewport();
 });
 
 test("the mobile language menu is keyboard operable with reduced motion", async ({

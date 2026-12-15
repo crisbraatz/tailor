@@ -1,0 +1,381 @@
+---
+import type { BenefitIconName } from "../content/home";
+import BenefitIcon from "./BenefitIcon.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  body: string;
+  detail: string;
+  icon?: BenefitIconName;
+  eyebrow?: string;
+  detailsLabel: string;
+  backLabel: string;
+  backTitle: string;
+  skills?: readonly string[];
+  headingLevel?: "h3" | "h4";
+}
+
+const {
+  id,
+  title,
+  body,
+  detail,
+  icon,
+  eyebrow,
+  detailsLabel,
+  backLabel,
+  backTitle,
+  skills,
+  headingLevel = "h3",
+} = Astro.props;
+const HeadingTag = headingLevel;
+---
+
+<article class="flip-card" data-flip-card>
+  <div class="flip-stage">
+    <div class="flip-inner">
+      <div class="flip-face flip-front" data-flip-face="front">
+        <div class="flip-header">
+          {icon && (
+            <span class="icon-medallion" aria-hidden="true">
+              <BenefitIcon name={icon} size={22} />
+            </span>
+          )}
+          <div class="flip-titles">
+            {eyebrow && <span class="flip-eyebrow">{eyebrow}</span>}
+            <HeadingTag id={`${id}-title`}>{title}</HeadingTag>
+          </div>
+        </div>
+        <p class="flip-body">{body}</p>
+        {skills && skills.length > 0 && (
+          <ul class="flip-tags" role="list">
+            {skills.map((skill) => (
+              <li>{skill}</li>
+            ))}
+          </ul>
+        )}
+        <div class="flip-footer">
+          <button
+            type="button"
+            class="flip-trigger"
+            data-flip-open
+            aria-expanded="false"
+            aria-controls={`${id}-back`}
+            aria-label={`${detailsLabel}: ${title}`}
+            hidden
+          >
+            <span class="trigger-plus" aria-hidden="true">
+              +
+            </span>
+            <span>{detailsLabel}</span>
+          </button>
+        </div>
+      </div>
+
+      <details class="flip-fallback">
+        <summary>
+          <span class="trigger-plus" aria-hidden="true">
+            +
+          </span>
+          <span>{detailsLabel}</span>
+        </summary>
+        <div
+          id={`${id}-back`}
+          class="flip-face flip-back"
+          data-flip-face="back"
+        >
+          <div class="flip-back-head">
+            <span class="flip-back-label">{backTitle}</span>
+            <span class="flip-back-title">{title}</span>
+          </div>
+          <p class="flip-detail">{detail}</p>
+          <div class="flip-footer">
+            <button
+              type="button"
+              class="flip-trigger flip-return"
+              data-flip-close
+              aria-label={`${backLabel}: ${title}`}
+              hidden
+            >
+              <span aria-hidden="true">←</span>
+              <span>{backLabel}</span>
+            </button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</article>
+
+<script>
+  for (const card of document.querySelectorAll<HTMLElement>(
+    "[data-flip-card]",
+  )) {
+    const inner = card.querySelector<HTMLElement>(".flip-inner");
+    const front = card.querySelector<HTMLElement>('[data-flip-face="front"]');
+    const back = card.querySelector<HTMLElement>('[data-flip-face="back"]');
+    const fallback = card.querySelector<HTMLDetailsElement>(".flip-fallback");
+    const openButton =
+      card.querySelector<HTMLButtonElement>("[data-flip-open]");
+    const closeButton =
+      card.querySelector<HTMLButtonElement>("[data-flip-close]");
+
+    if (!inner || !front || !back || !fallback || !openButton || !closeButton) {
+      continue;
+    }
+
+    back.inert = true;
+    inner.append(back);
+    fallback.remove();
+    openButton.hidden = false;
+    closeButton.hidden = false;
+    card.setAttribute("data-flip-ready", "");
+
+    const setFlipped = (flipped: boolean, moveFocus: boolean) => {
+      if (flipped) {
+        document.dispatchEvent(
+          new CustomEvent("tailor:flip-open", { detail: { card } }),
+        );
+      }
+      card.toggleAttribute("data-flipped", flipped);
+      front.inert = flipped;
+      back.inert = !flipped;
+      openButton.setAttribute("aria-expanded", String(flipped));
+      if (!moveFocus) return;
+      (flipped ? closeButton : openButton).focus();
+    };
+
+    document.addEventListener("tailor:flip-open", (event) => {
+      if (!(event instanceof CustomEvent)) return;
+      const detail: unknown = event.detail;
+      const activeCard =
+        detail && typeof detail === "object" && "card" in detail
+          ? detail.card
+          : undefined;
+      if (activeCard !== card && card.hasAttribute("data-flipped")) {
+        setFlipped(false, false);
+      }
+    });
+
+    openButton.addEventListener("click", () => setFlipped(true, true));
+    closeButton.addEventListener("click", () => setFlipped(false, true));
+    card.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !card.hasAttribute("data-flipped")) return;
+      setFlipped(false, true);
+    });
+  }
+</script>
+
+<style>
+  .flip-card {
+    min-inline-size: 0;
+  }
+
+  .flip-stage {
+    height: 100%;
+  }
+
+  .flip-inner {
+    display: grid;
+    height: 100%;
+  }
+
+  [data-flip-ready] .flip-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flip-face {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-5);
+    border: 1px solid var(--color-rule);
+    border-radius: 1.25rem;
+    background: var(--color-surface);
+  }
+
+  [data-flip-ready] .flip-face {
+    grid-area: 1 / 1;
+  }
+
+  .flip-back {
+    border-style: dashed;
+    border-color: color-mix(
+      in srgb,
+      var(--color-emphasis) 55%,
+      var(--color-rule)
+    );
+    background: var(--color-panel);
+  }
+
+  .flip-face[inert] {
+    visibility: hidden;
+  }
+
+  .flip-header {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .flip-titles {
+    display: grid;
+    gap: 0.2rem;
+    min-inline-size: 0;
+  }
+
+  .flip-eyebrow {
+    color: var(--color-emphasis);
+    font: 650 0.8125rem / 1.2 var(--font-code);
+  }
+
+  .flip-titles h3,
+  .flip-titles h4 {
+    margin: 0;
+    font: 400 clamp(1.25rem, 2.2vw, 1.48rem) / 1.18 var(--font-display);
+    text-wrap: balance;
+  }
+
+  .flip-body,
+  .flip-detail {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.98rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .flip-detail {
+    color: var(--color-text);
+  }
+
+  .flip-back-head {
+    display: grid;
+    gap: 0.25rem;
+    padding-block-end: var(--space-3);
+    border-block-end: 1px dashed var(--color-rule);
+  }
+
+  .flip-back-label {
+    color: var(--color-emphasis);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .flip-back-title {
+    font: 400 1.15rem / 1.2 var(--font-display);
+  }
+
+  .flip-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flip-tags li {
+    padding: 0.28rem 0.72rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-panel);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .flip-footer {
+    margin-block-start: auto;
+    padding-block-start: var(--space-2);
+  }
+
+  .flip-trigger,
+  .flip-fallback summary {
+    display: inline-flex;
+    min-block-size: 2.75rem;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.95rem;
+    border: 1px dashed
+      color-mix(in srgb, var(--color-emphasis) 65%, var(--color-rule));
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-emphasis);
+    font-size: 0.875rem;
+    font-weight: 650;
+    transition:
+      transform var(--duration-feedback) var(--ease-out),
+      border-color var(--duration-feedback) ease,
+      background-color var(--duration-feedback) ease;
+  }
+
+  .flip-return {
+    background: var(--color-surface);
+  }
+
+  .trigger-plus {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-emphasis) 14%, transparent);
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .flip-trigger:hover,
+    .flip-fallback summary:hover {
+      border-style: solid;
+      border-color: var(--color-emphasis);
+      background: color-mix(
+        in srgb,
+        var(--color-emphasis) 9%,
+        var(--color-surface)
+      );
+    }
+  }
+
+  .flip-trigger:active {
+    transform: scale(0.97);
+  }
+
+  .flip-fallback {
+    margin-block-start: var(--space-3);
+  }
+
+  .flip-fallback summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .flip-fallback .flip-back {
+    margin-block-start: var(--space-3);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flip-stage {
+      perspective: 72rem;
+    }
+
+    [data-flip-ready] .flip-inner {
+      transform-style: preserve-3d;
+      transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-flip-ready] .flip-face {
+      backface-visibility: hidden;
+    }
+
+    [data-flip-ready] .flip-face[inert] {
+      visibility: visible;
+    }
+
+    [data-flip-ready] .flip-back,
+    [data-flipped] .flip-inner {
+      transform: rotateY(180deg);
+    }
+  }
+</style>

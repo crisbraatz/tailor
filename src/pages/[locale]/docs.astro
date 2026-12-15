@@ -1,9 +1,13 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import Installation from "../../components/Installation.astro";
+import BenefitIcon from "../../components/BenefitIcon.astro";
 import { homeContent } from "../../content/home";
 import { shellCopy } from "../../content/shell";
-import { externalReferences, technicalContent } from "../../content/technical";
+import {
+  externalReferences,
+  getTechnicalContent,
+} from "../../content/technical";
 import { localizedPaths, publicPath } from "../../lib/site";
 import type { SiteLocale } from "../../lib/site";
 
@@ -12,7 +16,7 @@ interface Props {
   locale: SiteLocale;
 }
 const { locale } = Astro.props;
-const copy = technicalContent[locale];
+const copy = getTechnicalContent(locale);
 const shell = shellCopy[locale];
 const repository = "https://github.com/crisbraatz/tailor";
 const installationCopy = {
@@ -20,6 +24,19 @@ const installationCopy = {
   title: copy.installation.title,
   intro: copy.installation.prerequisite,
 };
+const quickJumps = [
+  { id: "installation", label: copy.installation.title },
+  ...copy.sections
+    .filter((section) =>
+      [
+        "ai-commands",
+        "compatibility",
+        "skill-levels",
+        "troubleshooting",
+      ].includes(section.id),
+    )
+    .map((section) => ({ id: section.id, label: section.title })),
+];
 ---
 
 <SiteLayout
@@ -29,54 +46,92 @@ const installationCopy = {
   description={copy.description}
 >
   <div class="technical-heading drafting-surface">
-    <div class="wrap">
-      <h1>{copy.title}</h1>
+    <div class="wrap docs-hero-inner">
+      <div class="docs-title-row">
+        <h1>{copy.title}</h1>
+        <a class="docs-version-pill" href={externalReferences.release.href}>
+          <span class="version-dot" aria-hidden="true"></span>
+          <span>{copy.versionLabel}</span> <code>{copy.version}</code>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
       <p>{copy.intro}</p>
-    </div>
-  </div>
-  <div class="wrap technical-layout">
-    <nav class="technical-index" aria-label={shell.contents}>
-      <h2>{shell.contents}</h2>
-      <ul>
-        <li>
-          <a href="#installation">{copy.installation.title}</a>
-        </li>
-        {copy.sections.map((section) => (
+      <ul class="docs-quick-jumps" role="list">
+        {quickJumps.map((jump) => (
           <li>
-            <a href={`#${section.id}`}>{section.title}</a>
+            <a href={`#${jump.id}`}>{jump.label}</a>
           </li>
         ))}
-        <li>
-          <a href="#contribution">{copy.contribution.heading}</a>
-        </li>
       </ul>
+    </div>
+  </div>
+
+  <div class="wrap technical-layout">
+    <nav class="technical-index" aria-label={shell.contents}>
+      <details data-docs-contents open>
+        <summary>
+          <span>{shell.contents}</span>
+          <span class="index-indicator" aria-hidden="true"></span>
+        </summary>
+        <ul data-docs-nav>
+          <li>
+            <a href="#installation" data-docs-link="installation">
+              <span class="nav-stitch" aria-hidden="true"></span>
+              <span>{copy.installation.title}</span>
+            </a>
+          </li>
+          {copy.sections.map((section) => (
+            <li>
+              <a href={`#${section.id}`} data-docs-link={section.id}>
+                <span class="nav-stitch" aria-hidden="true"></span>
+                <span>{section.title}</span>
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href="#contribution" data-docs-link="contribution">
+              <span class="nav-stitch" aria-hidden="true"></span>
+              <span>{copy.contribution.heading}</span>
+            </a>
+          </li>
+        </ul>
+      </details>
     </nav>
-    <div class="technical-article">
-      <div id="installation" class="technical-section">
+
+    <div class="technical-article" data-docs-article>
+      <div id="installation" class="technical-section docs-install-card">
         <Installation copy={installationCopy} />
-        <p>{copy.installation.details}</p>
-        <p>
-          <a href={externalReferences.git.href}>
-            {externalReferences.git.label}
-          </a>
-          ·{" "}
-          <a href={externalReferences.powershell.href}>
-            {externalReferences.powershell.label}
-          </a>
+        <p class="docs-install-details">{copy.installation.details}</p>
+        <p class="technical-references">
+          {(["git", "node", "powershell"] as const).map((reference) => (
+            <a href={externalReferences[reference].href}>
+              {externalReferences[reference].label}
+            </a>
+          ))}
         </p>
       </div>
+
       {copy.sections.map((section) => (
         <section id={section.id} class="technical-section">
-          <h2>{section.title}</h2>
-          <p>{section.intro}</p>
+          <div class="docs-section-head">
+            <span class="icon-medallion" aria-hidden="true">
+              <BenefitIcon name={section.icon} size={22} />
+            </span>
+            <div>
+              <h2>{section.title}</h2>
+              <p>{section.intro}</p>
+            </div>
+          </div>
+
           <dl>
             {section.items.map((item) => (
               <div>
                 <dt>
                   {section.id === "ai-commands" ||
                   section.id === "terminal-commands" ||
-                  section.id === "automatic-updates" ? (
-                    <code>{item.label}</code>
+                  section.id === "agent-roles" ||
+                  section.id === "project-memory" ? (
+                    <code class="docs-code-term">{item.label}</code>
                   ) : (
                     item.label
                   )}
@@ -85,13 +140,10 @@ const installationCopy = {
                   {item.description}
                   {item.references && (
                     <p class="technical-references">
-                      {item.references.map((reference, index) => (
-                        <>
-                          {index > 0 && " · "}
-                          <a href={externalReferences[reference].href}>
-                            {externalReferences[reference].label}
-                          </a>
-                        </>
+                      {item.references.map((reference) => (
+                        <a href={externalReferences[reference].href}>
+                          {externalReferences[reference].label}
+                        </a>
                       ))}
                     </p>
                   )}
@@ -99,31 +151,40 @@ const installationCopy = {
               </div>
             ))}
           </dl>
-          {section.id === "open-source" && (
-            <p>
-              <a href={`${repository}/blob/main/core/open-source.md`}>
-                {copy.communityGuide} <span aria-hidden="true">↗</span>
-              </a>
-            </p>
-          )}
-          {section.id === "quality-and-memory" && (
-            <p>
-              <a href={`${repository}/blob/main/core/README.md`}>
-                {copy.protocol} <span aria-hidden="true">↗</span>
-              </a>
+
+          {section.example && <pre class="technical-example"><code>{section.example}</code></pre>}
+          {section.references && (
+            <p class="technical-references">
+              {section.references.map((reference) => (
+                <a href={externalReferences[reference].href}>
+                  {externalReferences[reference].label}
+                </a>
+              ))}
             </p>
           )}
         </section>
       ))}
+
       <section id="contribution" class="technical-contribute">
-        <h2>{copy.contribution.heading}</h2>
-        <p>{copy.contribution.body}</p>
+        <div class="docs-section-head">
+          <span class="icon-medallion" aria-hidden="true">
+            <BenefitIcon name="launch" size={22} />
+          </span>
+          <div>
+            <h2>{copy.contribution.heading}</h2>
+            <p>{copy.contribution.body}</p>
+          </div>
+        </div>
         <div class="technical-links">
           <a href={`${repository}/blob/main/CONTRIBUTING.md`}>
             {shell.contributing} <span aria-hidden="true">↗</span>
           </a>
           <a href={`${repository}/blob/main/LICENSE`}>
             {shell.license} <span aria-hidden="true">↗</span>
+          </a>
+          <a href={externalReferences.security.href}>
+            {externalReferences.security.label}{" "}
+            <span aria-hidden="true">↗</span>
           </a>
           <a href={repository} class="with-mark">
             <img
@@ -148,8 +209,422 @@ const installationCopy = {
   </div>
 </SiteLayout>
 
+<script>
+  const contents = document.querySelector<HTMLDetailsElement>(
+    "[data-docs-contents]",
+  );
+  const compactMedia = window.matchMedia("(width <= 840px)");
+  if (contents && compactMedia.matches) {
+    contents.open = false;
+  }
+
+  const navList = document.querySelector<HTMLElement>("[data-docs-nav]");
+  const navLinks = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("[data-docs-link]"),
+  );
+  const articleSections = Array.from(
+    document.querySelectorAll<HTMLElement>("[data-docs-article] > [id]"),
+  );
+
+  if (navLinks.length > 0 && articleSections.length > 0) {
+    let activeId = "";
+    let pendingFrame = 0;
+
+    const setActive = (id: string, keepVisible: boolean) => {
+      if (!id || id === activeId) return;
+      activeId = id;
+      for (const link of navLinks) {
+        const isCurrent = link.dataset.docsLink === id;
+        link.toggleAttribute("data-active", isCurrent);
+        if (isCurrent) {
+          link.setAttribute("aria-current", "location");
+          if (keepVisible && !compactMedia.matches && navList) {
+            link.scrollIntoView({ block: "nearest" });
+          }
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
+    };
+
+    const detectActiveSection = () => {
+      const header = document.querySelector<HTMLElement>(".site-header");
+      const readingLine = (header?.getBoundingClientRect().height ?? 72) + 56;
+      const reachedBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 24;
+
+      if (reachedBottom) {
+        const lastSection = articleSections.at(-1);
+        if (lastSection) setActive(lastSection.id, true);
+        return;
+      }
+
+      let current = articleSections[0]?.id ?? "";
+      for (const section of articleSections) {
+        if (section.getBoundingClientRect().top <= readingLine) {
+          current = section.id;
+        } else {
+          break;
+        }
+      }
+      setActive(current, true);
+    };
+
+    const scheduleDetect = () => {
+      if (pendingFrame !== 0) return;
+      pendingFrame = requestAnimationFrame(() => {
+        pendingFrame = 0;
+        detectActiveSection();
+      });
+    };
+
+    for (const link of navLinks) {
+      link.addEventListener("click", () => {
+        const targetId = link.dataset.docsLink;
+        if (targetId) setActive(targetId, false);
+        if (contents && compactMedia.matches) contents.open = false;
+      });
+    }
+
+    window.addEventListener("scroll", scheduleDetect, { passive: true });
+    window.addEventListener("resize", scheduleDetect, { passive: true });
+    window.addEventListener("hashchange", () => {
+      const hashId = window.location.hash.replace(/^#/, "");
+      if (hashId) setActive(hashId, true);
+      else detectActiveSection();
+    });
+
+    const initialHash = window.location.hash.replace(/^#/, "");
+    if (
+      initialHash &&
+      articleSections.some((section) => section.id === initialHash)
+    ) {
+      setActive(initialHash, false);
+    } else {
+      detectActiveSection();
+    }
+  }
+</script>
+
 <style>
+  .docs-hero-inner {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .docs-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .docs-version-pill {
+    display: inline-flex;
+    min-block-size: 2.35rem;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.9rem;
+    border: 1.5px dashed var(--color-emphasis);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-emphasis);
+    font-size: 0.875rem;
+    font-weight: 650;
+    text-decoration: none;
+    transition:
+      transform var(--duration-feedback) var(--ease-out),
+      background-color var(--duration-feedback) ease;
+  }
+
+  .docs-version-pill code {
+    font: 700 0.875rem / 1 var(--font-code);
+  }
+
+  .version-dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .docs-version-pill:hover {
+      border-style: solid;
+      background: color-mix(
+        in srgb,
+        var(--color-emphasis) 10%,
+        var(--color-panel)
+      );
+    }
+  }
+
+  .docs-version-pill:active {
+    transform: scale(0.97);
+  }
+
+  .docs-quick-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .docs-quick-jumps a {
+    display: inline-flex;
+    min-block-size: 2.35rem;
+    align-items: center;
+    padding: 0.25rem 0.85rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-surface);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      border-color var(--duration-feedback) ease,
+      color var(--duration-feedback) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .docs-quick-jumps a:hover {
+      border-color: var(--color-emphasis);
+      color: var(--color-emphasis);
+    }
+  }
+
+  .technical-index summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: 2.75rem;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    border-block-end: 1px dashed var(--color-rule);
+    font: 700 0.88rem / 1.3 var(--font-body);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .technical-index summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .index-indicator {
+    position: relative;
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border: 1px dashed var(--color-emphasis);
+    border-radius: 50%;
+    transition: transform var(--duration-feedback) var(--ease-out);
+  }
+
+  .index-indicator::before,
+  .index-indicator::after {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    background: var(--color-emphasis);
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+
+  .index-indicator::before {
+    inline-size: 0.56rem;
+    block-size: 1.5px;
+  }
+
+  .index-indicator::after {
+    inline-size: 1.5px;
+    block-size: 0.56rem;
+  }
+
+  .technical-index details[open] .index-indicator {
+    transform: rotate(45deg);
+    border-style: solid;
+  }
+
+  .technical-index ul {
+    display: grid;
+    gap: 0.18rem;
+    margin-block-start: var(--space-2);
+  }
+
+  .technical-index a {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-block-size: 2.45rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    color: var(--color-muted);
+    font-size: 0.89rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      transform 180ms var(--ease-out);
+  }
+
+  .nav-stitch {
+    flex: none;
+    inline-size: 0.45rem;
+    block-size: 0.45rem;
+    border: 1.5px solid var(--color-rule);
+    border-radius: 50%;
+    background: transparent;
+    transition:
+      transform 200ms var(--ease-out),
+      background-color 180ms ease,
+      border-color 180ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .technical-index a:hover {
+      color: var(--color-text);
+      background: color-mix(in srgb, var(--color-text) 6%, transparent);
+    }
+
+    .technical-index a:hover .nav-stitch {
+      border-color: var(--color-emphasis);
+    }
+  }
+
+  .technical-index a[data-active] {
+    background: color-mix(in srgb, var(--color-emphasis) 12%, transparent);
+    color: var(--color-emphasis);
+    font-weight: 700;
+    transform: translateX(3px);
+  }
+
+  .technical-index a[data-active] .nav-stitch {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    transform: scale(1.28);
+  }
+
+  .docs-install-details {
+    margin-block-start: var(--space-4);
+  }
+
+  .docs-section-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .docs-section-head > div {
+    min-inline-size: 0;
+  }
+
+  .docs-code-term {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-text);
+    font: 650 0.86rem / 1.35 var(--font-code);
+  }
+
   .technical-section .technical-references {
-    margin-block: var(--space-2) 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block: var(--space-3) 0;
+  }
+
+  .technical-references a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-block-size: 2.25rem;
+    padding: 0.25rem 0.78rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-text);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition:
+      border-color var(--duration-feedback) ease,
+      color var(--duration-feedback) ease;
+  }
+
+  .technical-references a::after {
+    content: "↗";
+    font-size: 0.85em;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .technical-references a:hover {
+      border-color: var(--color-emphasis);
+      color: var(--color-emphasis);
+    }
+  }
+
+  .technical-section dt {
+    overflow-wrap: anywhere;
+  }
+
+  .technical-example {
+    margin-block: var(--space-4) 0;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid #52534b;
+    border-inline-start: 3px dashed #ff947d;
+    border-radius: 1rem;
+    background: #1b1c19;
+    color: #f8f4ec;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .technical-example code {
+    color: inherit;
+    font: 0.875rem / 1.55 var(--font-code);
+  }
+
+  @media (width > 840px) {
+    .index-indicator {
+      display: none;
+    }
+
+    .technical-index summary {
+      pointer-events: none;
+      cursor: default;
+    }
+
+    .technical-index ul {
+      max-block-size: calc(100dvh - var(--header-height) - 7.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: var(--space-1);
+    }
+  }
+
+  @media (width <= 840px) {
+    .technical-index ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.25rem var(--space-3);
+    }
+
+    .docs-section-head {
+      gap: var(--space-3);
+    }
+  }
+
+  @media (width <= 540px) {
+    .technical-index ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

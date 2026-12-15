@@ -1,0 +1,272 @@
+---
+import iconLight from "../../brand/tailor-icon-light.svg?url";
+import iconDark from "../../brand/tailor-icon-dark.svg?url";
+import { publicPath } from "../lib/site";
+
+interface Props {
+  title: string;
+  subtitle: string;
+  details: string;
+  detailsPath: string;
+}
+
+const { title, subtitle, details, detailsPath } = Astro.props;
+const tools = [
+  { mark: "claude", name: "Claude Code", variants: true, lockup: true },
+  { mark: "chatgpt", name: "Codex", variants: true, lockup: false },
+  { mark: "copilot", name: "GitHub Copilot", variants: true, lockup: true },
+  {
+    mark: "antigravity",
+    name: "Antigravity CLI",
+    variants: false,
+    lockup: false,
+  },
+  { mark: "opencode", name: "OpenCode", variants: true, lockup: true },
+];
+---
+
+<section class="hero-tools" data-tools-band aria-labelledby="tools-title">
+  <svg
+    class="stitch-hoop"
+    viewBox="0 0 360 360"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <circle class="hoop-base" cx="180" cy="180" r="168" />
+    <circle class="hoop-seam" cx="180" cy="180" r="158" />
+    <circle class="hoop-inner" cx="180" cy="180" r="118" />
+  </svg>
+
+  <div class="tools-content">
+    <div class="tools-heading">
+      <span class="tools-seal" aria-hidden="true">
+        <img
+          class="theme-light"
+          src={iconLight}
+          alt=""
+          width="24"
+          height="24"
+        />
+        <img class="theme-dark" src={iconDark} alt="" width="24" height="24" />
+      </span>
+      <h2 id="tools-title">{title}</h2>
+    </div>
+
+    <ul class="tools-list" role="list">
+      {tools.map(({ mark, name, variants, lockup }, index) => (
+        <li
+          class:list={["tool-mark", { "tool-lockup": lockup }]}
+          style={`--tool-stagger: ${index * 65}ms`}
+        >
+          <img
+            class:list={[{ "theme-light": variants }]}
+            src={publicPath(`marks/${mark}.svg`)}
+            alt={lockup ? name : ""}
+            width={lockup ? 114 : 23}
+            height={lockup ? 28 : 23}
+          />
+          {variants && (
+            <img
+              class="theme-dark"
+              src={publicPath(`marks/${mark}-dark.svg`)}
+              alt={lockup ? name : ""}
+              width={lockup ? 114 : 23}
+              height={lockup ? 28 : 23}
+            />
+          )}
+          {!lockup && <span>{name}</span>}
+        </li>
+      ))}
+    </ul>
+
+    <div class="tools-footer">
+      <p class="tools-subtitle">{subtitle}</p>
+      <a class="tools-link" href={detailsPath}>
+        {details} <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero-tools {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    padding: clamp(1.75rem, 3.2vw, 2.6rem);
+    border: 1px solid var(--color-rule);
+    border-radius: 2rem;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+
+  .stitch-hoop {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: min(26rem, 115%);
+    block-size: auto;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .hoop-base,
+  .hoop-seam,
+  .hoop-inner {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .hoop-base {
+    stroke: var(--color-rule);
+    stroke-width: 1;
+    opacity: 0.55;
+  }
+
+  .hoop-seam {
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 7;
+    stroke-linecap: round;
+    transform-origin: center;
+  }
+
+  .hoop-inner {
+    stroke: var(--color-rule);
+    stroke-width: 1;
+    stroke-dasharray: 2 6;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hoop-seam {
+      animation: stitch-orbit 44s linear infinite;
+    }
+
+    .hoop-inner {
+      animation: stitch-orbit-reverse 64s linear infinite;
+    }
+  }
+
+  .tools-content {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: var(--space-4);
+    inline-size: 100%;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .tools-heading {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+  }
+
+  .tools-seal {
+    display: grid;
+    place-items: center;
+    inline-size: 3.15rem;
+    block-size: 3.15rem;
+    border: 1.5px dashed var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-panel);
+  }
+
+  h2 {
+    max-inline-size: 20ch;
+    font-size: clamp(1.3rem, 2.2vw, 1.55rem);
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .tools-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tool-mark {
+    display: inline-flex;
+    min-inline-size: 0;
+    min-block-size: 3.1rem;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: 0.45rem 1.05rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 999px;
+    background: var(--color-panel);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.2;
+    transition:
+      transform var(--duration-feedback) var(--ease-out),
+      border-color var(--duration-feedback) ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tool-mark:hover {
+      transform: translateY(-2px);
+      border-color: var(--color-emphasis);
+    }
+  }
+
+  .tool-mark img {
+    flex: none;
+    object-fit: contain;
+  }
+
+  .tools-footer {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding-block-start: var(--space-3);
+    border-block-start: 1px dashed var(--color-rule);
+    inline-size: 100%;
+  }
+
+  .tools-subtitle {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .tools-link {
+    display: inline-flex;
+    min-block-size: 2.75rem;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.925rem;
+    font-weight: 650;
+  }
+
+  @keyframes stitch-orbit {
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes stitch-orbit-reverse {
+    from {
+      transform: rotate(360deg);
+    }
+
+    to {
+      transform: rotate(0deg);
+    }
+  }
+</style>

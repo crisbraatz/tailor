@@ -1,224 +1,218 @@
 ---
-import logoLight from "../../brand/tailor-logo-light.svg?raw";
 import logoDark from "../../brand/tailor-logo-dark.svg?raw";
-import { localeNames, localPath, publicPath, siteLocales } from "../lib/site";
+import SiteMeta from "../components/SiteMeta.astro";
+import { homeContent } from "../content/home";
+import { localeNames, localPath, siteLocales } from "../lib/site";
 
 const embed = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const fallback = homeContent.en;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Tailor helps you turn an idea into real software with the AI you already use."
+    <SiteMeta
+      locale="en"
+      page="home"
+      title={fallback.title}
+      description={fallback.description}
     />
-    <link rel="icon" href={publicPath("favicon.svg")} type="image/svg+xml" />
-    <title>Tailor</title>
-    <script is:inline>
-      try {
-        const theme = localStorage.getItem("tailor.theme");
-        if (theme === "light" || theme === "dark")
-          document.documentElement.dataset.theme = theme;
-      } catch {
-        // The system color scheme is the fallback when storage is unavailable.
-      }
-    </script>
     <style is:inline>
       :root {
-        color-scheme: light;
-
-        --entry-surface: #f8f4ec;
-        --entry-ink: #1b1c19;
-        --entry-stitch: #a33121;
-      }
-
-      :root[data-theme="dark"] {
         color-scheme: dark;
 
         --entry-surface: #1b1c19;
+        --entry-panel: #23241f;
         --entry-ink: #f8f4ec;
+        --entry-rule: #4b4b40;
         --entry-stitch: #ff664d;
+        --entry-emphasis: #ff8d78;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme]) {
-          color-scheme: dark;
-
-          --entry-surface: #1b1c19;
-          --entry-ink: #f8f4ec;
-          --entry-stitch: #ff664d;
-        }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
       }
 
       body {
         margin: 0;
         background-color: var(--entry-surface);
-        background-image:
-          linear-gradient(
-            to right,
-            color-mix(in srgb, var(--entry-ink) 7%, transparent) 1px,
-            transparent 1px
-          ),
-          linear-gradient(
-            to bottom,
-            color-mix(in srgb, var(--entry-ink) 7%, transparent) 1px,
-            transparent 1px
-          );
-        background-size: 32px 32px;
         color: var(--entry-ink);
         font-family: system-ui, sans-serif;
       }
 
-      .entry {
+      .entry-shell {
         display: grid;
-        box-sizing: border-box;
-        min-block-size: 100svh;
-        place-content: center;
-        justify-items: center;
-        padding: 2rem;
+        min-block-size: 100dvh;
+        place-items: center;
+        padding: 1.5rem;
+        background-image:
+          linear-gradient(rgb(255 102 77 / 4.5%) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 102 77 / 4.5%) 1px, transparent 1px);
+        background-size: 48px 48px;
+      }
+
+      .entry-stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
       }
 
       .entry-mark {
         display: block;
-        width: min(62vw, 21rem);
+        width: clamp(190px, 42vw, 240px);
         height: auto;
       }
 
-      .entry-dark,
-      :root[data-theme="dark"] .entry-light {
-        display: none;
+      .entry-loader {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.55rem 1rem;
+        border: 1px solid var(--entry-rule);
+        border-radius: 999px;
+        background-color: var(--entry-panel);
       }
 
-      :root[data-theme="dark"] .entry-dark {
-        display: block;
+      .stitch-spinner {
+        inline-size: 1.05rem;
+        block-size: 1.05rem;
+        border: 2px dashed var(--entry-stitch);
+        border-radius: 50%;
+        animation: stitch-spin 2.2s linear infinite;
       }
 
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme]) .entry-light {
-          display: none;
-        }
-
-        :root:not([data-theme]) .entry-dark {
-          display: block;
-        }
+      .stitch-track {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
       }
 
-      .entry-progress {
-        width: min(45vw, 13rem);
-        height: 0.625rem;
-        margin-block: 1.7rem 1.1rem;
-        border-block-start: 2px dashed var(--entry-stitch);
-        animation: seam 850ms ease-out both;
+      .stitch-dash {
+        inline-size: 0.7rem;
+        block-size: 0.16rem;
+        border-radius: 999px;
+        background-color: var(--entry-stitch);
+        opacity: 0.25;
+        animation: stitch-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
       }
 
-      @keyframes seam {
+      .stitch-dash:nth-child(2) {
+        animation-delay: 150ms;
+      }
+
+      .stitch-dash:nth-child(3) {
+        animation-delay: 300ms;
+      }
+
+      @keyframes stitch-spin {
         from {
-          clip-path: inset(0 68% 0 0);
+          transform: rotate(0deg);
         }
 
         to {
-          clip-path: inset(0);
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes stitch-pulse {
+        0%,
+        100% {
+          opacity: 0.25;
+          transform: scaleX(0.8);
+        }
+
+        45% {
+          opacity: 1;
+          transform: scaleX(1);
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .entry-progress {
+        .stitch-spinner,
+        .stitch-dash {
           animation: none;
+          opacity: 0.85;
         }
       }
 
-      .entry-links {
+      .noscript-nav {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.25rem 1rem;
+        gap: 1rem;
         justify-content: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 0.875rem;
       }
 
-      .entry-links a {
-        display: inline-flex;
-        align-items: center;
-        min-block-size: 2.75rem;
-        color: inherit;
-        text-underline-offset: 0.2em;
+      .noscript-nav a {
+        color: var(--entry-emphasis);
+        text-decoration: underline;
+        text-underline-offset: 4px;
       }
 
-      .entry-links a:focus-visible {
-        outline: 2px solid var(--entry-stitch);
+      .noscript-nav a:focus-visible {
+        outline: 2px solid var(--entry-emphasis);
         outline-offset: 4px;
       }
     </style>
   </head>
   <body>
-    <main class="entry">
-      <img
-        class="entry-mark entry-light"
-        src={embed(logoLight)}
-        alt="Tailor"
-        width="336"
-        height="96"
-      />
-      <img
-        class="entry-mark entry-dark"
-        src={embed(logoDark)}
-        alt="Tailor"
-        width="336"
-        height="96"
-      />
-      <div
-        class="entry-progress"
-        role="progressbar"
-        aria-label="Selecting language"
-      ></div>
-      <nav class="entry-links" aria-label="Language">
-        {siteLocales.map((locale) => (
-          <a
-            href={localPath(locale)}
-            lang={locale}
-            hreflang={locale}
-            data-entry-locale={locale}
-          >
-            {localeNames[locale]}
-          </a>
-        ))}
-      </nav>
+    <main class="entry-shell" aria-label="Detecting language">
+      <div class="entry-stage">
+        <img
+          class="entry-mark"
+          src={embed(logoDark)}
+          alt="Tailor"
+          width="240"
+          height="69"
+          decoding="sync"
+          loading="eager"
+        />
+        <div
+          class="entry-loader"
+          role="status"
+          aria-live="polite"
+          aria-label="Detecting language"
+        >
+          <span class="stitch-spinner" aria-hidden="true"></span>
+          <span class="stitch-track" aria-hidden="true">
+            <span class="stitch-dash"></span>
+            <span class="stitch-dash"></span>
+            <span class="stitch-dash"></span>
+          </span>
+        </div>
+        <noscript>
+          <nav class="noscript-nav" aria-label="Language">
+            {siteLocales.map((locale) => (
+              <a href={localPath(locale)} lang={locale} hreflang={locale}>
+                {localeNames[locale]}
+              </a>
+            ))}
+          </nav>
+        </noscript>
+      </div>
     </main>
     <script>
-      import { isSiteLocale, localeKey, resolveLocale } from "../lib/site";
-      import { readPreference, writePreference } from "../lib/preferences";
-
-      const links = [
-        ...document.querySelectorAll<HTMLAnchorElement>("[data-entry-locale]"),
-      ];
-      let choseLanguage = false;
-
-      for (const link of links) {
-        link.addEventListener("click", () => {
-          const { entryLocale } = link.dataset;
-          if (!isSiteLocale(entryLocale)) return;
-          choseLanguage = true;
-          writePreference(localeKey, entryLocale);
-        });
-      }
+      import { localPath, localeKey, resolveLocale } from "../lib/site";
+      import { readPreference } from "../lib/preferences";
 
       const languages =
         navigator.languages.length > 0
           ? navigator.languages
-          : [navigator.language];
+          : [navigator.language || "en"];
       const locale = resolveLocale(readPreference(localeKey), languages);
-      const destination = links.find(
-        (link) => link.dataset.entryLocale === locale,
-      );
-      if (destination) {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (!choseLanguage) window.location.replace(destination.href);
-          });
-        });
-      }
+      const destination = `${localPath(locale)}${window.location.hash}`;
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const delayMs = prefersReducedMotion ? 0 : 280;
+
+      window.setTimeout(() => {
+        window.location.replace(destination);
+      }, delayMs);
     </script>
   </body>
 </html>
