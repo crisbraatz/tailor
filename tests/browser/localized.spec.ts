@@ -316,6 +316,50 @@ test("the mobile language menu is keyboard operable with reduced motion", async 
   ).toBeLessThanOrEqual(390);
 });
 
+test("the promo video swaps between localized 16:9 desktop and 4:5 mobile assets with WebVTT captions", async ({
+  page,
+  scanAccessibility,
+}) => {
+  for (const [path, tag, srclang] of [
+    ["en", "en", "en"],
+    ["pt-br", "ptbr", "pt-BR"],
+    ["es", "es", "es"],
+  ] as const) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/tailor/${path}/`);
+    const video = page.locator("#video video[data-promo-video]");
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute(
+      "src",
+      `/tailor/video/tailor-promo-${tag}-16x9.mp4`,
+    );
+    await expect(video).toHaveAttribute(
+      "poster",
+      `/tailor/video/tailor-cover-${tag}-16x9.png`,
+    );
+    const track = video.locator('track[kind="captions"]');
+    await expect(track).toHaveAttribute(
+      "src",
+      `/tailor/video/tailor-promo-${tag}.vtt`,
+    );
+    await expect(track).toHaveAttribute("srclang", srclang);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(video).toHaveAttribute(
+      "src",
+      `/tailor/video/tailor-promo-${tag}-4x5.mp4`,
+    );
+    await expect(video).toHaveAttribute(
+      "poster",
+      `/tailor/video/tailor-cover-${tag}-4x5.png`,
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await scanAccessibility();
+  }
+});
+
 test("a restored page synchronizes its theme with the saved choice", async ({
   page,
 }) => {

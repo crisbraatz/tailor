@@ -1,0 +1,166 @@
+---
+import { homeContent } from "../content/home";
+import { publicPath } from "../lib/site";
+import type { SiteLocale } from "../lib/site";
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const { locale } = Astro.props;
+const copy = homeContent[locale].video;
+const assetTag: Record<SiteLocale, string> = {
+  en: "en",
+  "pt-BR": "ptbr",
+  es: "es",
+};
+const tag = assetTag[locale];
+
+const wideVideo = publicPath(`video/tailor-promo-${tag}-16x9.mp4`);
+const portraitVideo = publicPath(`video/tailor-promo-${tag}-4x5.mp4`);
+const widePoster = publicPath(`video/tailor-cover-${tag}-16x9.png`);
+const portraitPoster = publicPath(`video/tailor-cover-${tag}-4x5.png`);
+const captionsTrack = publicPath(`video/tailor-promo-${tag}.vtt`);
+---
+
+<section
+  class="wrap promo-video-section"
+  id="video"
+  aria-labelledby="video-title"
+>
+  <div class="promo-video-lead">
+    <p class="promo-video-eyebrow">{copy.eyebrow}</p>
+    <h2 id="video-title">{copy.title}</h2>
+    <p>{copy.intro}</p>
+  </div>
+
+  <div class="promo-video-frame" data-promo-video-frame>
+    <video
+      class="promo-video-player"
+      controls
+      playsinline
+      preload="none"
+      poster={widePoster}
+      src={wideVideo}
+      aria-labelledby="video-title"
+      data-promo-video
+      data-video-wide={wideVideo}
+      data-video-portrait={portraitVideo}
+      data-poster-wide={widePoster}
+      data-poster-portrait={portraitPoster}
+    >
+      <track
+        kind="captions"
+        src={captionsTrack}
+        srclang={locale}
+        label={copy.captionLabel}
+      />
+      <p>{copy.fallback}</p>
+    </video>
+  </div>
+</section>
+
+<script>
+  const portraitMedia = matchMedia("(max-width: 44rem)");
+
+  for (const video of document.querySelectorAll<HTMLVideoElement>(
+    "[data-promo-video]",
+  )) {
+    const syncSource = () => {
+      const usePortrait = portraitMedia.matches;
+      const nextSrc = usePortrait
+        ? video.dataset.videoPortrait
+        : video.dataset.videoWide;
+      const nextPoster = usePortrait
+        ? video.dataset.posterPortrait
+        : video.dataset.posterWide;
+
+      if (nextPoster && video.getAttribute("poster") !== nextPoster) {
+        video.setAttribute("poster", nextPoster);
+      }
+
+      if (!nextSrc || video.getAttribute("src") === nextSrc) return;
+
+      const wasPlaying = !video.paused && !video.ended;
+      const resumeAt = video.currentTime;
+      video.setAttribute("src", nextSrc);
+
+      if (resumeAt > 0 || wasPlaying) {
+        video.load();
+        const restore = () => {
+          if (resumeAt > 0 && Number.isFinite(video.duration)) {
+            video.currentTime = Math.min(resumeAt, video.duration);
+          }
+          if (wasPlaying) {
+            void video.play().catch(() => {});
+          }
+        };
+        video.addEventListener("loadedmetadata", restore, { once: true });
+      }
+    };
+
+    syncSource();
+    portraitMedia.addEventListener("change", syncSource);
+  }
+</script>
+
+<style>
+  .promo-video-section {
+    padding-block: var(--space-7) var(--space-5);
+  }
+
+  .promo-video-lead {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    max-inline-size: 46rem;
+    margin-block-end: var(--space-5);
+  }
+
+  .promo-video-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.85rem;
+    border: 1px dashed var(--color-emphasis);
+    border-radius: 999px;
+    background: var(--color-panel);
+    color: var(--color-emphasis);
+    font: 700 0.82rem / 1.3 var(--font-code);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .promo-video-lead p:last-child {
+    color: var(--color-muted);
+    font-size: var(--text-medium);
+  }
+
+  .promo-video-frame {
+    margin-inline: auto;
+    inline-size: 100%;
+    max-inline-size: min(100%, 27rem);
+    max-block-size: 78svh;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border: 1px dashed var(--color-emphasis);
+    border-radius: 1.5rem;
+    background: var(--color-ink);
+    box-shadow: 0 20px 44px rgb(0 0 0 / 16%);
+  }
+
+  .promo-video-player {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    background: var(--color-ink);
+  }
+
+  @media (width >= 44rem) {
+    .promo-video-frame {
+      max-inline-size: 64rem;
+      max-block-size: none;
+      aspect-ratio: 16 / 9;
+    }
+  }
+</style>

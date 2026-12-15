@@ -16,7 +16,12 @@ const current = page === "technical" ? ("page" as const) : undefined;
 const home = localPath(locale);
 const isHome = page === "home";
 const navigation = [
-  ...(isHome ? [{ label: copy.why, href: `${home}#why` }] : []),
+  ...(isHome
+    ? [
+        { label: copy.video, href: `${home}#video` },
+        { label: copy.why, href: `${home}#why` },
+      ]
+    : []),
   { label: copy.demo, href: `${home}#demo` },
   ...(isHome
     ? [

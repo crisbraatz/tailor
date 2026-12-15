@@ -25,6 +25,13 @@ interface HomeCopy {
   hero: string;
   demo: string;
   start: string;
+  video: {
+    eyebrow: string;
+    title: string;
+    intro: string;
+    captionLabel: string;
+    fallback: string;
+  };
   tools: { title: string; subtitle: string; details: string };
   install: {
     title: string;
@@ -62,6 +69,14 @@ export const homeContent: Record<SiteLocale, HomeCopy> = {
     hero: "O Tailor pluga um fluxo de engenharia em Claude Code, Codex, Copilot, OpenCode e Antigravity: entrevista antes do código, execução em dois níveis, skills oficiais e cada regra provada antes do commit.",
     demo: "Experimente a demonstração",
     start: "Instalar o Tailor",
+    video: {
+      eyebrow: "Visão geral · 1 min",
+      title: "Veja o Tailor em ação",
+      intro:
+        "Entrevista antes do código, execução em dois níveis, provas reais antes do commit e retomada entre ferramentas de IA — em pouco mais de um minuto.",
+      captionLabel: "Português (Brasil)",
+      fallback: "Seu navegador não suporta reprodução de vídeo HTML5.",
+    },
     tools: {
       title: "Pluga na IA que você já usa",
       subtitle:
@@ -146,6 +161,14 @@ export const homeContent: Record<SiteLocale, HomeCopy> = {
     hero: "Tailor plugs an engineering workflow into Claude Code, Codex, Copilot, OpenCode, and Antigravity: interviews before code, two-tier execution, official skills, and every rule proven before saving.",
     demo: "Try the interactive demo",
     start: "Install Tailor",
+    video: {
+      eyebrow: "Overview · 1 min",
+      title: "See Tailor in action",
+      intro:
+        "Interviews before code, two-tier execution, test-backed proof before every commit, and cross-tool resume — in just over a minute.",
+      captionLabel: "English",
+      fallback: "Your browser does not support HTML5 video playback.",
+    },
     tools: {
       title: "Plugs into the AI you already use",
       subtitle:
@@ -229,6 +252,14 @@ export const homeContent: Record<SiteLocale, HomeCopy> = {
     hero: "Tailor conecta un flujo de ingeniería a Claude Code, Codex, Copilot, OpenCode y Antigravity: entrevista antes del código, ejecución en dos niveles, skills oficiales y cada regla probada antes de guardar.",
     demo: "Probar la demostración",
     start: "Instalar Tailor",
+    video: {
+      eyebrow: "Resumen · 1 min",
+      title: "Mira Tailor en acción",
+      intro:
+        "Entrevista antes del código, ejecución en dos niveles, evidencia real antes de cada commit y reanudación entre herramientas de IA — en poco más de un minuto.",
+      captionLabel: "Español",
+      fallback: "Tu navegador no admite la reproducción de video HTML5.",
+    },
     tools: {
       title: "Se conecta a la IA que ya usas",
       subtitle:

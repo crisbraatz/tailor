@@ -1,0 +1,99 @@
+1
+00:00:00,350 --> 00:00:02,797
+AI coding tools aren't bad at writing code.
+
+2
+00:00:02,797 --> 00:00:05,529
+They're terrible at asking questions before they
+
+3
+00:00:05,529 --> 00:00:05,870
+start.
+
+4
+00:00:06,583 --> 00:00:09,569
+Left on their own, they guess requirements, pick
+
+5
+00:00:09,569 --> 00:00:12,555
+stale APIs, forget everything tomorrow, and call
+
+6
+00:00:12,555 --> 00:00:14,047
+it done with zero proof.
+
+7
+00:00:14,850 --> 00:00:17,550
+Meet Tailor — an open-source engineering
+
+8
+00:00:17,550 --> 00:00:20,520
+workflow that plugs directly into the AI you
+
+9
+00:00:20,520 --> 00:00:21,330
+already use.
+
+10
+00:00:22,150 --> 00:00:25,332
+Before writing a single line, Tailor interviews
+
+11
+00:00:25,332 --> 00:00:28,108
+you one question at a time, turning every
+
+12
+00:00:28,108 --> 00:00:31,222
+decision into a testable acceptance criterion.
+
+13
+00:00:32,050 --> 00:00:35,114
+A senior model plans and audits the real git
+
+14
+00:00:35,114 --> 00:00:38,456
+diff, while bounded workers execute in parallel.
+
+15
+00:00:38,456 --> 00:00:41,520
+Tests catch bugs early — and nothing commits
+
+16
+00:00:41,520 --> 00:00:43,330
+without concrete evidence.
+
+17
+00:00:44,150 --> 00:00:47,287
+Hit your Claude Code limit halfway through a
+
+18
+00:00:47,287 --> 00:00:50,494
+feature? Resume the exact same step in Codex,
+
+19
+00:00:50,494 --> 00:00:53,560
+Copilot, OpenCode, or Antigravity — because
+
+20
+00:00:53,560 --> 00:00:56,126
+project memory stays compact in Git.
+
+21
+00:00:56,950 --> 00:01:00,519
+Even Tailor's own website was built with Tailor
+
+22
+00:01:00,519 --> 00:01:03,861
+— and its entire project memory is public on
+
+23
+00:01:03,861 --> 00:01:07,126
+GitHub. Free, MIT-licensed, zero telemetry.
+
+24
+00:01:07,933 --> 00:01:11,020
+Stop guessing with AI. Ship software made to
+
+25
+00:01:11,020 --> 00:01:11,581
+measure.

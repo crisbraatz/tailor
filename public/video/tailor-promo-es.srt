@@ -1,0 +1,103 @@
+1
+00:00:00,350 --> 00:00:03,113
+El problema de las IA de código no es la
+
+2
+00:00:03,113 --> 00:00:06,084
+velocidad. Es programar adivinando antes de
+
+3
+00:00:06,084 --> 00:00:07,742
+hacer una sola pregunta.
+
+4
+00:00:08,450 --> 00:00:11,657
+Por sí solas, adivinan requisitos, usan APIs
+
+5
+00:00:11,657 --> 00:00:15,157
+obsoletas, olvidan todo mañana y dicen listo sin
+
+6
+00:00:15,157 --> 00:00:16,250
+ninguna prueba.
+
+7
+00:00:17,050 --> 00:00:19,859
+Conoce Tailor — un flujo de ingeniería open
+
+8
+00:00:19,859 --> 00:00:22,863
+source que se conecta directamente a la IA que
+
+9
+00:00:22,863 --> 00:00:23,386
+ya usas.
+
+10
+00:00:24,217 --> 00:00:26,945
+Antes de escribir una sola línea, Tailor te
+
+11
+00:00:26,945 --> 00:00:29,800
+entrevista una pregunta por vez, convirtiendo
+
+12
+00:00:29,800 --> 00:00:32,401
+cada decisión en un criterio comprobable.
+
+13
+00:00:33,217 --> 00:00:36,256
+Un modelo sénior planifica y audita el git diff
+
+14
+00:00:36,256 --> 00:00:39,231
+real, mientras ejecutores acotados trabajan en
+
+15
+00:00:39,231 --> 00:00:42,270
+paralelo. Las pruebas detectan errores pronto —
+
+16
+00:00:42,270 --> 00:00:44,857
+y nada se guarda sin evidencia concreta.
+
+17
+00:00:45,683 --> 00:00:48,599
+¿Llegaste al límite de Claude Code a mitad de
+
+18
+00:00:48,599 --> 00:00:51,386
+una función? Retoma el mismo paso exacto en
+
+19
+00:00:51,386 --> 00:00:54,431
+Codex, Copilot, OpenCode o Antigravity — porque
+
+20
+00:00:54,431 --> 00:00:57,347
+la memoria del proyecto vive compacta en Git.
+
+21
+00:00:58,150 --> 00:01:01,040
+Incluso el sitio web oficial de Tailor fue
+
+22
+00:01:01,040 --> 00:01:03,793
+creado con Tailor — y toda su memoria de
+
+23
+00:01:03,793 --> 00:01:07,028
+proyecto es pública en GitHub. Gratis, licencia
+
+24
+00:01:07,028 --> 00:01:08,542
+MIT y cero telemetría.
+
+25
+00:01:09,367 --> 00:01:13,363
+Tu IA deja de adivinar. Y entrega software a
+
+26
+00:01:13,363 --> 00:01:13,999
+medida.

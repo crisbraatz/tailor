@@ -1,5 +1,6 @@
 ---
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import PromoVideo from "../../components/PromoVideo.astro";
 import InterviewDemo from "../../components/InterviewDemo.astro";
 import ProcessFlow from "../../components/ProcessFlow.astro";
 import Installation from "../../components/Installation.astro";
@@ -49,6 +50,8 @@ const source = `${repository}/tree/gh-pages`;
       <ToolShowcase {...copy.tools} detailsPath={`${docs}#compatibility`} />
     </div>
   </section>
+
+  <PromoVideo locale={locale} />
 
   <section class="wrap why-section" id="why" aria-labelledby="why-title">
     <div class="why-lead">
@@ -194,7 +197,7 @@ const source = `${repository}/tree/gh-pages`;
   );
 
   const motionTargets = document.querySelectorAll(
-    ".why-contrast, .why-grid > .flip-card, .flow-step, .process-evidence, .architecture-grid > .flip-card",
+    ".promo-video-frame, .why-contrast, .why-grid > .flip-card, .flow-step, .process-evidence, .architecture-grid > .flip-card",
   );
   for (const target of motionTargets) observer.observe(target);
 

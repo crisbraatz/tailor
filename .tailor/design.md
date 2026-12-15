@@ -27,6 +27,8 @@ Use Georgia for editorial headings, system sans for reading and controls, and sy
 
 Use a two-column hero pairing Tailor's promise (without promotional version numbers) with the circular stitched tool showcase for the five verified AI tools (Claude Code, OpenAI Codex, GitHub Copilot, Antigravity CLI, and OpenCode) plus experimental/standard support note, with no animation pause button. Keep the navbar fixed at the top and compact on small screens.
 
+Follow the hero with a dedicated editorial video showcase (`#video`) framed in a rounded coral-stitched border (`1px dashed`) that switches cleanly between the localized `16:9` master on desktop/tablet (`>= 44rem`) and `4:5` vertical master on mobile (`< 44rem`, capped at `78svh`) with matching cover posters, `preload="none"`, and optional WebVTT captions (`<track kind="captions">`).
+
 Lead "Why Tailor" with a before/after contrast panel ("Loose AI prompt" vs. "With Tailor") followed by six interactive 3D flip cards with semantic geometric icons. Enforce exclusive expansion site-wide: flipping any card flips back any previously open card, and expanding an FAQ item collapses any other open FAQ item.
 
 Give the coding demo a macOS-inspired window frame, a grouped `<select>` dropdown covering all 10 Tailor commands on the Encore Festival project, a reset on the right, an internally scrolling transcript with distinct speaker styling (Tailor coral left, You sky-teal right, pipeline dashed amber), and a dynamic verification card below the terminal. Keep the composer and Send the same height, with fixed replies inside the field and interview confirmation visible before planning begins.
