@@ -5,8 +5,24 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## Unreleased
 
+## 2.0.0 — 2026-12-14
+
+Major release introducing a unified preferences command, two-tier model discipline with startup guard,
+a refreshed Level 1 skill catalog with local Level 2 reuse, expanded AI tool compatibility (including
+maintainer-verified OpenCode and universal `~/.agents/skills/`), optional opt-in MCP integrations,
+verification-ledger and parallel-batch execution, context budgets, and CI-verified releases with
+`SHA256SUMS`.
+
 ### Added
 
+- Unified `tailor-preferences` AI command (`commands/tailor-preferences/SKILL.md`) to view and update
+  machine-level preferences (`profile`, `skillCatalog`, and optional MCP integrations) anywhere — and,
+  inside an initialized project, project-level preferences (`saveMode` with full repository-policy guidance
+  and `readmeAudience` with optional `README.md` refresh) — skipping the heavy-command model startup guard
+  and Claude Code `model: opus` injection.
+- Upfront Node.js LTS (`22+`) runtime check alongside `git` in `install.sh`, `install.ps1`, `bin/tailor`,
+  and `bin/tailor.ps1` (asking explicit user approval before installing or updating via package manager,
+  with `node` version included in `tailor version --report`).
 - Human-intervention contract and standardized 4-part recovery format (`core/interventions.md`,
   `scripts/check-interventions.sh`, `tests/interventions.bats`) distinguishing protected explicit gates
   (brand approval, removals/destructive data changes, machine permissions, protected Git boundaries, and
@@ -39,12 +55,12 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 - Dependency-ordered parallel execution batches with parallel-only integration checkpoints (skipping
   redundant checkpoints on single-task batches) and independent `plan`-tier `git diff` review across
   `core/pipeline.md`, `core/tiers.md`, and all `tailor-planner` agent templates.
-- Optional, opt-in MCP server integration model (`mcp.json`, `core/mcp.md`, `tailor mcp list|enable|disable`,
-  `tailor install --with-mcp <name>`) starting with pinned `chrome-devtools-mcp@1.16.0`
-  (`--no-usage-statistics`, zero telemetry), conditional Node.js LTS check only when enabling a
-  Node-based MCP, native per-adapter config writing (`claude-code`, `codex`, `antigravity`, `copilot-cli`,
-  `copilot-vscode`, `opencode`, `cursor`, `gemini-cli`) that never overwrites user-managed entries, and
-  clean managed-only removal on `disable` and `uninstall`.
+- Optional, opt-in MCP server integration model (`mcp.json`, `core/mcp.md`, internal `tailor __mcp`
+  plumbing managed through `tailor-preferences` and a one-time opt-in during the first project) starting
+  with pinned `chrome-devtools-mcp@1.16.0` (`--no-usage-statistics`, zero telemetry), native per-adapter
+  config writing (`claude-code`, `codex`, `antigravity`, `copilot-cli`, `copilot-vscode`, `opencode`,
+  `cursor`, `gemini-cli`) that never overwrites user-managed entries, and clean managed-only removal on
+  disable and `tailor uninstall`.
 - Maintainer-verified **OpenCode** adapter (`adapters/opencode/`, `templates/agents/opencode/`, verified
   live on OpenCode `v2.4.6`) with global skill linking and two-tier custom subagent templates.
 - Always-linked universal Agent Skills directory (`~/.agents/skills/`) in `bin/tailor` and `bin/tailor.ps1`
@@ -141,6 +157,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Removed
 
+- Retired the standalone `tailor-save-mode` command (folded into `tailor-preferences`, with old
+  Tailor-owned links pruned automatically on update/relink).
 - Seven overlapping, stack-prescriptive, or token-heavy vendored skills from `addyosmani-agent-skills`
   (`test-driven-development`, `accessibility-engineering`, `frontend-ui-engineering`,
   `security-and-hardening`, `using-agent-skills`, `context-engineering`, and `doubt-driven-development`).
@@ -150,9 +168,17 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ### Upgrade notes
 
-- **Upgrading from Tailor `1.1.0` or earlier:** rerun the official `install.sh` (macOS/Linux) or
-  `install.ps1` (Windows) command once after the next release is published. The updated installer
-  migrates existing `1.x` installations directly without invoking the old signed-only updater.
+- **Upgrading from Tailor `1.x`:** rerun the official `install.sh` (macOS/Linux) or `install.ps1`
+  (Windows) command once. Manual SSH tag signing was removed in favor of CI-verified GitHub Releases with
+  `SHA256SUMS`, so `1.x` automatic updaters cannot self-upgrade across this boundary.
+- **Node.js LTS (`22+`) prerequisite:** installers and `tailor install` now check both `git` and
+  Node.js LTS (`22+`) upfront (asking your permission before installing or updating either).
+- **Command changes:** `tailor-save-mode` was retired and replaced by `tailor-preferences` (old
+  Tailor-owned links are pruned automatically on update/relink), and manual CLI `update`/`auto-update`
+  commands were removed in favor of automatic daily release checks.
+- **Existing projects (`.tailor/`):** `.tailor/` stays on `schemaVersion: 1` and remains fully backward
+  compatible. Newer optional fields (`repository`, `readmeAudience`, `brand`) backfill automatically on
+  the next mutating command without breaking existing projects.
 
 ## 1.1.0 — 2026-12-05
 

@@ -46,7 +46,7 @@ Then, when no interrupted session needs an immediate resume/discard choice, list
 | `tailor-remove-feature` | Take something out of the product. |
 | `tailor-update-stack` | Check and apply new versions of the technologies. |
 | `tailor-update-skills` | Refresh the project's technology and style guidance. |
-| `tailor-save-mode` | Choose between saving straight to the default branch or to a branch per change. |
+| `tailor-preferences` | View or change your preferences for this computer (profile, local skill catalog, optional MCPs) and this project (save mode, README reader). |
 | `tailor-resume-session` | Continue something that stopped (quota, closed window). |
 
 If the user describes what they want instead of picking a command, classify it (new, change, removal) and

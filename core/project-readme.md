@@ -25,6 +25,7 @@ audience, product purpose, platforms, license, and delivery):
 - Record `readmeAudience` in `.tailor/state.json` (additive optional field under `schemaVersion: 1`;
   older projects default to `"unknown"` and ask only if updating `README.md` and the audience cannot be
   derived from `.tailor/project.md`; see [migrations.md](migrations.md#additive-state-evolution-same-schemaversion)).
+  Users can change `readmeAudience` anytime through `tailor-preferences`.
 
 ## 2. Lifecycle: scaffold, features, and adoption
 

@@ -45,8 +45,8 @@ context and your own identity) against the adapter's expected `plan` tier and `a
 
 - **Already on the expected `plan` family** (or host switched automatically via skill frontmatter, as in
   Claude Code): continue immediately with zero extra prompts.
-- **Lightweight read-only or simple commands** (`tailor`, `tailor-save-mode`): skip the guard so quick
-  status checks add zero friction.
+- **Lightweight read-only or simple commands** (`tailor`, `tailor-preferences`): skip the guard so quick
+  checks and settings updates add zero friction.
 - **Below the `plan` tier** (for example Sonnet when Opus is expected, Terra when Sol is expected, or
   Hydrogen/Flash when Neon is expected):
   - Always keep delegated planning and final review on the `plan` tier whenever the host supports

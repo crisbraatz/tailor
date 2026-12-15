@@ -8,6 +8,7 @@ setup() {
     export HOME="$SANDBOX"
     export TAILOR_HOME="$SANDBOX/.tailor"
     export TAILOR_SKIP_GIT_CHECK=1
+    export TAILOR_SKIP_NODE_CHECK=1
     export TAILOR_ASSUME_YES=1
     export SHELL=/bin/bash
     mkdir -p "$TAILOR_HOME"
@@ -19,12 +20,15 @@ teardown() {
     rm -rf "$SANDBOX"
 }
 
-@test "help lists the commands" {
+@test "help lists only install, uninstall, and version and rejects retired public mcp command" {
     run "$CLI" help
     [ "$status" -eq 0 ]
     for command in install uninstall version; do
         [[ "$output" == *"$command"* ]]
     done
+    [[ "$output" != *"  mcp "* ]]
+    run "$CLI" mcp
+    [ "$status" -eq 2 ]
 }
 
 @test "unknown command exits with status 2" {
@@ -68,7 +72,7 @@ teardown() {
         name="$(basename "$command")"
         [ -f "$HOME/.claude/skills/$name/SKILL.md" ]
         case "$name" in
-            tailor | tailor-save-mode)
+            tailor | tailor-preferences)
                 [ -L "$HOME/.claude/skills/$name" ]
                 ! grep -q '^model: ' "$HOME/.claude/skills/$name/SKILL.md"
                 ;;
@@ -454,28 +458,82 @@ STUB
 #!/bin/sh
 echo '==> git: stable 99.0.0'
 STUB
-    chmod +x "$SANDBOX/bin/git" "$SANDBOX/bin/brew"
-    PATH="$SANDBOX/bin:$PATH" run "$REPO/install.sh"
+    cat > "$SANDBOX/bin/node" <<'STUB'
+#!/bin/sh
+echo 'v22.14.0'
+STUB
+    cat > "$SANDBOX/bin/npx" <<'STUB'
+#!/bin/sh
+exit 0
+STUB
+    chmod +x "$SANDBOX/bin/git" "$SANDBOX/bin/brew" "$SANDBOX/bin/node" "$SANDBOX/bin/npx"
+    TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$REPO/install.sh"
     [ "$status" -eq 0 ]
     [ "$("$TAILOR_HOME/bin/tailor" version --short)" = v1.1.0 ]
     [ "$("$TAILOR_HOME/bin/tailor" __agent-start)" = "$TAILOR_HOME/snapshots/v1.1.0" ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
 }
 
-@test "default install stays MCP-free and mcp list reports disabled chrome-devtools" {
+@test "install enforces Node.js LTS upfront and stops cleanly when declined" {
+    mkdir -p "$SANDBOX/bin"
+    cat > "$SANDBOX/bin/node" <<'STUB'
+#!/bin/sh
+echo 'v18.19.0'
+STUB
+    cat > "$SANDBOX/bin/npx" <<'STUB'
+#!/bin/sh
+exit 0
+STUB
+    chmod +x "$SANDBOX/bin/node" "$SANDBOX/bin/npx"
+
+    TAILOR_SKIP_NODE_CHECK='' TAILOR_ASSUME_YES='' TAILOR_ASSUME_NO=1 PATH="$SANDBOX/bin:$PATH" run "$CLI" install
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Node.js 18.19.0 is installed"* ]]
+
+    cat > "$SANDBOX/bin/node" <<'STUB'
+#!/bin/sh
+echo 'v22.14.0'
+STUB
+    chmod +x "$SANDBOX/bin/node"
+    TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$CLI" install
+    [ "$status" -eq 0 ]
+}
+
+@test "relink prunes retired tailor-save-mode links automatically" {
+    mkdir -p "$HOME/.claude"
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    ln -s "$TAILOR_HOME/app/commands/tailor-preferences" "$HOME/.claude/skills/tailor-save-mode"
+    # Simulate an older state.json that tracked the retired tailor-save-mode link
+    tmp_state="$TAILOR_HOME/state.json.tmp"
+    jq --arg p "$HOME/.claude/skills/tailor-save-mode" '.links += [$p]' "$TAILOR_HOME/state.json" > "$tmp_state"
+    mv "$tmp_state" "$TAILOR_HOME/state.json"
+
+    run "$CLI" relink
+    [ "$status" -eq 0 ]
+    [ ! -e "$HOME/.claude/skills/tailor-save-mode" ]
+    [ ! -L "$HOME/.claude/skills/tailor-save-mode" ]
+    [ -L "$HOME/.claude/skills/tailor-preferences" ]
+}
+
+@test "default install stays MCP-free and internal __mcp list reports disabled chrome-devtools" {
     mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode"
     run "$CLI" install
     [ "$status" -eq 0 ]
     [ ! -e "$HOME/.claude.json" ]
     [ ! -e "$HOME/.codex/config.toml" ]
     [ ! -e "$HOME/.config/opencode/opencode.json" ]
-    run "$CLI" mcp list
+    run "$CLI" __mcp list
     [ "$status" -eq 0 ]
     [[ "$output" == *"chrome-devtools"* ]]
     [[ "$output" == *"[disabled]"* ]]
+
+    run "$CLI" __mcp mark-prompted
+    [ "$status" -eq 0 ]
+    jq -e '.prompted == true and (.enabled | length == 0)' "$TAILOR_HOME/mcp-state.json"
 }
 
-@test "opt-in MCP writes valid idempotent configs without clobbering user entries and uninstall removes only Tailor-managed ones" {
+@test "internal __mcp writes valid idempotent configs without clobbering user entries and uninstall removes only Tailor-managed ones" {
     mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini/antigravity-cli" "$HOME/.gemini/config" \
         "$HOME/.copilot/session-state" "$HOME/.config/opencode"
 
@@ -485,7 +543,9 @@ STUB
     # Pre-existing user-managed chrome-devtools in Antigravity must NEVER be overwritten or deleted
     printf '{"mcpServers":{"chrome-devtools":{"command":"custom-chrome","args":[]}}}\n' > "$HOME/.gemini/config/mcp_config.json"
 
-    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" install --with-mcp chrome-devtools
+    run "$CLI" install
+    [ "$status" -eq 0 ]
+    run "$CLI" __mcp enable chrome-devtools
     [ "$status" -eq 0 ]
     [[ "$output" == *"skipping MCP 'chrome-devtools'"* ]]
 
@@ -508,12 +568,12 @@ STUB
     jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
 
     # Idempotent second enable leaves single TOML block and valid JSON
-    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" mcp enable chrome-devtools
+    run "$CLI" __mcp enable chrome-devtools
     [ "$status" -eq 0 ]
     [ "$(grep -c '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml")" -eq 1 ]
 
     # Disable removes only Tailor-managed entries, preserving user servers and user chrome-devtools
-    run "$CLI" mcp disable chrome-devtools
+    run "$CLI" __mcp disable chrome-devtools
     [ "$status" -eq 0 ]
     jq -e '.mcpServers["my-server"].command == "echo" and (.mcpServers | has("chrome-devtools") | not)' "$HOME/.claude.json"
     grep -q '^\[mcp_servers\.my-codex\]' "$HOME/.codex/config.toml"
@@ -522,7 +582,7 @@ STUB
     jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
 
     # Re-enable then uninstall removes Tailor-managed entries cleanly too
-    TAILOR_SKIP_NODE_CHECK=1 run "$CLI" mcp enable chrome-devtools
+    run "$CLI" __mcp enable chrome-devtools
     [ "$status" -eq 0 ]
     run "$CLI" uninstall
     [ "$status" -eq 0 ]

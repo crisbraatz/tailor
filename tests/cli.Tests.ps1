@@ -21,6 +21,7 @@ Describe 'tailor.ps1' {
         $env:USERPROFILE = $script:Sandbox
         $env:TAILOR_HOME = Join-Path $script:Sandbox '.tailor'
         $env:TAILOR_SKIP_GIT_CHECK = '1'
+        $env:TAILOR_SKIP_NODE_CHECK = '1'
         $env:TAILOR_ASSUME_YES = '1'
         New-Item -ItemType Directory -Path $env:TAILOR_HOME | Out-Null
     }
@@ -28,16 +29,18 @@ Describe 'tailor.ps1' {
     AfterEach {
         [Environment]::SetEnvironmentVariable('Path', $script:OriginalPath, 'User')
         $env:USERPROFILE = $script:OriginalProfile
-        Remove-Item Env:TAILOR_HOME, Env:TAILOR_SKIP_GIT_CHECK, Env:TAILOR_ASSUME_YES -ErrorAction SilentlyContinue
+        Remove-Item Env:TAILOR_HOME, Env:TAILOR_SKIP_GIT_CHECK, Env:TAILOR_SKIP_NODE_CHECK, Env:TAILOR_ASSUME_YES -ErrorAction SilentlyContinue
         Remove-Item $script:Sandbox -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    It 'lists the commands in help' {
+    It 'lists only install, uninstall, and version in help and rejects retired public mcp command' {
         $result = Invoke-Tailor @('help')
         $result.ExitCode | Should -Be 0
         foreach ($command in 'install', 'uninstall', 'version') {
             $result.Output | Should -Match $command
         }
+        $result.Output | Should -Not -Match '  mcp '
+        (Invoke-Tailor @('mcp')).ExitCode | Should -Be 2
     }
 
     It 'omits and rejects manual self-update commands' {
@@ -65,7 +68,7 @@ Describe 'tailor.ps1' {
         foreach ($command in Get-ChildItem (Join-Path $script:Repo 'commands') -Directory) {
             $skillFile = Join-Path $script:Sandbox ".claude/skills/$($command.Name)/SKILL.md"
             $skillFile | Should -Exist
-            if ($command.Name -ne 'tailor' -and $command.Name -ne 'tailor-save-mode') {
+            if ($command.Name -ne 'tailor' -and $command.Name -ne 'tailor-preferences') {
                 Select-String -Path $skillFile -Pattern '^model: opus$' -Quiet | Should -BeTrue
             }
         }
@@ -255,45 +258,43 @@ Describe 'tailor.ps1' {
         (Invoke-Tailor @('install')).ExitCode | Should -Be 0
         Join-Path $script:Sandbox '.claude.json' | Should -Not -Exist
         Join-Path $script:Sandbox '.codex/config.toml' | Should -Not -Exist
-        (Invoke-Tailor @('mcp', 'list')).Output | Should -Match 'chrome-devtools.*\[disabled\]'
+        (Invoke-Tailor @('__mcp', 'list')).Output | Should -Match 'chrome-devtools.*\[disabled\]'
+
+        (Invoke-Tailor @('__mcp', 'mark-prompted')).ExitCode | Should -Be 0
+        $promptState = Get-Content (Join-Path $env:TAILOR_HOME 'mcp-state.json') -Raw | ConvertFrom-Json
+        $promptState.prompted | Should -BeTrue
 
         # Seed unrelated user server + user-managed chrome-devtools in Antigravity
         Set-Content -Path (Join-Path $script:Sandbox '.claude.json') -Value '{"mcpServers":{"my-server":{"command":"echo","args":["hi"]}}}'
         Set-Content -Path (Join-Path $script:Sandbox '.codex/config.toml') -Value @('[mcp_servers.my-codex]', 'command = "echo"', 'args = ["ok"]')
         Set-Content -Path (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Value '{"mcpServers":{"chrome-devtools":{"command":"custom-chrome","args":[]}}}'
 
-        $env:TAILOR_SKIP_NODE_CHECK = '1'
-        try {
-            $enable = Invoke-Tailor @('mcp', 'enable', 'chrome-devtools')
-            $enable.ExitCode | Should -Be 0
-            $enable.Output | Should -Match "skipping MCP 'chrome-devtools'"
+        $enable = Invoke-Tailor @('__mcp', 'enable', 'chrome-devtools')
+        $enable.ExitCode | Should -Be 0
+        $enable.Output | Should -Match "skipping MCP 'chrome-devtools'"
 
-            $claude = Get-Content (Join-Path $script:Sandbox '.claude.json') -Raw | ConvertFrom-Json
-            $claude.mcpServers.'my-server'.command | Should -Be 'echo'
-            $claude.mcpServers.'chrome-devtools'.type | Should -Be 'stdio'
-            $claude.mcpServers.'chrome-devtools'.args | Should -Contain '--no-usage-statistics'
+        $claude = Get-Content (Join-Path $script:Sandbox '.claude.json') -Raw | ConvertFrom-Json
+        $claude.mcpServers.'my-server'.command | Should -Be 'echo'
+        $claude.mcpServers.'chrome-devtools'.type | Should -Be 'stdio'
+        $claude.mcpServers.'chrome-devtools'.args | Should -Contain '--no-usage-statistics'
 
-            $opencode = Get-Content (Join-Path $script:Sandbox '.config/opencode/opencode.json') -Raw | ConvertFrom-Json
-            $opencode.mcp.servers.'chrome-devtools'.type | Should -Be 'local'
-            $opencode.mcp.servers.'chrome-devtools'.command[0] | Should -Be 'npx'
+        $opencode = Get-Content (Join-Path $script:Sandbox '.config/opencode/opencode.json') -Raw | ConvertFrom-Json
+        $opencode.mcp.servers.'chrome-devtools'.type | Should -Be 'local'
+        $opencode.mcp.servers.'chrome-devtools'.command[0] | Should -Be 'npx'
 
-            $agy = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json
-            $agy.mcpServers.'chrome-devtools'.command | Should -Be 'custom-chrome'
+        $agy = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json
+        $agy.mcpServers.'chrome-devtools'.command | Should -Be 'custom-chrome'
 
-            (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.chrome-devtools\]'
+        (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.chrome-devtools\]'
 
-            # Uninstall cleans only Tailor-managed MCP entries
-            (Invoke-Tailor @('uninstall')).ExitCode | Should -Be 0
-            $claudeAfter = Get-Content (Join-Path $script:Sandbox '.claude.json') -Raw | ConvertFrom-Json
-            $claudeAfter.mcpServers.'my-server'.command | Should -Be 'echo'
-            ($null -ne $claudeAfter.mcpServers.PSObject.Properties['chrome-devtools']) | Should -BeFalse
-            (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Not -Match '\[mcp_servers\.chrome-devtools\]'
-            (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.my-codex\]'
-            $agyAfter = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json
-            $agyAfter.mcpServers.'chrome-devtools'.command | Should -Be 'custom-chrome'
-        }
-        finally {
-            Remove-Item Env:TAILOR_SKIP_NODE_CHECK -ErrorAction SilentlyContinue
-        }
+        # Uninstall cleans only Tailor-managed MCP entries
+        (Invoke-Tailor @('uninstall')).ExitCode | Should -Be 0
+        $claudeAfter = Get-Content (Join-Path $script:Sandbox '.claude.json') -Raw | ConvertFrom-Json
+        $claudeAfter.mcpServers.'my-server'.command | Should -Be 'echo'
+        ($null -ne $claudeAfter.mcpServers.PSObject.Properties['chrome-devtools']) | Should -BeFalse
+        (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Not -Match '\[mcp_servers\.chrome-devtools\]'
+        (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.my-codex\]'
+        $agyAfter = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json
+        $agyAfter.mcpServers.'chrome-devtools'.command | Should -Be 'custom-chrome'
     }
 }

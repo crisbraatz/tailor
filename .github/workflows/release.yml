@@ -39,4 +39,26 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           sha256sum install.sh install.ps1 > SHA256SUMS
-          gh release create "$VERSION" --verify-tag --generate-notes --title "Tailor $VERSION" SHA256SUMS
+          plain="${VERSION#v}"
+          prev_tag="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vxF "$VERSION" | head -n 1 || true)"
+          notes_file="$(mktemp)"
+          awk -v ver="$plain" '
+            index($0, "## " ver " ") == 1 || $0 == "## " ver { inside = 1; next }
+            inside && /^## / { exit }
+            inside { print }
+          ' CHANGELOG.md > "$notes_file"
+          if [ -s "$notes_file" ]; then
+            {
+              printf '\n### Verification\n\n'
+              printf 'All CI checks (`validate`, `posix (ubuntu-latest)`, `posix (macos-latest)`, `windows`) passed on the tagged `main` commit before publication.\n\n'
+              printf 'Installer `SHA256SUMS`:\n\n```text\n'
+              cat SHA256SUMS
+              printf '```\n'
+              if [ -n "$prev_tag" ]; then
+                printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "$GH_REPO" "$prev_tag" "$VERSION"
+              fi
+            } >> "$notes_file"
+            gh release create "$VERSION" --verify-tag --title "Tailor $VERSION" --notes-file "$notes_file" SHA256SUMS
+          else
+            gh release create "$VERSION" --verify-tag --generate-notes --title "Tailor $VERSION" SHA256SUMS
+          fi

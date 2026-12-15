@@ -89,16 +89,22 @@ for adapter in adapters/*/adapter.json; do
 done
 jq -e '.tiers.plan and .tiers.execute and (.tiers.low == null) and (.avoidFamilies | index("astra") != null and index("fable") != null and index("carbon") != null)' models.json > /dev/null \
     || fail "models.json: must define two tiers (plan, execute) and exclude astra, fable, carbon"
-for retired in templates/agents/claude-code/tailor-scout.md templates/agents/copilot/tailor-scout.agent.md; do
-    [ ! -e "$retired" ] || fail "$retired: retired scout template should not exist"
+for retired in templates/agents/claude-code/tailor-scout.md templates/agents/copilot/tailor-scout.agent.md commands/tailor-save-mode; do
+    [ ! -e "$retired" ] || fail "$retired: retired template or command should not exist"
 done
 
-# 5. Installers share the git-check block with the CLI
+# 5. Installers share git-check and node-check blocks with the CLI
 extract_block() {
-    tr -d '\r' < "$1" | awk '/# BEGIN git-check/{on=1} on{print} /# END git-check/{on=0}' | sed 's/(keep identical in [^)]*)//'
+    marker="$1"
+    file="$2"
+    tr -d '\r' < "$file" | awk -v m="$marker" 'index($0, "# BEGIN " m) {on=1} on{print} index($0, "# END " m) {on=0}' | sed 's/(keep identical in [^)]*)//'
 }
-[ "$(extract_block bin/tailor)" = "$(extract_block install.sh)" ] || fail "install.sh: git-check block differs from bin/tailor"
-[ "$(extract_block bin/tailor.ps1)" = "$(extract_block install.ps1)" ] || fail "install.ps1: git-check block differs from bin/tailor.ps1"
+for marker in git-check node-check; do
+    [ -n "$(extract_block "$marker" bin/tailor)" ] || fail "bin/tailor: missing $marker block"
+    [ "$(extract_block "$marker" bin/tailor)" = "$(extract_block "$marker" install.sh)" ] || fail "install.sh: $marker block differs from bin/tailor"
+    [ -n "$(extract_block "$marker" bin/tailor.ps1)" ] || fail "bin/tailor.ps1: missing $marker block"
+    [ "$(extract_block "$marker" bin/tailor.ps1)" = "$(extract_block "$marker" install.ps1)" ] || fail "install.ps1: $marker block differs from bin/tailor.ps1"
+done
 
 # 6. Network allow-list for the CLI and installers (no telemetry)
 for file in bin/tailor bin/tailor.ps1 install.sh install.ps1; do

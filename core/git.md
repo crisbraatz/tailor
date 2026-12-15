@@ -90,7 +90,8 @@ project state).
   During `tailor-new-project` and `tailor-adopt-project`, Tailor recommends `branch` mode (with the
   reason in plain language) when the project's visibility, collaboration, or confirmed protection
   policy calls for PRs/MRs, and decides this together with the user in the confirmation summary (the
-  user may accept `branch` or keep direct saves to `defaultBranch`).
+  user may accept `branch` or keep direct saves to `defaultBranch`). Users can switch `saveMode` anytime
+  via `tailor-preferences`.
 - **Greenfield initial scaffold**: `tailor-new-project` always saves the initial scaffold directly on
   `defaultBranch` (pushing when a remote exists), even when `saveMode` is `branch`, because the
   repository starts clean with no business features yet (and this first push also seeds the base

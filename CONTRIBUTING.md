@@ -10,6 +10,7 @@ All files are written in en-US.
 | `install.sh`, `install.ps1` | One-line installers. |
 | `adapters/` | One `adapter.json` per supported AI tool. Keep `detect` and `skillsDirs` on one line each. |
 | `models.json` | Newest model per tier and provider. |
+| `mcp.json` | Catalog of optional, opt-in MCP server integrations. |
 | `commands/` | The AI commands; each folder is a skill linked into the AI tools. |
 | `core/` | The protocol every command follows. |
 | `skills/own/` | Global skills written for Tailor. |
@@ -18,7 +19,7 @@ All files are written in en-US.
 
 ## Developing
 
-Install a working copy without a signed release (development only):
+Install a local working copy (development only):
 
 ```sh
 TAILOR_SOURCE=/path/to/your/checkout sh install.sh
@@ -33,14 +34,14 @@ Code settings.
 
 ```sh
 scripts/validate.sh            # skills, links, adapters, installers, network allow-list
-shellcheck bin/tailor install.sh scripts/*.sh
+shellcheck --severity=style bin/tailor install.sh scripts/*.sh
 bats tests/*.bats
 ```
 
 On Windows: `Invoke-ScriptAnalyzer` on the PowerShell files and `Invoke-Pester tests/cli.Tests.ps1`.
 
-The `git-check` block must be identical in `bin/tailor` and `install.sh`, and in `bin/tailor.ps1` and
-`install.ps1`; `scripts/validate.sh` enforces it.
+Both `git-check` and `node-check` blocks must stay identical in `bin/tailor` and `install.sh`, and in
+`bin/tailor.ps1` and `install.ps1`; `scripts/validate.sh` enforces both.
 
 ## Vendored skills
 

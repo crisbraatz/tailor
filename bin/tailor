@@ -211,6 +211,64 @@ ensure_git() {
 }
 # END git-check
 
+# BEGIN node-check (keep identical in install.sh)
+node_installed_version() {
+    node -v 2> /dev/null | sed -e 's/^v//' -e 's/[^0-9.].*$//' -e 's/\.$//'
+}
+
+node_install_command() {
+    case "$(uname -s)" in
+        Darwin)
+            if command -v brew > /dev/null 2>&1; then
+                echo "brew install node"
+            fi
+            ;;
+        Linux)
+            if command -v apt-get > /dev/null 2>&1; then
+                echo "sudo apt-get update && sudo apt-get install -y nodejs npm"
+            elif command -v dnf > /dev/null 2>&1; then
+                echo "sudo dnf install -y nodejs npm"
+            elif command -v pacman > /dev/null 2>&1; then
+                echo "sudo pacman -S --noconfirm nodejs npm"
+            elif command -v zypper > /dev/null 2>&1; then
+                echo "sudo zypper --non-interactive install nodejs npm"
+            fi
+            ;;
+    esac
+}
+
+ensure_node_lts() {
+    min_major="${1:-22}"
+    [ "${TAILOR_SKIP_NODE_CHECK:-}" = "1" ] && return 0
+    install_cmd="$(node_install_command)"
+    if command -v node > /dev/null 2>&1 && command -v npx > /dev/null 2>&1; then
+        node_ver="$(node_installed_version)"
+        node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
+        if [ -n "$node_major" ] && [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
+            return 0
+        fi
+        say "Node.js $node_ver is installed, but Node.js LTS ($min_major+) with npx is required."
+    else
+        say "Node.js LTS ($min_major+) with npx is required and is not installed."
+    fi
+    [ -n "$install_cmd" ] || die "no supported package manager found; install Node.js LTS ($min_major+) manually and run again."
+    say "tailor would run: $install_cmd"
+    case "$install_cmd" in
+        sudo*) say "This needs administrator rights: your system will ask for your password." ;;
+    esac
+    confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; nothing was changed."
+    sh -c "$install_cmd" || die "Node.js installation failed."
+    if ! command -v node > /dev/null 2>&1 || ! command -v npx > /dev/null 2>&1; then
+        die "node/npx is still not available; open a new terminal and run again."
+    fi
+    node_ver="$(node_installed_version)"
+    node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
+    if [ -z "$node_major" ] || ! [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
+        warn "Node.js ${node_ver:-unknown} is the newest your system package manager offers; Node.js LTS ($min_major+) is recommended for optional MCP servers."
+    fi
+}
+# END node-check
+
 current_version() {
     version_dir="${1:-$APP_DIR}"
     if [ -f "$version_dir/VERSION" ]; then
@@ -321,7 +379,7 @@ claude_skill() {
     links_file="$3"
     name="$(basename "$source_dir")"
     case "$name" in
-        tailor | tailor-save-mode)
+        tailor | tailor-preferences)
             link_into "$source_dir" "$destination" "$links_file"
             return 0
             ;;
@@ -531,8 +589,6 @@ remove_path() {
     done
 }
 
-# ---------------------------------------------------------------- commands
-
 # ---------------------------------------------------------------- optional MCP
 
 mcp_registry_servers() {
@@ -605,53 +661,6 @@ mcp_write_state() {
         printf '}\n'
     } > "$tmp"
     mv "$tmp" "$MCP_STATE_FILE"
-}
-
-node_install_command() {
-    case "$(uname -s)" in
-        Darwin)
-            if command -v brew > /dev/null 2>&1; then
-                echo "brew install node"
-            fi
-            ;;
-        Linux)
-            if command -v apt-get > /dev/null 2>&1; then
-                echo "sudo apt-get update && sudo apt-get install -y nodejs npm"
-            elif command -v dnf > /dev/null 2>&1; then
-                echo "sudo dnf install -y nodejs npm"
-            elif command -v pacman > /dev/null 2>&1; then
-                echo "sudo pacman -S --noconfirm nodejs npm"
-            elif command -v zypper > /dev/null 2>&1; then
-                echo "sudo zypper --non-interactive install nodejs npm"
-            fi
-            ;;
-    esac
-}
-
-ensure_node_lts() {
-    min_major="${1:-22}"
-    [ "${TAILOR_SKIP_NODE_CHECK:-}" = "1" ] && return 0
-    install_cmd="$(node_install_command)"
-    if command -v node > /dev/null 2>&1 && command -v npx > /dev/null 2>&1; then
-        node_ver="$(node -v 2>/dev/null | sed 's/^v//')"
-        node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
-        if [ -n "$node_major" ] && [ "$node_major" -ge "$min_major" ] 2>/dev/null; then
-            return 0
-        fi
-        say "Node.js $node_ver is installed, but this optional MCP requires Node.js LTS ($min_major+)."
-    else
-        say "Node.js LTS ($min_major+) with npx is required for this optional MCP and is not installed."
-    fi
-    [ -n "$install_cmd" ] || die "no supported package manager found; install Node.js LTS ($min_major+) manually and run again."
-    say "tailor would run: $install_cmd"
-    case "$install_cmd" in
-        sudo*) say "This needs administrator rights: your system will ask for your password." ;;
-    esac
-    confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; MCP configuration was not changed."
-    sh -c "$install_cmd" || die "Node.js installation failed."
-    if ! command -v node > /dev/null 2>&1 || ! command -v npx > /dev/null 2>&1; then
-        die "node/npx is still not available; open a new terminal and run again."
-    fi
 }
 
 mcp_json_apply() {
@@ -874,7 +883,6 @@ mcp_sync_enabled() {
         [ -n "$cmd_val" ] || continue
         for adapter in "$APP_DIR"/adapters/*/adapter.json; do
             target_detected "$adapter" || continue
-            id="$(json_string id "$adapter")"
             cfg_raw="$(json_string mcpConfig "$adapter")"
             fmt="$(json_string mcpFormat "$adapter")"
             [ -n "$cfg_raw" ] && [ -n "$fmt" ] || continue
@@ -927,33 +935,6 @@ mcp_remove_all_managed() {
     done
 }
 
-maybe_prompt_mcp() {
-    mcp_state_prompted && return 0
-    # Non-interactive installs and automated runs stay strictly MCP-free by default.
-    [ "${TAILOR_ASSUME_YES:-}" = "1" ] && return 0
-    [ "${TAILOR_ASSUME_NO:-}" = "1" ] && return 0
-    [ -t 0 ] && [ -t 1 ] || return 0
-    { : < /dev/tty; } 2>/dev/null || return 0
-
-    work="$(mktemp -d)"
-    enabled_file="$work/enabled"
-    managed_file="$work/managed"
-    mcp_state_list enabled > "$enabled_file"
-    mcp_state_list managed > "$managed_file"
-
-    say ""
-    say "Optional MCP integration: Chrome DevTools lets your AI inspect live web pages (requires Node.js LTS)."
-    if confirm "Enable optional Chrome DevTools MCP now?"; then
-        mcp_write_state true "$enabled_file" "$managed_file"
-        rm -rf "$work"
-        cmd_mcp enable chrome-devtools
-    else
-        mcp_write_state true "$enabled_file" "$managed_file"
-        rm -rf "$work"
-        say "Skipped optional MCPs. You can enable them anytime with: tailor mcp enable chrome-devtools"
-    fi
-}
-
 cmd_mcp() {
     sub="${1:-list}"
     [ $# -gt 0 ] && shift
@@ -973,9 +954,9 @@ cmd_mcp() {
             ;;
         enable)
             server="${1:-}"
-            [ -n "$server" ] || die "usage: tailor mcp enable <server>"
+            [ -n "$server" ] || die "usage: tailor __mcp enable <server>"
             if ! mcp_registry_servers | grep -qxF "$server"; then
-                die "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+                die "unknown MCP server '$server'. Run 'tailor __mcp list' to see available servers."
             fi
             runtime="$(mcp_server_field "$server" runtime)"
             if [ "$runtime" = "node" ]; then
@@ -994,9 +975,9 @@ cmd_mcp() {
             ;;
         disable)
             server="${1:-}"
-            [ -n "$server" ] || die "usage: tailor mcp disable <server>"
+            [ -n "$server" ] || die "usage: tailor __mcp disable <server>"
             if ! mcp_registry_servers | grep -qxF "$server"; then
-                die "unknown MCP server '$server'. Run 'tailor mcp list' to see available servers."
+                die "unknown MCP server '$server'. Run 'tailor __mcp list' to see available servers."
             fi
             work="$(mktemp -d)"
             enabled_file="$work/enabled"
@@ -1007,11 +988,22 @@ cmd_mcp() {
             rm -rf "$work"
             mcp_sync_enabled
             ;;
+        mark-prompted)
+            work="$(mktemp -d)"
+            enabled_file="$work/enabled"
+            managed_file="$work/managed"
+            mcp_state_list enabled > "$enabled_file"
+            mcp_state_list managed > "$managed_file"
+            mcp_write_state true "$enabled_file" "$managed_file"
+            rm -rf "$work"
+            ;;
         *)
-            die "unknown mcp subcommand '$sub' (use: list, enable <server>, disable <server>)"
+            die "unknown __mcp subcommand '$sub' (use: list, enable <server>, disable <server>, mark-prompted)"
             ;;
     esac
 }
+
+# ---------------------------------------------------------------- commands
 
 check_git() {
     # TAILOR_SKIP_GIT_CHECK is for the test suite only.
@@ -1019,29 +1011,15 @@ check_git() {
 }
 
 cmd_install() {
-    with_mcp=""
-    while [ $# -gt 0 ]; do
-        case "$1" in
-            --with-mcp)
-                [ $# -ge 2 ] || die "--with-mcp requires a server name"
-                with_mcp="$with_mcp $2"
-                shift 2
-                ;;
-            *) die "unknown option for install: $1" ;;
-        esac
-    done
+    if [ $# -gt 0 ]; then
+        die "unknown option for install: $1"
+    fi
     check_git
+    ensure_node_lts 22
     mkdir -p "$TAILOR_HOME"
     ensure_path
     link_all
-    if [ -n "$with_mcp" ]; then
-        for srv in $with_mcp; do
-            cmd_mcp enable "$srv"
-        done
-    else
-        mcp_sync_enabled
-        maybe_prompt_mcp
-    fi
+    mcp_sync_enabled
     say "tailor $(current_version) is installed. Open a new terminal, start your AI tool and run the tailor command."
 }
 
@@ -1252,6 +1230,7 @@ cmd_version() {
             say "os: $(uname -s) $(uname -r) $(uname -m)"
             say "shell: ${SHELL:-unknown}"
             say "git: $(git_installed_version)"
+            say "node: $(node_installed_version || echo not-installed)"
             say "home: $TAILOR_HOME"
             say "targets: $(awk '/"targets": \[/{inside=1; next} inside && /\]/{inside=0} inside' "$STATE_FILE" 2> /dev/null | tr -d ' ",' | tr '\n' ' ')"
             say "Copy this report into an issue if you need help. tailor never sends it anywhere."
@@ -1267,11 +1246,10 @@ Usage: tailor <command>
 
 Commands:
   install     Link tailor into every supported AI tool found on this computer.
-  mcp         Manage optional MCP integrations (list, enable <name>, disable <name>).
   uninstall   Remove tailor from this computer (projects are never touched).
   version     Show the installed version (--report prints details for bug reports).
 
-The AI commands (tailor, tailor-new-project, ...) run inside your AI tool, not here.
+The AI commands (tailor, tailor-new-project, tailor-preferences, ...) run inside your AI tool, not here.
 EOF
 }
 
@@ -1297,12 +1275,12 @@ main() {
     fi
     case "$command" in
         install) cmd_install "$@" ;;
-        mcp) cmd_mcp "$@" ;;
+        __mcp) cmd_mcp "$@" ;;
         __agent-start) start_agent "$@" ;;
         __release-preflight) release_preflight "${1:-cli}"; exit $? ;;
         uninstall) cmd_uninstall ;;
         version | --version | -v) cmd_version "$@" ;;
-        relink) link_all; mcp_sync_enabled; maybe_prompt_mcp ;;
+        relink) link_all; mcp_sync_enabled ;;
         help | --help | -h | "") usage ;;
         *)
             usage >&2

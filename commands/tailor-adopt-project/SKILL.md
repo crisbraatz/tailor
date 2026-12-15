@@ -50,8 +50,13 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    ([interventions](~/.tailor/app/core/interventions.md)). Reuse it if already set; ask only if unset
    (recommend layperson unless the user's own words already show technical background) and save it to
    `$TAILOR_HOME/preferences.json`.
-2. Confirm or correct each section of the draft, one at a time, starting with the business summary.
-3. Product purpose (license suggestion), product languages, environments, delivery (who uses the product
+2. Optional MCP integrations (machine preference, asked once): check `$TAILOR_HOME/mcp-state.json` →
+   `prompted` ([mcp](~/.tailor/app/core/mcp.md)). Reuse if already `true`; only on the first project (or
+   first project after upgrading), ask once in plain words whether to enable optional Chrome DevTools MCP
+   (`chrome-devtools`, noting it can be toggled anytime with `tailor-preferences`), running
+   `tailor __mcp enable chrome-devtools` if accepted or `tailor __mcp mark-prompted` if declined.
+3. Confirm or correct each section of the draft, one at a time, starting with the business summary.
+4. Product purpose (license suggestion), product languages, environments, delivery (who uses the product
    and how they get it), and code repository context — when the code does not answer them. If the remote
    is absent, ambiguous, or on an unrecognized provider, clarify where the code lives. For non-local
    repositories with incomplete evidence, confirm repository visibility (`public` vs. `private`) and
@@ -62,7 +67,7 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    `defaultBranch` remains the default; recommend `branch` when policy calls for protecting
    `defaultBranch` or using PRs/MRs) in the confirmation summary so you decide together with the user,
    speaking in outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
-4. Brand and design: confirm the discovered existing brand paths (preserving them at adoption so nothing
+5. Brand and design: confirm the discovered existing brand paths (preserving them at adoption so nothing
    breaks; non-standard paths outside `brand/` can be migrated into `brand/` later when a feature touches
    that area). If brand assets are missing (or lack a needed icon, theme variant, or social image), ask
    whether to keep as-is, provide copies in `brand/`, or let Tailor generate the missing asset with

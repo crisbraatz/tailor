@@ -32,6 +32,13 @@ to any project repository:
   upgrading) whether Tailor may store and reuse vetted, open-license level 2 technology skills across
   projects in `$TAILOR_HOME/skill-catalog/` ([skill-catalog.md](skill-catalog.md)). When `false`,
   Tailor neither reads nor writes the local catalog.
+- **Optional MCP integrations** (`$TAILOR_HOME/mcp-state.json`): asked **once** on the first project (or
+  first project after upgrading) inside `tailor-new-project` or `tailor-adopt-project`, and managed
+  anytime through `tailor-preferences` ([mcp.md](mcp.md)).
+- **Viewing and updating preferences (`tailor-preferences`)**: users can inspect and change machine-level
+  preferences (`profile`, `skillCatalog`, optional MCP integrations) anywhere — and, inside an initialized
+  project, also update project-level preferences (`saveMode` and `readmeAudience`) — through the
+  lightweight `tailor-preferences` AI command without editing JSON files manually.
 - Conversation language is **never** stored; Tailor always detects and mirrors the user's current
   language.
 
