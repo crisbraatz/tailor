@@ -16,12 +16,17 @@ Same as `tailor-add-feature` step 0.
 ## 1. Guard and classification
 
 - `initialized: true` is required (otherwise suggest new or adopt project).
-- **Classify before interviewing**: list the features from `project.md` → Features that may match the
-  request and ask one question: "This sounds like a change to <feature>. Is that right?" Show the
-  candidates in plain words for a layperson.
+- **Classify before interviewing (index-first, Top 10 recent)**: read ONLY `project.md` → `## Features`
+  (ordered most recently created or changed first) — never open every file under `features/`.
+  - **1 exact unambiguous match** (the user already named the single matching feature): acknowledge it in
+    the opening line and move directly to the first interview question without wasting a confirmation turn.
+  - **Missing or ambiguous target**: show all features if there are `<= 10`, or the **Top 10 most recent**
+    features (plus any keyword matches) if there are `> 10`, with a clear note that the user can name or
+    describe an older feature to look it up. Ask one question to confirm which feature is meant.
   - None matches and it is something new → explain kindly and switch to `tailor-add-feature`.
   - It is a removal → switch to `tailor-remove-feature`.
-- Read `features/<slug>.md`, the related code, the project skills and the exemplar.
+- Only **after** the target feature is identified, read `features/<slug>.md`, the related code, the
+  project skills and the exemplar.
 - Create the lock and checkpoint.
 
 ## 2. Interview
@@ -36,8 +41,11 @@ Same as `tailor-add-feature` step 0.
    assets outside `brand/` fall within this change's scope to normalize into `brand/` and update
    references, and whether the user wants to approve the screens before saving
    ([design](~/.tailor/app/core/design.md)).
-4. **Acceptance criteria**: which existing criteria change, which are added; the user approves each one.
-5. **Threat modeling** when the change touches sensitive data, money or authentication.
+4. **Acceptance criteria**: which existing `AC-N` criteria change and which are added; for 1 item show
+   full detail directly, and for 2+ items offer condensed vs. one-by-one review
+   ([interventions](~/.tailor/app/core/interventions.md)).
+5. **Threat modeling** when the change touches sensitive data, money or authentication (same 1-item vs.
+   condensed/one-by-one choice when 2+ threats/mitigations apply).
 6. **Pending items**: suggest fixing part of the inherited warnings or readability debt in the touched area.
 
 Design changes, delivery/repository changes, new technologies and breaking data changes follow the same
@@ -56,7 +64,9 @@ project has no exemplar yet, this change does not create one; the next `tailor-a
 ## 6. Save
 
 1. Update `features/<slug>.md` (with the change date, updated `AC-N` acceptance criteria, and the completed
-   `## Verification` ledger verified by the `plan`-tier review), `project.md` → Features and History, business
+   `## Verification` ledger verified by the `plan`-tier review), move the feature to the top of `project.md`
+   → `## Features` with the new date (most recently changed first) and add a row to `project.md` →
+   `## History`, update business
    skills, refresh `README.md` per [project-readme.md](~/.tailor/app/core/project-readme.md) when
    user-visible behavior, installation, quickstart, or examples changed (never claiming an unpublished
    release), and backfill any missing additive `.tailor/` fields per

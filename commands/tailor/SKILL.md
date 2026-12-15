@@ -9,7 +9,8 @@ license: MIT
 
 Follow command startup in `~/.tailor/app/core/README.md` first, then read the policies skill from
 the selected directory.
-Talk in the user's language; adapt to their profile when `.tailor/state.json` has one.
+Talk in the user's language; adapt to their profile from `$TAILOR_HOME/preferences.json` (or
+`.tailor/state.json` when present).
 
 This command is **read-only**: never modify files, never acquire `.tailor/session/lock.json`, and skip
 the heavy-command session model startup guard ([tiers.md](~/.tailor/app/core/tiers.md)).

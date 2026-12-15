@@ -74,12 +74,15 @@ otherwise browser checks use the project's local test tool.
 
 ## Level 2: finding technology and style skills
 
-1. **Check the local catalog first (technology skills only)**: before reading documentation or generating
-   a technology skill from scratch, resolve `<owner>/<technology>/<version-line>` in
-   `$TAILOR_HOME/skill-catalog/` ([skill-catalog.md](skill-catalog.md)). Reuse a fresh verified entry
-   (`<= 30 days`) with explicit per-project approval; for stale entries, check the pinned official source
-   with minimal traffic (or continue safely offline with freshness uncertainty disclosed). Never store
-   style skills, business skills, restricted licenses, or secrets in the catalog.
+1. **Check the local catalog first (technology skills only, when opted in)**: check
+   `$TAILOR_HOME/preferences.json` → `skillCatalog` ([interventions.md](interventions.md)). If unset,
+   ask once on this machine whether to enable saving and reusing vetted open-license technology skills
+   across projects. When `skillCatalog` is `true`, resolve `<owner>/<technology>/<version-line>` in
+   `$TAILOR_HOME/skill-catalog/` ([skill-catalog.md](skill-catalog.md)) before reading documentation or
+   generating from scratch; for stale entries (`> 30 days`), check the pinned official source with
+   minimal traffic (or continue safely offline with freshness uncertainty disclosed). When `skillCatalog`
+   is `false`, skip reading and writing the catalog. Never store style skills, business skills,
+   restricted licenses, or secrets in the catalog.
 2. **Official source only**: the current owner of the technology (company or person). Example: .NET →
    Microsoft, Angular → Google, Android → Google, Spring → Broadcom/the Spring team.
 3. **No official skill (never write from model memory)**: never rely on training-data memory or guess
@@ -94,12 +97,18 @@ otherwise browser checks use the project's local test tool.
 5. **Vetting before offering** (OWASP Agentic Skills Top 10): read the whole skill folder, including hidden
    files, scripts and binaries. Reject skills that run network calls, touch credentials, or contain
    instructions unrelated to their stated purpose. Pin the exact commit or version. After vetting an
-   open-licensed technology skill, store it atomically in `$TAILOR_HOME/skill-catalog/` so future projects
-   can reuse it without regenerating.
-6. **Present each skill** to the user one at a time: source, what it is for in plain words, and why the
-   project needs it (noting when a verified local catalog copy is reused). The user accepts or declines,
-   and you wait for that answer before the next skill. A skill without an explicit yes in this
-   conversation is never stored in the project, generated and cached skills included.
+   open-licensed technology skill, store it atomically in `$TAILOR_HOME/skill-catalog/` only when
+   `$TAILOR_HOME/preferences.json` → `skillCatalog` is `true`.
+6. **Present skills for explicit approval** ([interventions.md](interventions.md)):
+   - **Single skill (`1`)**: show full details (source, what it is for in plain words, why the project
+     needs it, plus a clear notice when it is already verified in the local catalog) and wait for
+     approval.
+   - **Multiple skills (`2+`)**: announce upfront when any proposed skills are already verified in the
+     local catalog, then ask once whether the user wants a **condensed list (all at once)** (one concise
+     line per skill with source, purpose, and catalog/new status, approving all or excluding items) or
+     **one by one with full details**. Never persist this presentation preference across projects.
+   - A skill without an explicit yes in this conversation is never stored in the project, generated and
+     cached skills included.
 7. **License**: open licenses are copied into `.tailor/skills/tech|style/<name>/` with their license file.
    Skills without an open license (for example skills bundled with Xcode) are **never committed** and
    **never placed in the local catalog**: store only a reference in `.tailor/skills/references.json`

@@ -20,7 +20,9 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
 
 - `.tailor/state.json` must have `initialized: true`. Otherwise explain and suggest `tailor-new-project`
   or `tailor-adopt-project`. Stop.
-- Read `project.md`, `features/`, the project skills and the exemplar.
+- Read `project.md` (using only its compact `## Features` index — never load every file under `features/`;
+  open an individual `features/<slug>.md` only when directly related to this request), the project skills
+  and the exemplar.
 - If the request changes or fixes something listed in `project.md` → Features, confirm with one question
   and switch to `tailor-change-feature`.
 - Create the lock and checkpoint.
@@ -36,10 +38,12 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    assets outside `brand/` fall within this feature's scope to normalize into `brand/` and update
    references, and whether the user wants to approve the screens before saving
    ([design](~/.tailor/app/core/design.md)).
-4. **Acceptance criteria**: propose them as Given/When/Then in plain words; the user approves or adjusts
-   each one.
+4. **Acceptance criteria**: propose them as numbered Given/When/Then criteria (`AC-1`, `AC-2`, …) in plain
+   words; for 1 criterion show full detail directly, and for 2+ criteria offer a condensed list (approve
+   all or adjust specific items) vs. one-by-one review ([interventions](~/.tailor/app/core/interventions.md)).
 5. **Threat modeling**, only when the feature touches sensitive data, money or authentication
-   (`owasp-secure-coding` → threat modeling).
+   (`owasp-secure-coding` → threat modeling); apply the same 1-item vs. condensed/one-by-one choice when
+   2+ threats/mitigations apply.
 6. **Pending items**: if `project.md` → Pending lists inherited warnings or readability debt, suggest fixing
    part of it in this feature (only in the areas the feature touches) and ask.
 
@@ -74,7 +78,9 @@ Pending, setting `pending.readabilityDebt`.
 ## 6. Save
 
 1. Write `features/<slug>.md` (including numbered `AC-N` acceptance criteria and the completed
-   `## Verification` ledger verified by the `plan`-tier review); add the feature to `project.md` → Features and History; update business
+   `## Verification` ledger verified by the `plan`-tier review); prepend the feature (with today's date) to
+   the top of `project.md` → `## Features` (most recently created/changed first) and add a row to
+   `project.md` → `## History`; update business
    skills (add or enrich); update Pending counters if debt was paid; refresh `README.md` per
    [project-readme.md](~/.tailor/app/core/project-readme.md) (required when the first feature lands,
    and whenever installation, quickstart, examples, or delivered claims change — never claiming a

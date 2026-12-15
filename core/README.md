@@ -16,6 +16,7 @@ the command and the files below from the selected directory.
 |---|---|
 | [policies](../skills/own/tailor-policies/SKILL.md) | Non-negotiable rules. Always loaded. |
 | [interview.md](interview.md) | How to ask questions: one at a time, adapted to the user's profile and language. |
+| [interventions.md](interventions.md) | Protected explicit gates, machine preferences (`~/.tailor/preferences.json`), batch review, and recovery format. |
 | [state.md](state.md) | The `.tailor/` folder: layout, schemas, memory, ADRs. |
 | [pipeline.md](pipeline.md) | The six steps every command runs and the quality gates. |
 | [tiers.md](tiers.md) | Which AI tool is running, which model runs each role, and how to delegate. |

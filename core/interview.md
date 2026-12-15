@@ -10,8 +10,10 @@
 2. **Language**: detect the user's language from their messages (or the system locale if they have not
    written yet) and talk in it. Never store the language as a setting. Everything written to disk is
    en-US, except the user's answers quoted verbatim in the local, never-committed `session/interview.md`.
-3. **Profile**: `.tailor/state.json` stores `profile` (`layperson` or `professional`). Before it exists,
-   the first question of `tailor-new-project` and `tailor-adopt-project` asks it.
+3. **Profile**: read `$TAILOR_HOME/preferences.json` → `profile` (`layperson` or `professional`) first
+   ([interventions.md](interventions.md)). If unset there, fall back to an existing `.tailor/state.json`
+   → `profile` if present, or ask once on the first project (or first project after this version) and
+   record it in `$TAILOR_HOME/preferences.json` (plus `.tailor/state.json` for project compatibility).
    - Layperson: plain words, no Git/DevOps or technical jargon, explain consequences in everyday
      business terms, help the user understand what each choice means, and offer a recommendation.
    - Professional: precise technical terms, trade-offs, alternatives and versions.
@@ -24,13 +26,24 @@
    stop asking. Businesses change; capture the goal with a balanced level of detail, never every feature.
 7. **Confirm the summary**: end every interview with a short summary of the decisions and ask for one
    confirmation. Only then plan.
-8. **Never invent answers.** If an answer is ambiguous, ask a follow-up about that point only.
-9. **Mandatory questions are never skipped.** A question a command marks as *always asked* is asked even
-   when the answer seems obvious from earlier answers; offer the inferred answer as the recommendation.
+8. **Reuse stated facts; never invent or repeat.** Before asking a question, extract every unambiguous
+   fact already stated by the user in this conversation or already saved in `.tailor/state.json`,
+   `.tailor/project.md`, `.tailor/session/interview.md`, or `$TAILOR_HOME/preferences.json`. Record those
+   facts and never re-ask them. If an answer is ambiguous or missing, ask a follow-up about that point
+   only.
+9. **Mandatory topics are never silently guessed.** A topic marked as *always settled* (such as brand,
+   product purpose/license, or delivery) must be explicitly confirmed: if the user already stated it
+   unambiguously in this interview, record it and include it in the final summary confirmation; otherwise
+   ask it directly with the inferred answer as the recommendation.
 10. **Speak in outcomes, never narrate files.** During interviews and recommendations, talk about what
     the user gets or decides (for example "a short protection guide for your repository" or "saving
     changes through review requests"), not which internal or documentation files Tailor will create or
     edit. Point to generated guides only in the final message after saving.
+11. **Condensed vs. one-by-one review for multi-item approvals**: when presenting two or more level 2
+    skills, acceptance criteria, or threat-modeling items, offer a choice between a concise condensed
+    list (approve all or adjust/exclude items) and one-by-one detailed review; when there is only one
+    item, always present full details directly ([interventions.md](interventions.md)). Never save this
+    choice across projects.
 
 ## "You decide" answers
 
