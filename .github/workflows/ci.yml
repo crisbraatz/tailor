@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   workflow_call:
 
 permissions:
@@ -53,3 +54,15 @@ jobs:
         run: |
           Install-Module Pester -MinimumVersion 5.0 -Force -Scope CurrentUser -SkipPublisherCheck
           Invoke-Pester -Path tests/cli.Tests.ps1 -CI
+
+  verify:
+    if: ${{ always() }}
+    needs: [validate, posix, windows]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to succeed
+        env:
+          PASSED: ${{ needs.validate.result == 'success' && needs.posix.result == 'success' && needs.windows.result == 'success' }}
+        run: test "$PASSED" = true
