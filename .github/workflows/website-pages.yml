@@ -1,4 +1,4 @@
-name: Website Pages
+name: website-deploy
 
 on:
   push:
@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   validate:
+    if: github.event.created && !github.event.deleted
     uses: ./.github/workflows/website-ci.yml
     with:
       upload-site: true
@@ -20,12 +21,24 @@ jobs:
     needs: validate
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the stable version and published history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -B .github/test_release.py
+          python3 -B .github/check_release.py
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

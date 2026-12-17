@@ -14,7 +14,7 @@ The [asset tests](../tests/unit/budgets.test.ts) limit total raw JavaScript to 1
 
 1. In the GitHub repository settings, open Rules → Rulesets and create an active branch ruleset targeting only `gh-pages`. Leave the bypass list empty.
 2. Restrict deletions, block force pushes and require a pull request before merging. Set required approvals to zero so the maintainer can merge their own PR.
-3. After [Website CI](../.github/workflows/website-ci.yml) runs on a PR, require the `verify` status check from GitHub Actions. Select the actual check from the recent runs.
+3. After [website-ci](../.github/workflows/website-ci.yml) runs on a PR, require the `verify` status check from GitHub Actions. Select the actual check from the recent runs.
 4. Allow only administrators to create `website-v*` tags. Block changes, deletion and force pushes in a second ruleset with no bypass. Publish a `website-v*` tag only from a validated commit on `gh-pages` as described in the [deployment guide](deploy.md).
 
 ## Verify
@@ -22,3 +22,13 @@ The [asset tests](../tests/unit/budgets.test.ts) limit total raw JavaScript to 1
 - Confirm the active rules target `gh-pages` and leave the CLI branch unchanged.
 - On a test PR, check that merging is blocked while validation is pending or failing and allowed once it passes without a second reviewer.
 - Check the effective rules for direct pushes, force pushes and deletion in GitHub settings.
+
+## Preparing a stable release
+
+Before tagging, fetch remote tags and identify the highest stable version for this
+product by numeric version order. Compare it with the last successful Pages deployment.
+Stop on discrepancies. Review the diff since that tag and explain the proposed
+major (incompatible), minor (compatible feature), patch (compatible fix) or no
+release decision. Ask the maintainer to confirm the version, including the first
+release. Recheck the baseline before creating the tag. Use one nonempty changelog
+section for the approved version. Never move an existing tag.
