@@ -1,9 +1,15 @@
 # Tailor roadmap
 
-This is the implementation backlog for the Tailor tool on `main`. The promotional site follows its own
-backlog on `gh-pages`.
+This roadmap covers the Tailor tool on `main`. The website has a separate backlog on `gh-pages`.
+See the [changelog](CHANGELOG.md) for past releases.
 
-All planned items from the December 2026 baseline review (`v1.1.0` at `bedd0ba`) have been implemented on
-`main`. See [CHANGELOG.md](CHANGELOG.md) for the full list of delivered changes, and open a
-[feature request](https://github.com/crisbraatz/tailor/issues/new?template=feature_request.md) to propose
-new backlog items.
+## Planned
+
+No items are scheduled yet.
+
+## Under consideration
+
+No proposals are under review yet.
+
+[Open a feature request](https://github.com/crisbraatz/tailor/issues/new?template=feature_request.md)
+to suggest an improvement.
