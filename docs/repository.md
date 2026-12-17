@@ -4,8 +4,8 @@ This repository has two independent integration branches. Start each change from
 
 | Target | What must pass | Publication |
 |---|---|---|
-| `main` | [CLI CI](../.github/workflows/ci.yml) combines static validation, POSIX tests on Linux and macOS, and Windows tests. | [GitHub Releases](../.github/workflows/release.yml) from `v*` tags |
-| `gh-pages` | [Website CI](https://github.com/crisbraatz/tailor/blob/gh-pages/.github/workflows/website-ci.yml) checks the site independently. | [GitHub Pages](https://github.com/crisbraatz/tailor/blob/gh-pages/docs/deploy.md) from `website-v*` tags |
+| `main` | [ci](../.github/workflows/ci.yml) combines static validation, POSIX tests on Linux and macOS, and Windows tests. | [GitHub Releases](../.github/workflows/release.yml) from `v*` tags |
+| `gh-pages` | [website-ci](https://github.com/crisbraatz/tailor/blob/gh-pages/.github/workflows/website-ci.yml) checks the site independently. | [GitHub Pages](https://github.com/crisbraatz/tailor/blob/gh-pages/docs/deploy.md) from `website-v*` tags |
 
 ## Verify changes
 
@@ -18,3 +18,13 @@ Dependabot checks GitHub Actions on both branches and npm on the website branch 
 Only repository administrators can bypass the creation restriction for `v*` and `website-v*`. Separate rulesets block updates, force pushes and deletion with no bypass. Confirm the commit belongs to the correct branch and has passed CI before creating a tag.
 
 The CLI publishes through the `release` environment, restricted to `v*` tags. New GitHub Releases are immutable. The website uses the `github-pages` environment and [its own policy](https://github.com/crisbraatz/tailor/blob/gh-pages/docs/repository.md). A merge alone publishes neither product. Correct a published version with a new tag.
+
+## Preparing a stable release
+
+Before tagging, fetch remote tags and identify the highest stable version for this
+product by numeric version order. Compare it with published GitHub Releases.
+Stop on discrepancies. Review the diff since that tag and explain the proposed
+major (incompatible), minor (compatible feature), patch (compatible fix) or no
+release decision. Ask the maintainer to confirm the version, including the first
+release. Recheck the baseline before creating the tag. Use one nonempty changelog
+section for the approved version. Never move an existing tag.
