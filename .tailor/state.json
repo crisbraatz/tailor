@@ -20,9 +20,9 @@
       "branchProtected": true,
       "requirePullRequest": true,
       "requireReviews": false,
-      "requiredChecks": ["validate"],
+      "requiredChecks": ["verify"],
       "blockForcePushAndDeletion": true,
-      "releasePermissions": false
+      "releasePermissions": true
     }
   },
   "exemplar": ".tailor/exemplar.md",

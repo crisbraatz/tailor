@@ -1,6 +1,6 @@
 # Website repository protection
 
-The solo maintainer uses a branch from `gh-pages` and opens a pull request targeting `gh-pages`. The repository default, `main`, holds the CLI. This guide describes the intended website policy. GitHub reported [ruleset 29772964](https://github.com/crisbraatz/tailor/rules/29772964) active on 2026-12-17. The effective branch rules require the GitHub Actions check `validate` and a PR with zero required approvals.
+The solo maintainer uses a branch from `gh-pages` and opens a pull request targeting `gh-pages`. The repository default, `main`, holds the CLI. This guide describes the intended website policy. GitHub reported [ruleset 29772964](https://github.com/crisbraatz/tailor/rules/29772964) active on 2026-12-17. The effective branch rules require the GitHub Actions check `verify` and a PR with zero required approvals.
 
 ## Local checks for a website branch
 
@@ -14,8 +14,8 @@ The [asset tests](../tests/unit/budgets.test.ts) limit total raw JavaScript to 1
 
 1. In the GitHub repository settings, open Rules → Rulesets and create an active branch ruleset targeting only `gh-pages`. Leave the bypass list empty.
 2. Restrict deletions, block force pushes and require a pull request before merging. Set required approvals to zero so the maintainer can merge their own PR.
-3. After [Website CI](../.github/workflows/website-ci.yml) runs on a PR, require the `validate` status check from GitHub Actions. Select the actual check from the recent runs.
-4. Keep existing tag and release permissions. Publish a `website-v*` tag only from a validated commit on `gh-pages` as described in the [deployment guide](deploy.md).
+3. After [Website CI](../.github/workflows/website-ci.yml) runs on a PR, require the `verify` status check from GitHub Actions. Select the actual check from the recent runs.
+4. Allow only administrators to create `website-v*` tags. Block changes, deletion and force pushes in a second ruleset with no bypass. Publish a `website-v*` tag only from a validated commit on `gh-pages` as described in the [deployment guide](deploy.md).
 
 ## Verify
 
