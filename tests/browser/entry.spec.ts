@@ -1,6 +1,15 @@
 import { expect } from "@playwright/test";
 import { test } from "./fixtures";
 
+function holdSplashDelay() {
+  const original = window.setTimeout.bind(window);
+  const patched = (...args: Parameters<typeof original>) => {
+    if (args[1] === 280) return 0;
+    return original(...args);
+  };
+  Object.defineProperty(window, "setTimeout", { value: patched });
+}
+
 for (const [browserLanguage, destination] of [
   ["pt-PT", "pt-br"],
   ["es-MX", "es"],
@@ -79,17 +88,22 @@ test("entry shows only the brand and loader while detecting language and stays a
   page,
   scanAccessibility,
 }) => {
-  await page.addInitScript(() => {
-    const original = window.setTimeout.bind(window);
-    const patched = (...args: Parameters<typeof original>) => {
-      if (args[1] === 280) return 0;
-      return original(...args);
-    };
-    Object.defineProperty(window, "setTimeout", { value: patched });
-  });
+  await page.addInitScript(holdSplashDelay);
   await page.goto("/tailor/");
   await expect(page.getByRole("img", { name: /Tailor/i })).toBeVisible();
   await expect(page.getByRole("status")).toBeVisible();
   await expect(page.locator("a:visible")).toHaveCount(0);
   await scanAccessibility();
+});
+
+test("reduced-motion entry preserves the fragment without the splash delay", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "languages", { value: ["pt-BR"] });
+  });
+  await page.addInitScript(holdSplashDelay);
+  await page.goto("/tailor/#install");
+  await expect(page).toHaveURL(/\/tailor\/pt-br\/#install$/);
 });

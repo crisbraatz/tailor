@@ -95,9 +95,9 @@ export const externalReferences = {
   },
 } as const;
 
-export type ExternalReference = keyof typeof externalReferences;
+type ExternalReference = keyof typeof externalReferences;
 
-export const sectionIds = [
+const sectionIds = [
   "quickstart",
   "terminal-commands",
   "automatic-updates",

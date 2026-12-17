@@ -12,5 +12,5 @@ Before changing anything:
 To add, change or remove functionality, use the Tailor commands (`tailor` shows the next step) so the
 project memory stays correct. Warnings are errors; never leave one behind.
 
-The website's base branch and save destination are `gh-pages`. Apply the
-Tailor save protocol to this branch. The `main` branch contains the Tailor tool.
+Create website branches from `gh-pages` and target `gh-pages` in pull requests. The protected
+branch requires the `validate` check. The default repository branch `main` contains the Tailor CLI.

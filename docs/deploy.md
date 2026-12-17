@@ -14,25 +14,17 @@ The workflow uses GitHub Actions' built-in permissions to deploy to Pages. The v
 
 In GitHub, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. If Pages already serves a site from a branch, coordinate the source change with its maintainers. If the deployment environment restricts refs, open **Settings → Environments → github-pages** and add a **Tag** rule matching `website-v*` under **Selected branches and tags**.
 
-## 4. First deploy
+## 4. Publish a website release
 
-Once the first website feature is ready and CI has passed, use the commit on `gh-pages` you intend to publish. The workflow requires that commit to belong to the website branch history and its build to produce `dist/index.html`.
-
-```sh
-git switch gh-pages
-git pull --ff-only origin gh-pages
-npm ci
-npm run check
-git tag -a website-v1.0.0 -m "Release the Tailor website"
-git push origin refs/tags/website-v1.0.0
-```
-
-Check **Actions → Website Pages** for the deployment and its URL. Open the URL and verify the entry page and the three localized routes.
+1. Merge the website PR into `gh-pages` after the required `validate` check passes. Confirm the exact commit and its successful [Website CI run](https://github.com/crisbraatz/tailor/actions/workflows/website-ci.yml?query=branch%3Agh-pages).
+2. Compare the changes since the previous website tag with the [website changelog](../CHANGELOG.md). Move the approved entries from Unreleased to a dated section in the release PR before tagging.
+3. For an explicitly authorized release, create a new annotated `website-vX.Y.Z` tag on the verified commit. Use a unique version and a message describing the changes. Push only that tag. A CLI tag such as `vX.Y.Z` belongs to the separate CLI release process.
+4. Follow **Actions → Website Pages**. The workflow checks the commit belongs to the website branch history, runs validation and uploads the build only if `dist/index.html` exists. Check the [entry page](https://crisbraatz.github.io/tailor/), each localized home page and its Docs after deployment.
 
 ## 5. Backups
 
-Keep release tags and their commits in the repository. The published site can be rebuilt from its tagged source with the pinned Node version and npm lockfile.
+Keep release tags and their commits in the repository. The tagged source pins Node and npm dependencies. Publication checks also depend on the current CLI branch and external sites.
 
 ## 6. Rollback
 
-Create a new website release tag pointing to the last known-good website commit and push that tag. The pipeline validates and republishes that commit. Keep the existing release tags for traceability.
+Verify the last known-good website commit against the current CLI and deployment requirements. If it still passes, publish it under a new annotated website tag after release approval. If it no longer passes, restore the affected files through a corrective PR, validate and release the resulting commit. Keep existing tags intact.

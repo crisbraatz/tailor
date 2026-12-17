@@ -20,7 +20,7 @@ export interface Choice {
   result: { stage: DemoStage["id"]; text: string };
 }
 
-export interface DemoQuestion {
+interface DemoQuestion {
   text: string;
   choices: readonly Choice[];
 }
@@ -42,7 +42,7 @@ export interface DemoStage {
   details?: readonly string[];
 }
 
-export interface DemoEvidence {
+interface DemoEvidence {
   title: string;
   expectation: string;
   criterion: string;
