@@ -1,6 +1,6 @@
 #!/bin/sh
 # Validate a Tailor scaffold project's generated CI configuration against core/ci.md rules.
-# Usage: scripts/check-ci-scaffold.sh <project-dir>   (requires jq and Ruby for GitHub fixtures)
+# Usage: scripts/check-ci-scaffold.sh <project-dir>   (requires jq and Node.js with yaml for GitHub fixtures)
 
 set -eu
 
@@ -32,7 +32,7 @@ host="$(jq -r '.repository.host // "none"' "$state_file")"
 default_branch="$(jq -r '.repository.baseBranch // .repository.defaultBranch // "main"' "$state_file")"
 
 check_github_workflows() {
-    ruby "$(dirname "$0")/check-github-scaffold.rb" "$project_dir" "$default_branch" ||
+    node "$(dirname "$0")/check-github-scaffold.mjs" "$project_dir" "$default_branch" ||
         fail "GitHub scaffold validation failed"
 }
 

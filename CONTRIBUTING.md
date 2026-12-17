@@ -32,13 +32,14 @@ Code settings.
 
 ## Checks
 
-Use Node.js 22+, Git, jq, ShellCheck, Bats and Python 3. GitHub scaffold fixtures
-also use Ruby with its standard YAML library. This dependency is limited to contributor tests.
+Use Node.js 22+, Git, jq, ShellCheck and Bats. Only the GitHub scaffold tests need
+the locked YAML parser. The installed CLI does not load it.
 
 ```sh
 scripts/validate.sh            # skills, links, adapters, installers, network allow-list
 shellcheck --severity=style bin/tailor install.sh scripts/*.sh
-python3 -B .github/test_release.py
+node --test .github/release.test.mjs
+npm ci --prefix scripts --ignore-scripts
 bats tests/*.bats
 ```
 

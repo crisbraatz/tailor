@@ -11,7 +11,7 @@ This repository has two independent integration branches. Start each change from
 
 Follow [Contributing](../CONTRIBUTING.md) for local CLI checks. Review the individual jobs when the aggregate fails. A failed, cancelled or skipped prerequisite must prevent a successful CLI result. If the check name changes, run the replacement on a PR and confirm its source before changing the [rulesets](https://github.com/crisbraatz/tailor/settings/rules). Keep the previous requirement until the replacement has passed.
 
-Dependabot checks GitHub Actions on both branches and npm on the website branch weekly. Minor and patch upgrades are grouped by ecosystem and branch. Major upgrades remain separate.
+Dependabot checks GitHub Actions on both branches and npm in the CLI test tools and website weekly. Minor and patch upgrades are grouped by ecosystem and branch. Major upgrades remain separate.
 
 ## Release access
 

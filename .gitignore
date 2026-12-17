@@ -4,3 +4,4 @@ Thumbs.db
 /.tmp/
 /tests/.sandbox/
 testResults.xml
+/scripts/node_modules/

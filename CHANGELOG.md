@@ -13,6 +13,7 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 ### Changed
 
 - Document repository policy for local and hosted projects, avoid empty saves and define a shared verification result.
+- Use Node.js for CLI release checks, scaffold validation and MCP JSON edits. The YAML parser is a test-only dependency.
 - Remove the standalone roadmap.
 
 ### Fixed

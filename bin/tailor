@@ -731,66 +731,8 @@ mcp_json_apply() {
             }
         '
         return $?
-    elif command -v python3 > /dev/null 2>&1; then
-        TAILOR_MCP_ACTION="$action" \
-        TAILOR_MCP_PATH="$config_path" \
-        TAILOR_MCP_FORMAT="$format" \
-        TAILOR_MCP_SERVER="$server" \
-        TAILOR_MCP_CMD="$cmd_val" \
-        TAILOR_MCP_ARGS="$args_json" \
-        TAILOR_MCP_MANAGED="$is_managed" \
-        python3 -c '
-import json, os, sys
-action = os.environ["TAILOR_MCP_ACTION"]
-path = os.environ["TAILOR_MCP_PATH"]
-fmt = os.environ["TAILOR_MCP_FORMAT"]
-server = os.environ["TAILOR_MCP_SERVER"]
-cmd = os.environ["TAILOR_MCP_CMD"]
-args = json.loads(os.environ.get("TAILOR_MCP_ARGS") or "[]")
-managed = os.environ.get("TAILOR_MCP_MANAGED") == "1"
-
-data = {}
-if os.path.exists(path):
-    with open(path, "r", encoding="utf-8") as fh:
-        raw = fh.read().strip()
-        if raw:
-            data = json.loads(raw)
-
-if action == "add":
-    if fmt == "json-opencode":
-        container = data.setdefault("mcp", {}).setdefault("servers", {})
-    else:
-        container = data.setdefault("mcpServers", {})
-    if server in container and not managed:
-        sys.exit(2)
-    if fmt == "json-opencode":
-        container[server] = {"type": "local", "command": [cmd] + args}
-    elif fmt == "json-mcpServers-stdio":
-        container[server] = {"type": "stdio", "command": cmd, "args": args}
-    else:
-        container[server] = {"command": cmd, "args": args}
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tailor.tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-    os.replace(tmp, path)
-elif action == "remove":
-    if not os.path.exists(path):
-        sys.exit(0)
-    container = (data.get("mcp") or {}).get("servers") if fmt == "json-opencode" else data.get("mcpServers")
-    if not isinstance(container, dict) or server not in container:
-        sys.exit(0)
-    del container[server]
-    tmp = path + ".tailor.tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2)
-        fh.write("\n")
-    os.replace(tmp, path)
-'
-        return $?
     else
-        warn "cannot edit JSON MCP config $config_path automatically (neither node nor python3 available)."
+        warn "cannot edit JSON MCP config $config_path automatically (node unavailable)."
         return 3
     fi
 }
