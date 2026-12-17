@@ -13,4 +13,4 @@ To add, change or remove functionality, use the Tailor commands (`tailor` shows 
 project memory stays correct. Warnings are errors; never leave one behind.
 
 Create website branches from `gh-pages` and target `gh-pages` in pull requests. The protected
-branch requires the `validate` check. The default repository branch `main` contains the Tailor CLI.
+branch requires the `verify` check. The default repository branch `main` contains the Tailor CLI.

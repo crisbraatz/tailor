@@ -4,7 +4,7 @@ GitHub Pages serves the static Astro build under `/tailor/`. The [release workfl
 
 ## 1. Account
 
-Use a GitHub account with write access to the repository to push a website release tag. Repository settings require the corresponding repository permissions.
+Only repository administrators may create a website release tag. Existing tags cannot be moved or deleted.
 
 ## 2. Credentials and secrets
 
@@ -16,7 +16,7 @@ In GitHub, open the repository's **Settings → Pages** and set **Source** to **
 
 ## 4. Publish a website release
 
-1. Merge the website PR into `gh-pages` after the required `validate` check passes. Confirm the exact commit and its successful [Website CI run](https://github.com/crisbraatz/tailor/actions/workflows/website-ci.yml?query=branch%3Agh-pages).
+1. Merge the website PR into `gh-pages` after the required `verify` check passes. Confirm the exact commit and its successful [Website CI run](https://github.com/crisbraatz/tailor/actions/workflows/website-ci.yml?query=branch%3Agh-pages).
 2. Compare the changes since the previous website tag with the [website changelog](../CHANGELOG.md). Move the approved entries from Unreleased to a dated section in the release PR before tagging.
 3. For an explicitly authorized release, create a new annotated `website-vX.Y.Z` tag on the verified commit. Use a unique version and a message describing the changes. Push only that tag. A CLI tag such as `vX.Y.Z` belongs to the separate CLI release process.
 4. Follow **Actions → Website Pages**. The workflow checks the commit belongs to the website branch history, runs validation and uploads the build only if `dist/index.html` exists. Check the [entry page](https://crisbraatz.github.io/tailor/), each localized home page and its Docs after deployment.
