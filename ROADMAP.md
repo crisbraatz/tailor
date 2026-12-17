@@ -38,6 +38,18 @@ name. Check name-based triggers, badges, integrations and documentation when ren
 
 #### Version selection and publication
 
+Keep the decision process in Tailor Core. Every release entry point should load
+the same guidance for discovering the baseline, assessing changes, recommending a
+version and requesting confirmation. It must also work without `docs/repository.md`.
+
+- Project memory and repository guides supply product-specific facts such as tag
+  prefixes, integration branches, destinations, approval policies and recovery steps.
+  Do not copy the agent's decision procedure into generated project files.
+- CI independently enforces deterministic checks against the actual tag, revision
+  and destination. Keep those checks effective when a release starts outside Tailor.
+- Test new and adopted projects with and without repository guides. Verify that
+  regenerating a guide preserves local policies without duplicating Core instructions.
+
 - Identify the product, release channel, version scheme, tag prefix and integration
   branch before selecting a baseline. Keep independent products and channels separate.
 - For stable Semantic Versioning releases, compare valid versions numerically. Check
