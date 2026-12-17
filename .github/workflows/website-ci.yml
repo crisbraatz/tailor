@@ -33,8 +33,11 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm exec --no -- playwright install --with-deps chromium
+      - run: npm exec --no -- playwright install --with-deps chromium firefox webkit
       - run: npm run check
+      - name: Check external links on trusted builds
+        if: github.event_name == 'push'
+        run: npm run check:links
       - name: Scan dependencies and secrets
         run: |
           cd "$RUNNER_TEMP"

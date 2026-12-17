@@ -118,8 +118,27 @@ test("the hero tool hoop renders all verified tools without a pause control and 
 test("detects the OS, copies the selected installer and explains the first command", async ({
   page,
   context,
+  browserName,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  } else {
+    // Firefox and WebKit require a user gesture to read the system clipboard.
+    await page.addInitScript(() => {
+      let text = "";
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText(value: string) {
+            text = value;
+            return Promise.resolve();
+          },
+          readText() {
+            return Promise.resolve(text);
+          },
+        },
+      });
+    });
+  }
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "platform", { value: "Win32" });
   });
@@ -336,7 +355,7 @@ test("fixed choices fit inside an equally tall mobile composer", async ({
   await expect(send).toBeEnabled();
 });
 
-test("all 10 commands run in the Encore dropdown and workflow tabs stay keyboard accessible", async ({
+test("scaffold and status demos preserve independent workflow selection", async ({
   page,
   scanAccessibility,
 }) => {
@@ -433,4 +452,49 @@ test("all 10 commands run in the Encore dropdown and workflow tabs stay keyboard
   await expect(
     workflow.locator('[data-process-panel="remove"] .process-steps > li'),
   ).toHaveCount(4);
+});
+
+test("each command completes, resets and has an independent workflow", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tailor/en/");
+  const selector = page.locator("[data-demo-select]");
+  const workflow = page.locator("[data-process-select]");
+  const scenarios = await selector
+    .locator("option")
+    .evaluateAll((options) =>
+      options.map((option) => option.getAttribute("value") ?? ""),
+    );
+  expect(new Set(scenarios).size).toBe(10);
+  for (const scenario of scenarios) {
+    await selector.selectOption(scenario);
+    const demo = page.locator(`[data-demo-scenario="${scenario}"]`);
+    const request = demo.locator("[data-demo-composer]");
+    const original = await request.inputValue();
+    const send = demo.locator("[data-demo-send]");
+    const approve = demo.locator("[data-demo-approve]");
+    const choice = demo.locator("[data-demo-options] button").first();
+    await send.click();
+    for (let question = 0; question < 10; question++) {
+      await expect(choice.or(approve).filter({ visible: true })).toBeVisible();
+      if (await approve.isVisible()) break;
+      await choice.click();
+      await send.click();
+    }
+    await approve.click();
+    await expect(
+      demo.locator("[data-demo-history] [data-demo-complete]"),
+    ).toBeVisible();
+    await workflow.selectOption(scenario);
+    const panel = page.locator(`[data-process-panel="${scenario}"]`);
+    await expect(panel.locator(".process-steps li").first()).toBeVisible();
+    await expect(panel.locator(".process-evidence")).toBeVisible();
+    await expect(page.locator("[data-process-command]")).toHaveText(
+      await page.locator("[data-demo-command]").innerText(),
+    );
+    await demo.locator("[data-demo-restart]").click();
+    await expect(request).toHaveValue(original);
+    await expect(workflow).toHaveValue(scenario);
+  }
 });

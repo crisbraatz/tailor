@@ -328,6 +328,7 @@ test("the promo video swaps between localized 16:9 desktop and 4:5 mobile assets
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/tailor/${path}/`);
     const video = page.locator("#video video[data-promo-video]");
+    await expect(video).toHaveAttribute("preload", "none");
     await expect(video).toBeVisible();
     await expect(video).toHaveAttribute(
       "src",

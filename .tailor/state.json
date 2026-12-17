@@ -1,17 +1,29 @@
 {
   "schemaVersion": 1,
-  "tailorVersion": "v1.0.0",
+  "tailorVersion": "v2.0.0",
   "initialized": true,
   "initializedBy": "tailor-new-project",
   "profile": "professional",
-  "saveMode": "main",
+  "saveMode": "branch",
   "platforms": ["web"],
   "environments": ["local", "production"],
   "repository": {
     "remote": "origin",
     "host": "github",
     "branch": "gh-pages",
-    "baseBranch": "gh-pages"
+    "baseBranch": "gh-pages",
+    "provider": "github",
+    "defaultBranch": "gh-pages",
+    "visibility": "public",
+    "collaboration": "solo",
+    "protection": {
+      "branchProtected": true,
+      "requirePullRequest": true,
+      "requireReviews": false,
+      "requiredChecks": ["validate"],
+      "blockForcePushAndDeletion": true,
+      "releasePermissions": false
+    }
   },
   "exemplar": ".tailor/exemplar.md",
   "pending": {
@@ -20,6 +32,23 @@
   },
   "lastCommand": {
     "name": "tailor-change-feature",
-    "finishedAt": "2026-12-15T15:56:00Z"
+    "finishedAt": "2026-12-17T04:31:28.418Z"
+  },
+  "readmeAudience": "contributor",
+  "brand": {
+    "slug": "tailor",
+    "source": "existing",
+    "themeModes": "light-dark",
+    "openGraph": "brand/tailor.png",
+    "logo": {
+      "single": null,
+      "light": "brand/tailor-logo-light.svg",
+      "dark": "brand/tailor-logo-dark.svg"
+    },
+    "icon": {
+      "single": null,
+      "light": "brand/tailor-icon-light.svg",
+      "dark": "brand/tailor-icon-dark.svg"
+    }
   }
 }

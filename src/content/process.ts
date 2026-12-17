@@ -3,7 +3,7 @@ import type { DemoScenario } from "./demo";
 import type { SiteLocale } from "../lib/site";
 import { extraProcessWorkflows } from "./processCommands";
 
-export type Skill = "global" | "technology" | "business";
+type Skill = "global" | "technology" | "business";
 type CoreScenario = "feature" | "scaffold";
 type ExampleTerm = "input" | "evidence" | "output";
 

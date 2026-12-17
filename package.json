@@ -16,8 +16,10 @@
     "lint:css": "stylelint \"src/**/*.{css,astro}\" --max-warnings 0",
     "typecheck": "astro check --minimumFailingSeverity warning",
     "test": "node --test",
-    "test:browser": "playwright test --pass-with-no-tests",
-    "check": "npm run format:check && npm run typecheck && npm run lint && npm run lint:css && npm run build && npm test && npm run test:browser"
+    "test:browser": "playwright test",
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run lint:css && npm run check:unused && npm run build && npm test && npm run test:browser",
+    "check:unused": "knip",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "astro": "7.5.2"
@@ -32,6 +34,7 @@
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.3",
+    "knip": "6.56.2",
     "postcss-html": "2.0.1",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
