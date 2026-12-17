@@ -11,7 +11,7 @@ This repository has two independent integration branches. Start each change from
 
 Follow [Contributing](../CONTRIBUTING.md) for local CLI checks. Review the individual jobs when the aggregate fails. A failed, cancelled or skipped prerequisite must prevent a successful CLI result. If the check name changes, run the replacement on a PR and confirm its source before changing the [rulesets](https://github.com/crisbraatz/tailor/settings/rules). Keep the previous requirement until the replacement has passed.
 
-Dependabot checks GitHub Actions on both branches and npm on the website branch weekly. Minor and patch upgrades are grouped by ecosystem and branch. Major upgrades remain separate.
+Dependabot checks GitHub Actions on both branches and npm in the CLI test tools and website weekly. Minor and patch upgrades are grouped by ecosystem and branch. Major upgrades remain separate.
 
 ## Release access
 
@@ -19,4 +19,8 @@ Only repository administrators can bypass the creation restriction for `v*` and 
 
 The CLI publishes through the `release` environment, restricted to `v*` tags. New GitHub Releases are immutable. The website uses the `github-pages` environment and [its own policy](https://github.com/crisbraatz/tailor/blob/gh-pages/docs/repository.md). A merge alone publishes neither product. Correct a published version with a new tag.
 
-The CLI release workflow checks the previous stable `v*` tag against GitHub Releases and requires one nonempty section for the new version in `CHANGELOG.md`.
+The CLI release workflow compares against the latest published stable CLI release.
+If a stable tag after it has no publication, inspect the failed run and confirm that
+the next version supersedes it. Add one `<!-- supersedes-unpublished: vX.Y.Z -->`
+per confirmed gap to the new version section of `CHANGELOG.md` alongside real notes.
+These markers are omitted from release notes. Never move or delete a tag.

@@ -49,8 +49,17 @@ Verify both policies independently when generating or updating pipelines:
 Before saving, validate the generated configuration (using local linters/parsers when available and
 structural review against the rules below) and model every concern explicitly:
 
-- **Events and default branch**: trigger validation on pushes to `repository.defaultBranch` (never
-  hardcoding `main` when the repo uses another default branch) and on pull/merge requests.
+- **Events and target**: validate pushes and PRs/MRs against the integration branch
+  (`repository.baseBranch` or `repository.defaultBranch`). Scope independent targets separately.
+- **Names**: prefer `ci`, `release` and `deploy` where named workflows exist. Prefix
+  independent products when needed, such as `website-ci` and `website-deploy`. Preserve
+  working conventions on adoption. Check name-based triggers and badges before renaming.
+- **Required result**: use `verify` directly for one job or aggregate every planned check
+  with a final job that runs even after failure. Require the plan and all expected
+  results. Only accept skips explicitly excluded by the plan. Missing, failed or
+  cancelled work must block success. Use a successful pipeline where names are unavailable.
+  Document the result in the guide. Ask the owner to confirm it passes before replacing
+  existing required checks. Never change host settings.
 - **Minimal permissions**: declare least-privilege token permissions (for example
   `permissions: { contents: read }` at workflow level in GitHub Actions; minimal job permissions in
   GitLab CI).

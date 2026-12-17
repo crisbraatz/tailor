@@ -32,9 +32,14 @@ Code settings.
 
 ## Checks
 
+Use Node.js 22+, Git, jq, ShellCheck and Bats. Only the GitHub scaffold tests need
+the locked YAML parser. The installed CLI does not load it.
+
 ```sh
 scripts/validate.sh            # skills, links, adapters, installers, network allow-list
 shellcheck --severity=style bin/tailor install.sh scripts/*.sh
+node --test .github/release.test.mjs
+npm ci --prefix scripts --ignore-scripts
 bats tests/*.bats
 ```
 

@@ -41,9 +41,14 @@ or new metadata files inside `.tailor/` without breaking older projects:
      variants). Never invent answers.
    Save these backfilled defaults as part of that command's normal commit. Read-only commands (such as
    the `tailor` entry point) do not write files or create commits.
+   For older state using a product branch as the default, verify the remote HEAD and
+   preserve the confirmed product branch in `baseBranch` before correcting `defaultBranch`.
+   Omitted `baseBranch` already means no override. Avoid a null-only migration commit.
 2. **Never dump unrequested project files**: user-facing documents outside `.tailor/` (such as a
    repository protection guide or open-source community files) are created or updated only after the
-   user confirms the related decision.
+   user confirms the related decision. When saving confirmed repository policy, ensure
+   `docs/repository.md` exists even for local-only projects. Preserve equivalent guides
+   by linking to them. Do not trigger a migration solely for an unrelated no-op.
 3. **Ask only when pertinent**: never interrupt an unrelated command with a questionnaire about
    undecided defaults. Ask about an undecided setting — one question at a time, adapted to `profile`,
    and phrased in outcomes rather than filenames — only when the current command depends on that

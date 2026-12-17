@@ -3,6 +3,35 @@
 Tailor never integrates with hosting APIs (GitHub, GitLab or others). It only uses git. Account,
 plan, permission and branch-protection changes always stay with the repository owner.
 
+## Preflight and isolated saves
+
+1. At the Git root run `node ~/.tailor/app/core/git-context.mjs inspect` using the
+   selected Tailor snapshot. For a new folder, inspect existing files first and initialize Git only during approved setup. Record
+   the branch, HEAD, staged, unstaged and untracked paths in the local session. Review
+   `git status --porcelain=v1`, `git diff` and `git diff --cached` privately. Never log
+   credentials or file contents in checkpoints. Stop on conflicts, detached HEAD,
+   interrupted Git operations or ambiguous ownership. Preserve existing work. Never
+   stash, reset, clean or discard someone else's changes to proceed.
+2. Resolve the target below. Verify the local base against its upstream when available.
+   On divergence, missing refs or a branch in another worktree, stop and explain.
+   Do not switch away from unrelated edits. Reuse a session branch only after verifying
+   its recorded base, HEAD and scope. Defer branch creation until a real change is
+   planned. Prefer an isolated checkout when necessary. Keep existing staged work out
+   of the command's index. If isolation is unavailable, stop before editing.
+3. On resume and before saving, compare with the checkpoint. Reconcile unexpected
+   ref changes and edits, including overlapping hunks in a planned file, before continuing.
+   Stage only reviewed paths with `git --literal-pathspecs add -- <paths>`. Never stage
+   the whole tree. Include both sides of renames. Run
+   `node ~/.tailor/app/core/git-context.mjs check-save <approved-paths>` with the
+   exact root-relative file list. This checks paths only. Review the complete staged
+   diff and `git diff --cached --check` before committing. Verify the resulting commit
+   against the reviewed diff and confirm unrelated changes remain intact before push.
+4. An unchanged result means no history entry, timestamp churn, commit or push.
+   Do not rewrite equivalent content, duplicate ignore entries or refresh provenance
+   solely to advance a date. If this session created an unused branch, return to its
+   original branch and delete only that empty branch after confirming unchanged refs
+   and a clean worktree. Preserve previous saves on resume.
+
 ## Before the first save
 
 - **Identity**: if `git config user.name` or `user.email` is empty, explain and ask the user for the values
@@ -27,6 +56,12 @@ plan, permission and branch-protection changes always stay with the repository o
   3. Record the detected name in `repository.defaultBranch` (for example `main`, `master`, `trunk`, or
      `develop`). Fall back to `main` only when creating a brand-new unnamed repository. Never rename an
      existing default branch.
+- **Integration target**: use `repository.baseBranch` when a product deliberately
+  integrates elsewhere, otherwise `repository.defaultBranch`. Verify the target exists
+  using Git (except an unborn initial branch). Use `git ls-remote --symref <remote> HEAD`
+  if the tracking HEAD is missing or suspect. Confirm an ambiguous product target.
+  Never infer a persistent override from a topic branch. Apply protection advice, CI,
+  saves and PR/MR targets to this base. Keep the actual default for host discovery.
 - **Code hosting vs. product hosting**: keep them separate. CI configuration and repository protection
   guidance always follow the **code host** (`repository.host`), while the deploy pipeline and deploy
   guide follow the **product delivery target**. For example, a site published on GitHub Pages whose
@@ -48,18 +83,18 @@ collaboration, open-source intent, and delivery/release needs:
 | Situation | Recommended protections | Recommended `saveMode` |
 |---|---|---|
 | Local-only (`host = "none"`) | No remote settings apply; remind the owner the code has no remote backup. | `main` (default) |
-| Private, solo | Block accidental force-push and deletion of `defaultBranch` where supported. Pull-request workflow is optional unless the owner wants extra safety. | `main` (default; or `branch` if the owner protects `defaultBranch`) |
-| Private, team | Protect `defaultBranch`, require PR/MR with review before merge, require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
-| Public or open-source (solo or team) | Protect `defaultBranch`, require PR/MR workflow (plus review when collaborators exist; note solo maintainers can use self-merged PRs with passing checks), require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
+| Private, solo | Block accidental force-push and deletion of the integration branch where supported. Pull-request workflow is optional unless the owner wants extra safety. | `main` (default; or `branch` if the owner protects the integration branch) |
+| Private, team | Protect the integration branch, require PR/MR with review before merge, require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
+| Public or open-source (solo or team) | Protect the integration branch, require PR/MR workflow (plus review when collaborators exist; note solo maintainers can use self-merged PRs with passing checks), require passing CI checks, block force-push and branch deletion, and restrict release/tag permissions when warranted. | `branch` (recommended; confirm with the owner) |
 
 Map recommendations to the actual provider's current settings and plan without inventing unavailable
 menus or asking for credentials:
 
-- **GitHub**: Repository Rulesets (preferred) or Branch Protection Rules targeting `defaultBranch`,
+- **GitHub**: Repository Rulesets (preferred) or Branch Protection Rules targeting the integration branch,
   plus tag rulesets or protected environments for releases when warranted. Note clearly that GitHub
   applies branch protection and rulesets on public repositories on Free plans, while enforcement on
   private repositories depends on the account or organization plan (Pro, Team, Enterprise).
-- **GitLab**: Protected Branches on `defaultBranch` (restrict direct push, allow merge through MRs,
+- **GitLab**: Protected Branches on the integration branch (restrict direct push, allow merge through MRs,
   require passing pipelines, require approvals where the plan supports them) and Protected Tags for
   releases when warranted.
 - **Other / self-hosted / unknown host**: explain the same protection principles in provider-neutral
@@ -69,34 +104,33 @@ menus or asking for credentials:
   run at least once on a push or PR/MR before the provider lists them to be selected as required status
   checks.
 
-When `repository.host` is not `"none"`, write `docs/repository.md` from
+Always provide `docs/repository.md` from
 `~/.tailor/app/templates/project/repository-guide.md`, tailored to the user's `profile`, provider,
-`defaultBranch`, and confirmed protection policy, including a short verification checklist. Never
+the integration branch, and confirmed protection policy, including a short verification checklist. Never
 narrate file names during the interview; after saving, tell the user where to find the guide.
 
 ## Save modes (`state.json` → `saveMode`)
 
-The target default branch is `repository.defaultBranch` (falling back to `main` if absent in older
-project state).
+Both modes use the integration target resolved above.
 
-| Mode | At the end of each command |
+| Mode | For each command with changes |
 |---|---|
-| `main` (default) | commit directly on `defaultBranch`, then push (when a remote exists) |
-| `branch` | create `tailor/<type>/<slug>` from `defaultBranch`, commit, push the branch; the user opens the PR/MR targeting `defaultBranch` |
+| `main` (default) | commit directly on the integration branch, then push (when a remote exists) |
+| `branch` | create `tailor/<type>/<slug>` from the integration branch, commit, push the branch; the user opens the PR/MR targeting the integration branch |
 
 `<type>`: `project`, `feature`, `change`, `removal`, `skills`, `stack`, `migration`.
 
-- **Policy-guided decision**: saving directly to `defaultBranch` (`main` mode) remains Tailor's default.
+- **Policy-guided decision**: saving directly to the integration branch (`main` mode) remains Tailor's default.
   During `tailor-new-project` and `tailor-adopt-project`, Tailor recommends `branch` mode (with the
   reason in plain language) when the project's visibility, collaboration, or confirmed protection
   policy calls for PRs/MRs, and decides this together with the user in the confirmation summary (the
-  user may accept `branch` or keep direct saves to `defaultBranch`). Users can switch `saveMode` anytime
+  user may accept `branch` or keep direct saves to the integration branch). Users can switch `saveMode` anytime
   via `tailor-preferences`.
 - **Greenfield initial scaffold**: `tailor-new-project` always saves the initial scaffold directly on
-  `defaultBranch` (pushing when a remote exists), even when `saveMode` is `branch`, because the
+  the integration branch (pushing when a remote exists), even when `saveMode` is `branch`, because the
   repository starts clean with no business features yet (and this first push also seeds the base
   branch and first CI run). Subsequent commands follow the saved `branch` mode (`tailor/<type>/<slug>`).
-  Only if the remote already rejects direct pushes to `defaultBranch` due to pre-existing host
+  Only if the remote already rejects direct pushes to the integration branch due to pre-existing host
   protection, fall back to `tailor/project/<slug>` and explain so the owner can open the PR/MR.
 
 ## Commits
@@ -120,7 +154,7 @@ that established convention instead of overriding it.
   - Authorship or attribution trailers (`Co-authored-by:`, `Signed-off-by:`) belong only in the trailer
     block when warranted or required by the repository — never as the sole body of a substantive commit.
 - **Commit boundaries and hygiene**:
-  - One commit per command, plus a separate commit for a `.tailor/` format migration
+  - One commit per command with changes, plus a separate commit for a `.tailor/` format migration
     (`chore: migrate .tailor to schema vN`).
   - Never commit `.tailor/session/`, `.tailor/skills/local/`, or secrets.
   - Never force-push, never rewrite pushed history.
@@ -134,6 +168,20 @@ Keep Git operations (`git commit`, `git tag`, `git push`) provider-neutral. Use 
 instructions (such as GitHub Releases or GitLab Releases) only for publishing or reviewing an
 already-defined release.
 
+- **Git-only version advice**: for an explicit stable release request, run
+  `node ~/.tailor/app/core/git-context.mjs release <prefix> [remote]` at the
+  candidate commit. Supply `v` or the confirmed product prefix (for example `website-v`)
+  and the selected remote name when configured. The helper compares exact stable
+  tags numerically and checks ancestry without fetching or changing refs. Resolve
+  missing history, conflicting or local-only tags and offline remotes before deciding.
+  A Git tag reserves a version. It does not prove publication. No matching tag means
+  ask about the initial version. Handle prereleases and non-SemVer schemes separately.
+- Review `git log` and `git diff` over the returned range, consumer-visible behavior,
+  compatibility and migration requirements. Recommend major for incompatibility,
+  minor for compatible additions, patch for compatible fixes or no release. Respect
+  documented pre-1.0 conventions. Explain evidence and uncertainty. Show the baseline,
+  proposed version and target commit. Confirm before tagging and rerun the check just
+  before creating the tag. Stop if the baseline or candidate changed. Never move tags.
 - **Explicit and independent**: creating release tags and publishing releases is always explicit and
   independent of routine feature, change, or removal saves.
 - **Annotated tags**: for SemVer projects that release, tag the **exact verified release commit** with

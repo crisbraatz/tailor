@@ -45,3 +45,5 @@ Follow [pipeline](~/.tailor/app/core/pipeline.md) with `deprecation-and-migratio
 
 Update `project.md` → Stack and History. Commit and push: `build: update <items>`. Delete
 `.tailor/session/` and summarize what was upgraded and what was skipped.
+
+If no approved change remains, report the result without rewriting dates, state, history or Git refs.

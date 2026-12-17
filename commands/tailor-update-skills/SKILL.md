@@ -55,3 +55,5 @@ For every folder in `.tailor/skills/tech/` and `.tailor/skills/style/`, and ever
 ## 4. Save
 
 Commit and push: `chore: update project skills`. Delete `.tailor/session/` and summarize.
+
+If no approved change remains, report the result without rewriting dates, state, history or Git refs.

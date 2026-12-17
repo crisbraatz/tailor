@@ -83,13 +83,13 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
       evidence is incomplete, confirm repository visibility (`public` vs. `private`) and collaboration
       (`solo` vs. `team`), one question at a time, in plain words for a layperson. Never infer
       visibility or open-source licensing from product availability alone.
-    - **Protections and save mode**: saving directly to `defaultBranch` (`saveMode: "main"`) remains the
+    - **Protections and save mode**: saving directly to the integration branch (`saveMode: "main"`) remains the
       default. Based on visibility, solo/team collaboration, open-source intent, and delivery needs,
       derive plain-language protection recommendations mapped to the actual provider and plan, and
-      recommend `branch` mode when the policy calls for protecting `defaultBranch` or using PRs/MRs
+      recommend `branch` mode when the policy calls for protecting the integration branch or using PRs/MRs
       ([git](~/.tailor/app/core/git.md)). Present the recommended protections and save mode in the
       final summary to decide together with the user (speaking in outcomes, never narrating filenames;
-      the user can always accept or keep direct saves to `defaultBranch`).
+      the user can always accept or keep direct saves to the integration branch).
 14. **Load testing**: offer it as an optional stack only when the volume justifies it.
 
 Stop criterion: the brand is settled and you can choose technology, architecture, delivery, and
@@ -151,7 +151,7 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
    [ci](~/.tailor/app/core/ci.md):
    - Credential-free validation only (formatter check, clean locked install, build with warnings as
      errors, tests, analyzers, OSV-Scanner, gitleaks — using the exact commands verified locally).
-   - Model `push` on `repository.defaultBranch`, PR/MR events, least-privilege permissions, fork safety,
+   - Model `push` on the integration branch, PR/MR events, least-privilege permissions, fork safety,
      and supported runners; validate the generated config before saving.
    - Resolve current stable compatible CI action, plugin, reusable job, container, and runner versions at
      generation time and pin them with the safest provider-native mechanism (verified full commit SHA +
@@ -160,10 +160,9 @@ references and the generic defaults before any code ([design](~/.tailor/app/core
      guidance provider-neutral until the provider is confirmed. No direct API calls to the host.
 5. **Deploy pipeline file** separated from credential-free validation so missing deploy secrets never
    fail the first validation CI run, plus `docs/deploy.md` from
-   `~/.tailor/app/templates/project/deploy-guide.md`, written for the user's profile. When
-   `repository.host` is not `"none"`, also write `docs/repository.md` from
+   `~/.tailor/app/templates/project/deploy-guide.md`, written for the user's profile. Always write `docs/repository.md` from
    `~/.tailor/app/templates/project/repository-guide.md`, tailored to the user's profile, provider,
-   `defaultBranch`, and confirmed protection policy (including when checks must run once before they can
+   the integration branch, and confirmed protection policy (including when checks must run once before they can
    be made required). Surface required accounts, runners, permissions, or secrets only when they matter
    and cannot be inferred. Never create accounts, change repository permissions, handle credentials, or
    deploy.
@@ -196,15 +195,15 @@ exact commands configured in CI.
 ## 7. Save
 
 1. Write `.tailor/state.json` (`initialized: true`, `profile`, `readmeAudience`, `platforms`,
-   `environments`, full `repository` details including `remote`, `host`, `provider`, `defaultBranch`,
+   `environments`, full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, optional `baseBranch`,
    `visibility`, `collaboration`, and `protection`, `brand` with actual recorded asset paths and
    `themeModes`, plus the confirmed `saveMode` — `main` by default, or `branch` when confirmed for a
    protected/PR workflow), `project.md`, one ADR per approved technology and architecture decision, and
    the bridges (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) from
    `~/.tailor/app/templates/bridges/`.
-2. Commit and push directly on `defaultBranch` ([git](~/.tailor/app/core/git.md)): `feat: scaffold
+2. Commit and push directly on the integration branch ([git](~/.tailor/app/core/git.md)): `feat: scaffold
    <project name>` (even when `saveMode` is `branch`, the initial greenfield scaffold saves directly on
-   `defaultBranch`, falling back to `tailor/project/<slug>` only if pre-existing remote protection
+   the integration branch, falling back to `tailor/project/<slug>` only if pre-existing remote protection
    rejects the push; subsequent commands follow the recorded `saveMode`).
 3. When a remote push succeeded and host checks are observable, follow the first validation run and
    diagnose any in-scope failure or report external blockers per [ci](~/.tailor/app/core/ci.md);

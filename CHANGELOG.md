@@ -5,6 +5,21 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## Unreleased
 
+### Added
+
+- Read-only Git preflight, staged path checks and product-specific stable version comparisons.
+- Optional integration branches and reusable community file templates.
+
+### Changed
+
+- Document repository policy for local and hosted projects, avoid empty saves and define a shared verification result.
+- Use Node.js for CLI release checks, scaffold validation and MCP JSON edits. The YAML parser is a test-only dependency.
+- Remove the standalone roadmap.
+
+### Fixed
+
+- Allow explicit recovery from unpublished CLI tags and restore release comparisons and verification details.
+
 ## 2.0.0 — 2026-12-14
 
 Major release introducing a unified preferences command, two-tier model discipline with startup guard,

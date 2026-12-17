@@ -289,3 +289,28 @@ EOF
     [ "$status" -eq 1 ]
     [[ "$output" == *"unpinned container image"* ]]
 }
+
+@test "custom workflow names and pinned actions without labels use the product branch" {
+    mkdir -p "$WORK/.tailor" "$WORK/.github/workflows"
+    echo '{"repository":{"host":"github","defaultBranch":"main","baseBranch":"site","protection":{"requiredChecks":["verify"]}}}' > "$WORK/.tailor/state.json"
+    file="$WORK/.github/workflows/site.yaml"
+    cat > "$file" <<'END'
+on:
+  push: {branches: [site]}
+  pull_request: {branches: [site]}
+permissions: {contents: read}
+jobs:
+  verify:
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    permissions: {contents: write}
+END
+    sh "$REPO/scripts/check-ci-scaffold.sh" "$WORK"
+    sed '/    if:/d' "$file" > "$WORK/tmp"
+    mv "$WORK/tmp" "$file"
+    run sh "$REPO/scripts/check-ci-scaffold.sh" "$WORK"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"read-only permissions"* ]]
+}
