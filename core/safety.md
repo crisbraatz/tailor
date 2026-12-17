@@ -43,7 +43,7 @@ format in [interventions.md](interventions.md#standardized-recovery-format) (see
   platform's secret store or in a git-ignored local file the user fills in.
 - Tailor generates credential-free validation CI separated from the deploy pipeline file, a step-by-step
   deploy guide for the external platform (account, credentials, secrets, first deploy), and a repository
-  protection guide when a remote host exists ([ci.md](ci.md)). It never creates accounts, changes
+  protection guide even for local-only projects ([ci.md](ci.md)). It never creates accounts, changes
   repository permissions or settings, collects credentials, or deploys.
 - Surface a required account, runner, permission, or secret only when it matters and cannot be inferred,
   and offer the smallest plain-language action for the owner.

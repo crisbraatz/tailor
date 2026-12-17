@@ -64,8 +64,8 @@ Follow [command startup](~/.tailor/app/core/start.md) before loading the rest of
    open-source license, visibility, and product availability distinct. Offer the missing community files
    for a confirmed open-source project as described in [open-source.md](~/.tailor/app/core/open-source.md).
    Recommend repository protections and the matching `saveMode` (`main` for direct saves to
-   `defaultBranch` remains the default; recommend `branch` when policy calls for protecting
-   `defaultBranch` or using PRs/MRs) in the confirmation summary so you decide together with the user,
+   the integration branch remains the default; recommend `branch` when policy calls for protecting
+   the integration branch or using PRs/MRs) in the confirmation summary so you decide together with the user,
    speaking in outcomes rather than filenames ([git](~/.tailor/app/core/git.md)).
 5. Brand and design: confirm the discovered existing brand paths (preserving them at adoption so nothing
    breaks; non-standard paths outside `brand/` can be migrated into `brand/` later when a feature touches
@@ -94,7 +94,7 @@ propose adding them, one question each, following [ci](~/.tailor/app/core/ci.md)
 ## 5. Save
 
 1. Write `state.json` (`initialized: true`, `initializedBy: tailor-adopt-project`, `readmeAudience`,
-   full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, `visibility`,
+   full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, optional `baseBranch`, `visibility`,
    `collaboration`, and `protection`, `brand` with actual recorded paths and `themeModes`, plus the
    confirmed `saveMode`, and `exemplar: null`),
    `project.md`, `features/<slug>.md` for each confirmed feature, ADRs for the existing key decisions
@@ -105,10 +105,9 @@ propose adding them, one question each, following [ci](~/.tailor/app/core/ci.md)
    structure while updating only inaccurate or missing pieces per
    [project-readme.md](~/.tailor/app/core/project-readme.md), and append
    `~/.tailor/app/templates/project/gitignore.fragment` to `.gitignore`.
-   When `repository.host` is not `"none"`, write `docs/repository.md` from
+   Always write `docs/repository.md` from
    `~/.tailor/app/templates/project/repository-guide.md` tailored to the user's `profile`, provider,
-   `defaultBranch`, and confirmed protection policy (preserving or updating any existing equivalent guide
-   carefully).
+   the integration branch, and confirmed protection policy. Preserve equivalent guides by linking to them.
 3. Commit and push following [git](~/.tailor/app/core/git.md): `chore: adopt project with tailor`.
 4. Delete `.tailor/session/`. Point the user to the repository protection guide when generated (noting if
    checks must run once before being made required), and tell them that the next `tailor-add-feature`

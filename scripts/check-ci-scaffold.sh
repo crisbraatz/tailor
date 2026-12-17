@@ -1,6 +1,6 @@
 #!/bin/sh
 # Validate a Tailor scaffold project's generated CI configuration against core/ci.md rules.
-# Usage: scripts/check-ci-scaffold.sh <project-dir>   (requires jq)
+# Usage: scripts/check-ci-scaffold.sh <project-dir>   (requires jq and Ruby for GitHub fixtures)
 
 set -eu
 
@@ -29,69 +29,11 @@ jq empty "$state_file" 2> /dev/null || {
 }
 
 host="$(jq -r '.repository.host // "none"' "$state_file")"
-default_branch="$(jq -r '.repository.defaultBranch // "main"' "$state_file")"
+default_branch="$(jq -r '.repository.baseBranch // .repository.defaultBranch // "main"' "$state_file")"
 
 check_github_workflows() {
-    ci_file="$project_dir/.github/workflows/ci.yml"
-    deploy_file="$project_dir/.github/workflows/deploy.yml"
-
-    if [ ! -f "$ci_file" ]; then
-        fail "github project is missing .github/workflows/ci.yml"
-        return
-    fi
-
-    if ! grep -qE '^[[:space:]]*contents:[[:space:]]*read([[:space:]]|$)' "$ci_file"; then
-        fail "ci.yml must declare minimal 'contents: read' permissions"
-    fi
-
-    if grep -qE 'write-all|contents:[[:space:]]*write' "$ci_file"; then
-        fail "ci.yml validation workflow must not request write permissions"
-    fi
-
-    if grep -qE '\$\{\{[[:space:]]*secrets\.' "$ci_file"; then
-        fail "ci.yml validation workflow must remain credential-free (no secrets.*)"
-    fi
-
-    if ! grep -qF "$default_branch" "$ci_file"; then
-        fail "ci.yml does not reference recorded defaultBranch '$default_branch'"
-    fi
-
-    if ! grep -qE '^[[:space:]]*pull_request:' "$ci_file"; then
-        fail "ci.yml must model pull_request validation events"
-    fi
-
-    for workflow in "$project_dir"/.github/workflows/*.yml "$project_dir"/.github/workflows/*.yaml; do
-        [ -f "$workflow" ] || continue
-        workflow_name="$(basename "$workflow")"
-        # Check every external action uses: line is pinned to a 40-char SHA + version comment (or explicit exception).
-        grep -nE '^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*' "$workflow" | while IFS= read -r uses_line; do
-            case "$uses_line" in
-                *"uses: ./"* | *"uses: docker://"*) continue ;;
-            esac
-            if printf '%s\n' "$uses_line" | grep -qE '#[[:space:]]*exception:'; then
-                continue
-            fi
-            if ! printf '%s\n' "$uses_line" | grep -qE '@[0-9a-f]{40}[[:space:]]+#[[:space:]]*v?[0-9]'; then
-                fail "$workflow_name: unpinned GitHub Action ($uses_line)"
-            fi
-        done
-
-        # Check any container image: line is pinned by immutable sha256 digest (or explicit exception).
-        grep -nE '^[[:space:]]*image:[[:space:]]*' "$workflow" | while IFS= read -r img_line; do
-            if printf '%s\n' "$img_line" | grep -qE '#[[:space:]]*exception:'; then
-                continue
-            fi
-            if ! printf '%s\n' "$img_line" | grep -qE '@sha256:[0-9a-f]{64}'; then
-                fail "$workflow_name: unpinned container image ($img_line)"
-            fi
-        done
-    done
-
-    if [ -f "$deploy_file" ]; then
-        if grep -qE '^[[:space:]]*pull_request:' "$deploy_file"; then
-            fail "deploy.yml must not run on pull_request validation events"
-        fi
-    fi
+    ruby "$(dirname "$0")/check-github-scaffold.rb" "$project_dir" "$default_branch" ||
+        fail "GitHub scaffold validation failed"
 }
 
 check_gitlab_ci() {
@@ -122,7 +64,7 @@ check_gitlab_ci() {
 }
 
 check_local_only() {
-    if [ -f "$project_dir/.github/workflows/ci.yml" ] || [ -f "$project_dir/.gitlab-ci.yml" ]; then
+    if find "$project_dir/.github/workflows" -type f \( -name "*.yaml" -o -name "*.yml" \) 2>/dev/null | grep -q . || [ -f "$project_dir/.gitlab-ci.yml" ]; then
         fail "local-only project must not generate hosted CI workflow files"
     fi
 }

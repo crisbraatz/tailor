@@ -112,6 +112,10 @@ already succeeded, why it stopped adapted to `profile`, and concrete next option
 
 ## 6. Save
 
+First compare the intended result to the preflight baseline. If no durable change
+remains, skip metadata updates and saving, close only this command's session and
+report the no-op. Apply this rule to every command, including stack and skill refreshes.
+
 1. **Screen approval** — if the user asked to approve the screens, show them and wait for explicit
    approval before anything below ([design.md](design.md)).
 2. Update `project.md` and `features/<slug>.md` (including the completed `## Verification` ledger with

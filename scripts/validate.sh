@@ -53,7 +53,7 @@ done
 [ ! -e skill-catalog ] || fail "skill-catalog: machine-local catalog must never be committed to Tailor"
 
 # 3. Markdown links inside tailor's own files resolve
-for file in README.md ROADMAP.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md adapters/*.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md; do
+for file in README.md CONTRIBUTING.md SECURITY.md SUPPORT.md CODE_OF_CONDUCT.md adapters/*.md core/*.md commands/*/SKILL.md skills/own/*/SKILL.md skills/own/*/references/*.md templates/agents/*/*.md templates/project/*.md templates/community/*.md; do
     [ -f "$file" ] || continue
     base="$(dirname "$file")"
     grep -oE '\]\([^)#]+' "$file" | sed 's/^](//' | while IFS= read -r target; do

@@ -38,8 +38,8 @@ Present the current settings in plain words adapted to `profile` (never narrate 
    - **Optional MCP integrations**: each server from `mcp.json` (such as `chrome-devtools`) with its
      current status (`enabled` / `disabled`) and a one-line explanation of what it does.
 2. **This project** (shown only inside an initialized Tailor project):
-   - **Save mode (`saveMode`)**: direct on `<defaultBranch>` (`main`) or one branch per change (`branch`),
-     where `<defaultBranch>` is `repository.defaultBranch` (falling back to `main`).
+   - **Save mode (`saveMode`)**: direct on `<target>` (`main`) or one branch per change (`branch`),
+     where `<target>` is `repository.baseBranch` or, by default, `repository.defaultBranch`.
    - **Primary README reader (`readmeAudience`)**: `end-user`, `developer`, `operator`, `contributor`, or
      *not set yet*.
 
@@ -71,8 +71,7 @@ Ask **one question at a time** for any follow-up confirmation:
 
 - **Save mode (`main` | `branch`)**:
   1. Backfill verifiable repository facts (`host`, `provider`, `defaultBranch`) from git when missing,
-     without inventing undecided answers. Let `<defaultBranch>` be `repository.defaultBranch` (falling
-     back to `main`).
+     without inventing undecided answers. Resolve `<target>` as `repository.baseBranch` or `repository.defaultBranch`.
   2. If this project comes from an older Tailor version and repository visibility, collaboration, or
      protection expectations are still undecided (`"unknown"` or `null`), confirm only the missing
      context one question at a time (adapted to `profile`, speaking in outcomes rather than filenames)
@@ -80,15 +79,14 @@ Ask **one question at a time** for any follow-up confirmation:
      ([migrations](~/.tailor/app/core/migrations.md)).
   3. Explain both modes in the user's words, noting which is active and which fits their repository
      policy:
-     - `main`: every finished command is committed and pushed straight to `<defaultBranch>`.
+     - `main`: every finished command is committed and pushed straight to `<target>`.
      - `branch`: every finished command goes to its own branch (`tailor/<type>/<slug>`) from
-       `<defaultBranch>` and is pushed; the user opens the pull or merge request on their hosting
+       `<target>` and is pushed; the user opens the pull or merge request on their hosting
        service (Tailor only uses git and never calls hosting APIs).
   4. Ask which mode they want (with a recommendation when policy favors `branch`). If unchanged and no
      undecided repository policy was confirmed, stop.
   5. Update `.tailor/state.json` (`saveMode` and any newly confirmed `repository` fields) and
-     `.tailor/project.md`. When `repository.host` is not `"none"` and repository protections were
-     confirmed or changed, write or refresh `docs/repository.md` from
+     `.tailor/project.md`. For every host, including local-only, write or refresh `docs/repository.md` from
      `~/.tailor/app/templates/project/repository-guide.md`.
   6. Commit (`chore: switch tailor save mode to <mode>` or `chore: update repository policy and save mode`)
      and push using the **previous** save mode for this one commit. Point to `docs/repository.md` in the

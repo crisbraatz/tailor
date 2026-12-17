@@ -43,6 +43,7 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
     "host": "github",
     "provider": "github",
     "defaultBranch": "main",
+    "baseBranch": null,
     "visibility": "private",
     "collaboration": "solo",
     "protection": {
@@ -77,8 +78,8 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
 - `profile`: machine-level `$TAILOR_HOME/preferences.json` → `profile` (`layperson` or `professional`;
   [interventions.md](interventions.md)) is the primary source; `.tailor/state.json` → `profile` is kept
   for backward compatibility with older projects.
-- `saveMode`: `main` (direct commits on `repository.defaultBranch`) or `branch` (one branch per command
-  from `repository.defaultBranch`; see [git.md](git.md)).
+- `saveMode`: `main` (direct commits on the integration target) or `branch` (one branch per command
+  from that target; see [git.md](git.md)).
 - `readmeAudience`: primary reader of `README.md` — `end-user`, `developer`, `operator`, `contributor`,
   or `unknown` (not yet determined in an older project; see [project-readme.md](project-readme.md)).
 - `repository.remote`: primary remote name (usually `"origin"`), or `null` when local-only.
@@ -87,7 +88,9 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
   `self-hosted`, etc.), `none` when local-only, or `unknown` when an unrecognized remote has not been
   confirmed yet.
 - `repository.defaultBranch`: detected default branch name (for example `main`, `master`, `trunk`); falls
-  back to `main` only when absent in older state or a brand-new unnamed repository.
+  back to `main` only for a brand-new unnamed repository. Detect missing values from Git.
+- `repository.baseBranch`: optional product integration branch. Null or absent uses
+  `defaultBranch`. Preserve a confirmed independent target across migrations.
 - `repository.visibility`: `public`, `private`, `local` (when `host` is `none`), or `unknown` (not yet
   decided in an older project).
 - `repository.collaboration`: `solo`, `team`, or `unknown` (not yet decided in an older project).

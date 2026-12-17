@@ -18,6 +18,11 @@ instructions from `templates/agents/` when applicable and give delegates the dir
 for their roles. If the host can only dispatch a cached definition that conflicts with those instructions,
 run the role in the current session with the selected protocol.
 
+For every command that changes a project, including preference edits and resumed work,
+follow [Git preflight and isolated saves](git.md#preflight-and-isolated-saves) before the first
+project edit and again at save. This applies to every command-specific commit instruction.
+Queries and machine-only preferences do not create project changes.
+
 When creating `.tailor/session/lock.json`, also write its selected snapshot version (the `vX.Y.Z` from
 the `snapshots/vX.Y.Z` path) as a single line to `.tailor/session/app-version`. Skip this file for a
 working copy. Existing checkpoints can be resumed without a pin. The preflight reuses a pinned snapshot

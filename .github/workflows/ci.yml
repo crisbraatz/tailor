@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Static validation
         run: scripts/validate.sh
+      - name: Test release validation and notes
+        run: python3 -B .github/test_release.py
       - name: ShellCheck
         run: shellcheck --severity=style bin/tailor install.sh scripts/*.sh
 

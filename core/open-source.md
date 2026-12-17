@@ -18,6 +18,11 @@ subset, or skip the checklist. Record the approved filenames in the interview ch
 Write only the missing files the user accepted and follow the documentation language in the interview
 protocol. Preserve existing files and their license terms.
 
+For approved items use the English starters in `~/.tailor/app/templates/community/`.
+Match lowercase filenames with hyphens, then render in the agreed language and format.
+Replace every angle-bracket field with verified project details, omit irrelevant sections
+and confirm missing policy or contact information. Never infer a license.
+
 | File | What it should cover |
 | --- | --- |
 | `README.md` | Audience-first overview, current availability, verified next action, and authoritative badges in order ([project-readme.md](project-readme.md)). |
@@ -36,6 +41,11 @@ The template paths in the table are for GitHub. Use `.gitlab/issue_templates/` a
 confirmed and give the user the common Markdown files in the meantime.
 
 ## Optional files
+
+For approved items use the English starters in `~/.tailor/app/templates/community/`.
+Match lowercase filenames with hyphens, then render in the agreed language and format.
+Replace every angle-bracket field with verified project details, omit irrelevant sections
+and confirm missing policy or contact information. Never infer a license.
 
 | File | When to suggest it | What it should cover |
 | --- | --- | --- |

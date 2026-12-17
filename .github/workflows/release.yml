@@ -31,20 +31,13 @@ jobs:
       - name: Check the stable version and published history
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 -B .github/test_release.py
-          python3 -B .github/check_release.py
+        run: python3 -B .github/check_release.py
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ github.ref_name }}
         run: |
-          sha256sum install.sh install.ps1 > SHA256SUMS
-          notes_file="$RUNNER_TEMP/notes.md"
-          {
-            printf '\n### Verification\n\nInstaller SHA-256 checksums\n\n```text\n'
-            cat SHA256SUMS
-            printf '```\n'
-          } >> "$notes_file"
-          gh release create "$VERSION" --verify-tag --title "Tailor $VERSION" --notes-file "$notes_file" SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          gh release create "$VERSION" --verify-tag --title "Tailor $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" SHA256SUMS

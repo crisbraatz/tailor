@@ -19,4 +19,8 @@ Only repository administrators can bypass the creation restriction for `v*` and 
 
 The CLI publishes through the `release` environment, restricted to `v*` tags. New GitHub Releases are immutable. The website uses the `github-pages` environment and [its own policy](https://github.com/crisbraatz/tailor/blob/gh-pages/docs/repository.md). A merge alone publishes neither product. Correct a published version with a new tag.
 
-The CLI release workflow checks the previous stable `v*` tag against GitHub Releases and requires one nonempty section for the new version in `CHANGELOG.md`.
+The CLI release workflow compares against the latest published stable CLI release.
+If a stable tag after it has no publication, inspect the failed run and confirm that
+the next version supersedes it. Add one `<!-- supersedes-unpublished: vX.Y.Z -->`
+per confirmed gap to the new version section of `CHANGELOG.md` alongside real notes.
+These markers are omitted from release notes. Never move or delete a tag.

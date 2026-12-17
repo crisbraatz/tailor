@@ -13,6 +13,7 @@
     "host": "none",
     "provider": "none",
     "defaultBranch": "main",
+    "baseBranch": null,
     "visibility": "local",
     "collaboration": "solo",
     "protection": null
