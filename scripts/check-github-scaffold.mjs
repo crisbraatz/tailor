@@ -6,6 +6,7 @@ const [, , root, target] = process.argv;
 const { repository } = JSON.parse(readFileSync(join(root, '.tailor/state.json'), 'utf8'));
 const required = repository.protection?.requiredChecks ?? [];
 const errors = [];
+const review = [];
 let found = false;
 const results = new Map();
 
@@ -40,7 +41,7 @@ function checkGate(name, jobs) {
       return !step.if && !step['continue-on-error'] && step.run?.trim() === 'test "$PASSED" = true' &&
         checks.length === pass.length && checks.every((v, i) => v === pass[i]);
     });
-    if (!enforced) errors.push(name + ': verify needs explicit success checks for all jobs or manual review');
+    if (!enforced) review.push(name + ': verify needs explicit success checks for all jobs or manual review');
   }
 }
 
@@ -101,6 +102,10 @@ const field = repository.baseBranch ? 'baseBranch' : 'defaultBranch';
 if (!found) errors.push("Missing push and PR validation result for " + field + " '" + target + "'");
 for (const label of required) {
   if (results.get(label) !== 1) errors.push('Expected exactly one validation result named ' + label);
+}
+if (review.length) {
+  console.error(review.join('\n'));
+  process.exitCode = 2;
 }
 if (errors.length) {
   console.error(errors.join('\n'));

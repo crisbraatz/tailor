@@ -29,12 +29,6 @@ two-role discipline in the active session and avoid ultra-extreme burn-rate mode
 The orchestrator remains the user-facing session and owns approvals and checkpoints. Simple reads or
 checks can run directly in that session without spinning up a subagent.
 
-### Resuming plans written under legacy three-tier names
-
-When resuming an existing `.tailor/session/plan.md` written before the two-tier model:
-- Map `high` tasks to **`plan`**.
-- Map `medium` and `low` tasks to **`execute`**.
-
 ## Session model startup guard
 
 Before starting a heavy Tailor command (`tailor-new-project`, `tailor-adopt-project`,

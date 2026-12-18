@@ -32,8 +32,13 @@ host="$(jq -r '.repository.host // "none"' "$state_file")"
 default_branch="$(jq -r '.repository.baseBranch // .repository.defaultBranch // "main"' "$state_file")"
 
 check_github_workflows() {
-    node "$(dirname "$0")/check-github-scaffold.mjs" "$project_dir" "$default_branch" ||
+    node "$(dirname "$0")/check-github-scaffold.mjs" "$project_dir" "$default_branch" || {
+        result=$?
+        if [ "$result" -eq 2 ]; then
+            printf '%s\n' "Manual review required for custom verification logic" >&2
+        fi
         fail "GitHub scaffold validation failed"
+    }
 }
 
 check_gitlab_ci() {

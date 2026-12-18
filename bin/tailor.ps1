@@ -209,32 +209,30 @@ function Test-NodeRuntime {
     foreach ($tool in 'node', 'npm', 'npx') {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { return $false }
     }
-    $runtime = & node -p "process.release.lts && process.versions.node" 2>$null
-    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$' -or
-        -not (Test-VersionAtLeast $runtime '26.15.1')) { return $false }
+    $runtime = & node -p "process.versions.node" 2>$null
+    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$') { return $false }
     foreach ($tool in 'npm', 'npx') {
         $actual = & $tool --version 2>$null
-        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or
-            -not (Test-VersionAtLeast $actual '11.21.3')) { return $false }
+        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^11\.[0-9]+\.[0-9]+$') { return $false }
     }
     return $true
 }
 
 function Assert-TailorRuntime {
     if ($env:TAILOR_SKIP_GIT_CHECK -ne '1' -and (-not (Get-Command git -ErrorAction SilentlyContinue) -or
-        -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.56.1'))) {
-        Exit-Tailor 'Git 2.56.1 or newer must be first on PATH.'
+        (Get-GitInstalledVersion) -notmatch '^2\.' -or -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.28.0'))) {
+        Exit-Tailor 'Git 2.x (2.28+) must be first on PATH.'
     }
     if ($env:TAILOR_SKIP_NODE_CHECK -ne '1' -and -not (Test-NodeRuntime)) {
-        Exit-Tailor 'Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer.'
+        Exit-Tailor 'Use Node.js 26.x with npm and npx 11.x.'
     }
 }
 
 function Confirm-NodeRuntime {
     if ($env:TAILOR_SKIP_NODE_CHECK -eq '1' -or (Test-NodeRuntime)) { return }
-    Write-Info 'Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required.'
+    Write-Info 'Node.js 26.x with npm and npx 11.x is required.'
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Exit-Tailor "winget is not available; install Node.js 26 LTS (26.15.1+) manually and run again."
+        Exit-Tailor "winget is not available; install Node.js 26.x manually and run again."
     }
 
     $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
@@ -261,7 +259,7 @@ function Get-CurrentVersion([string] $Directory = $AppDir) {
         return (Get-Content $versionFile -Raw).Trim()
     }
 
-    $tag = & git -C $Directory describe --tags --exact-match 2>$null
+    $tag = & git -C $Directory describe --tags --match "v[0-9]*" --exclude "*-*" --exact-match 2>$null
     if ($LASTEXITCODE -eq 0 -and $tag) {
         return "$tag".Trim()
     }
@@ -677,137 +675,11 @@ function Test-JsonProperty($Object, [string] $Name) {
     return $null -ne $Object.PSObject.Properties[$Name]
 }
 
-function Invoke-McpJsonEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal, [bool] $IsManaged) {
-    $data = [pscustomobject] @{}
-    if (Test-Path -LiteralPath $ConfigPath) {
-        $raw = (Get-Content -LiteralPath $ConfigPath -Raw)
-        if ($raw -and $raw.Trim().Length -gt 0) {
-            $data = $raw | ConvertFrom-Json
-        }
-    }
-
-    if ($Action -eq 'add') {
-        if ($Format -eq 'json-opencode') {
-            if (-not (Test-JsonProperty $data 'mcp') -or -not $data.mcp) {
-                $data | Add-Member -NotePropertyName 'mcp' -NotePropertyValue ([pscustomobject] @{}) -Force
-            }
-            if (-not (Test-JsonProperty $data.mcp 'servers') -or -not $data.mcp.servers) {
-                $data.mcp | Add-Member -NotePropertyName 'servers' -NotePropertyValue ([pscustomobject] @{}) -Force
-            }
-            $container = $data.mcp.servers
-        }
-        else {
-            if (-not (Test-JsonProperty $data 'mcpServers') -or -not $data.mcpServers) {
-                $data | Add-Member -NotePropertyName 'mcpServers' -NotePropertyValue ([pscustomobject] @{}) -Force
-            }
-            $container = $data.mcpServers
-        }
-
-        if ((Test-JsonProperty $container $Server) -and -not $IsManaged) {
-            return 2
-        }
-
-        if ($Format -eq 'json-opencode') {
-            $entry = [ordered] @{ type = 'local'; command = @($CmdVal) + @($ArgsVal) }
-        }
-        elseif ($Format -eq 'json-mcpServers-stdio') {
-            $entry = [ordered] @{ type = 'stdio'; command = $CmdVal; args = @($ArgsVal) }
-        }
-        else {
-            $entry = [ordered] @{ command = $CmdVal; args = @($ArgsVal) }
-        }
-        $container | Add-Member -NotePropertyName $Server -NotePropertyValue ([pscustomobject] $entry) -Force
-
-        $parent = Split-Path -Parent $ConfigPath
-        if ($parent) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-        $tmp = "$ConfigPath.tailor.tmp"
-        $data | ConvertTo-Json -Depth 10 | Set-Content -Path $tmp -Encoding UTF8
-        Move-Item -Path $tmp -Destination $ConfigPath -Force
-        return 0
-    }
-    elseif ($Action -eq 'remove') {
-        if (-not (Test-Path -LiteralPath $ConfigPath)) { return 0 }
-        $container = $null
-        if ($Format -eq 'json-opencode') {
-            if ((Test-JsonProperty $data 'mcp') -and $data.mcp -and (Test-JsonProperty $data.mcp 'servers')) {
-                $container = $data.mcp.servers
-            }
-        }
-        elseif (Test-JsonProperty $data 'mcpServers') {
-            $container = $data.mcpServers
-        }
-        if (-not $container -or -not (Test-JsonProperty $container $Server)) { return 0 }
-        $container.PSObject.Properties.Remove($Server)
-        $tmp = "$ConfigPath.tailor.tmp"
-        $data | ConvertTo-Json -Depth 10 | Set-Content -Path $tmp -Encoding UTF8
-        Move-Item -Path $tmp -Destination $ConfigPath -Force
-        return 0
-    }
-    return 0
-}
-
-function Invoke-McpTomlEntry([string] $Action, [string] $ConfigPath, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal) {
-    $beginMark = "# >>> tailor mcp $Server >>>"
-    $endMark = "# <<< tailor mcp $Server <<<"
-
-    if ($Action -eq 'remove') {
-        if (-not (Test-Path -LiteralPath $ConfigPath)) { return 0 }
-        $lines = @(Get-Content -LiteralPath $ConfigPath)
-        if ($lines -notcontains $beginMark) { return 0 }
-        $kept = New-Object System.Collections.Generic.List[string]
-        $skip = $false
-        foreach ($line in $lines) {
-            if ($line -eq $beginMark) { $skip = $true; continue }
-            if ($line -eq $endMark) { $skip = $false; continue }
-            if (-not $skip) { $kept.Add($line) }
-        }
-        $tmp = "$ConfigPath.tailor.tmp"
-        Set-Content -Path $tmp -Value $kept -Encoding UTF8
-        Move-Item -Path $tmp -Destination $ConfigPath -Force
-        return 0
-    }
-
-    $parent = Split-Path -Parent $ConfigPath
-    if ($parent) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    $kept = New-Object System.Collections.Generic.List[string]
-    if (Test-Path -LiteralPath $ConfigPath) {
-        $lines = @(Get-Content -LiteralPath $ConfigPath)
-        $hasHeader = @($lines | Where-Object { $_ -match ("^\[mcp_servers\.(" + [regex]::Escape($Server) + '|"' + [regex]::Escape($Server) + '")\]') }).Count -gt 0
-        if ($hasHeader -and ($lines -notcontains $beginMark)) {
-            return 2
-        }
-        $skip = $false
-        foreach ($line in $lines) {
-            if ($line -eq $beginMark) { $skip = $true; continue }
-            if ($line -eq $endMark) { $skip = $false; continue }
-            if (-not $skip) { $kept.Add($line) }
-        }
-    }
-    $argsQuoted = (@($ArgsVal) | ForEach-Object { '"' + ($_ -replace '\\', '\\' -replace '"', '\"') + '"' }) -join ', '
-    $kept.Add($beginMark)
-    $kept.Add("[mcp_servers.$Server]")
-    $kept.Add("command = `"$CmdVal`"")
-    $kept.Add("args = [$argsQuoted]")
-    $kept.Add($endMark)
-    $tmp = "$ConfigPath.tailor.tmp"
-    Set-Content -Path $tmp -Value $kept -Encoding UTF8
-    Move-Item -Path $tmp -Destination $ConfigPath -Force
-    return 0
-}
-
-function Invoke-McpEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [string] $CmdVal, [string[]] $ArgsVal, [bool] $IsManaged) {
-    switch ($Format) {
-        { $_ -in @('json-mcpServers', 'json-mcpServers-stdio', 'json-opencode') } {
-            return Invoke-McpJsonEntry $Action $ConfigPath $Format $Server $CmdVal $ArgsVal $IsManaged
-        }
-        'toml-mcp_servers' {
-            return Invoke-McpTomlEntry $Action $ConfigPath $Server $CmdVal $ArgsVal
-        }
-        default {
-            Write-Caution "unsupported MCP config format '$Format' for $ConfigPath; skipping."
-            return 3
-        }
-    }
+function Invoke-McpEntry([string] $Action, [string] $ConfigPath, [string] $Format, [string] $Server, [bool] $IsManaged) {
+    $ErrorActionPreference = 'Continue'
+    $owned = if ($IsManaged) { '1' } else { '0' }
+    & node (Join-Path $AppDir 'core/mcp-entry.mjs') $TailorHome $Action $ConfigPath $Format $Server $owned
+    return $LASTEXITCODE
 }
 
 function Sync-EnabledMcp {
@@ -821,7 +693,6 @@ function Sync-EnabledMcp {
 
     foreach ($server in $enabled) {
         if (-not (Test-JsonProperty $registry.servers $server)) { continue }
-        $spec = $registry.servers.$server
         foreach ($adapterFile in Get-ChildItem -Path (Join-Path $AppDir 'adapters') -Filter 'adapter.json' -Recurse) {
             $adapter = Get-Content -LiteralPath $adapterFile.FullName -Raw | ConvertFrom-Json
             if (-not (Test-TargetDetected $adapter)) { continue }
@@ -834,7 +705,7 @@ function Sync-EnabledMcp {
 
             $entryKey = "$server|$($adapter.mcpFormat)|$cfgPath"
             $isManaged = $oldManaged -contains $entryKey
-            $rc = Invoke-McpEntry 'add' $cfgPath $adapter.mcpFormat $server $spec.command @($spec.args) $isManaged
+            $rc = Invoke-McpEntry 'add' $cfgPath $adapter.mcpFormat $server $isManaged
             if ($rc -eq 0) {
                 $newManaged.Add($entryKey)
                 Write-Info "configured optional MCP '$server' for $($adapter.name) ($cfgPath)"
@@ -842,6 +713,7 @@ function Sync-EnabledMcp {
             elseif ($rc -eq 2) {
                 Write-Caution "skipping MCP '$server' in ${cfgPath}: an existing user-managed entry is already present."
             }
+            elseif ($isManaged) { $newManaged.Add($entryKey) }
         }
     }
 
@@ -849,7 +721,11 @@ function Sync-EnabledMcp {
         if ($newManaged.Contains($oldEntry)) { continue }
         $parts = @($oldEntry -split '\|', 3)
         if ($parts.Count -eq 3) {
-            Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
+            $rc = Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] $true
+            if ($rc -ne 0) {
+                if ($rc -ne 2) { $newManaged.Add($oldEntry) }
+                continue
+            }
             Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
         }
     }
@@ -865,7 +741,7 @@ function Invoke-McpRemoveAllManaged {
     foreach ($oldEntry in $mcpState.managed) {
         $parts = @($oldEntry -split '\|', 3)
         if ($parts.Count -eq 3) {
-            Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] '' @() $true | Out-Null
+            Invoke-McpEntry 'remove' $parts[2] $parts[1] $parts[0] $true | Out-Null
             Write-Info "removed Tailor-managed MCP '$($parts[0])' from $($parts[2])"
         }
     }
@@ -1056,8 +932,8 @@ function Invoke-ReleasePreflight([string] $Mode) {
             $last -ge 0 -and $last -le $now -and ($now - $last) -lt 86400) { return }
         [IO.File]::WriteAllText($stamp, [string] $now)
         try {
-            $refs = Invoke-BoundedGit @('ls-remote', '--tags', '--refs', $TailorRepo, 'published-v*')
-            $version = Get-LatestSemVer ($refs -creplace 'refs/tags/published-v', 'refs/tags/v')
+            $refs = Invoke-BoundedGit @('ls-remote', '--tags', '--refs', $TailorRepo, 'v*')
+            $version = Get-LatestSemVer $refs
         }
         catch { return }
         if (-not $version -or (Test-VersionAtLeast $installed $version)) { return }
@@ -1069,8 +945,8 @@ function Invoke-ReleasePreflight([string] $Mode) {
         try { Invoke-BoundedGit @('clone', '--quiet', '--no-checkout', '--depth', '1', '--branch', $tag, $TailorRepo, $staging) | Out-Null }
         catch { throw 'download failed; the current version keeps working.' }
         Invoke-Git @('-C', $staging, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $tag) | Out-Null
-        $head = Invoke-Git @('-C', $staging, 'rev-parse', 'HEAD')
-        if ($refs -cnotcontains "$head`trefs/tags/published-$tag") { throw "Publication mismatch for $tag" }
+        $head = Invoke-Git @('-C', $staging, 'rev-parse', "refs/tags/$tag")
+        if ($refs -cnotcontains "$head`trefs/tags/$tag") { throw "Tag identity mismatch for $tag" }
 
         if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {

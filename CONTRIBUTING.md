@@ -32,7 +32,7 @@ Code settings.
 
 ## Checks
 
-Use the Node.js 26 LTS version in `.nvmrc` with npm and npx 11.21.3+, Git 2.56.1+, jq, ShellCheck and Bats. Only the GitHub scaffold tests need
+Use the Node.js 26 LTS version in `.nvmrc` with npm and npx 11.x, Git 2.x (2.28+), jq, ShellCheck and Bats. Only the GitHub scaffold tests need
 the locked YAML parser. The installed CLI does not load it.
 
 ```sh
@@ -91,3 +91,7 @@ one of those tools and want to test Tailor live, run these checks and share the 
 3. Push the tag (`git push origin vX.Y.Z`). The `.github/workflows/release.yml` workflow runs the full CI
    suite, verifies that the tag is a stable SemVer commit on `main`, generates `SHA256SUMS` for
    `install.sh` and `install.ps1`, and publishes the GitHub Release automatically.
+
+The scaffold checker recognizes the generated verification pattern. Review custom
+expressions and dynamic job plans manually before accepting them. An unrecognized
+pattern cannot establish whether a provider will enforce the intended checks.

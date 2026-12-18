@@ -5,6 +5,27 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## Unreleased
 
+## 2.2.0 — 2026-12-18
+
+### Upgrade notes
+
+- Install 2.2.0 directly with the current installer. Clients using 2.1.0 do not
+  discover releases on the new channel automatically. Finish active sessions first.
+- Use Node.js 26.x with npm and npx 11.x and Git 2.x from 2.28. CI pins a tested patch.
+
+### Changed
+
+- Validate annotated release candidates before promoting the exact approved commit.
+  Installers and updaters select stable version tags and verify tag identity.
+- Use 2.1.0 as the baseline. Remove the old shell catalog wrapper and legacy tier,
+  branding and project preference migration instructions.
+
+### Fixed
+
+- Recover abandoned catalog locks and interrupted swaps. Limit skill replacement to
+  managed destinations and reject unsafe reusable content.
+- Preserve customized MCP settings during synchronization, disable and uninstall.
+
 ## 2.1.0 — 2026-12-18
 
 ### Upgrade notes

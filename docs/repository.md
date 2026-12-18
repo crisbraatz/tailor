@@ -25,8 +25,24 @@ the next version supersedes it. Add one `<!-- supersedes-unpublished: vX.Y.Z -->
 per confirmed gap to the new version section of `CHANGELOG.md` alongside real notes.
 These markers are omitted from release notes. Never move or delete a tag.
 
-After a stable release is public, CI creates a lightweight `published-vX.Y.Z` tag at
-the same commit as the protected annotated version tag. Clients from 2.1.0 onward
-select only publication markers and check the downloaded commit. If the marker step
-fails, verify the public release, checksums and tagged commit before creating the
-missing marker. Never move an existing marker. Earlier clients still use version tags.
+## Promote a release candidate
+
+1. Merge the versioned changelog and wait for main CI. Push an annotated `vX.Y.Z-rc`
+   at that exact commit. For retries use `-rc.2`, `-rc.3` and so on. Never reuse tags.
+2. The release workflow checks the candidate, runs the suite, renders notes for the
+   final number and checks installer hashes. Candidates are never distributed.
+3. With the candidate checked out locally and the maintainer authenticated, run
+   `node .github/promote.mjs vX.Y.Z-rc`. It requires a successful candidate push run,
+   unchanged main, matching remote candidate and an unused final version. Only the
+   maintainer pushes the annotated stable tag. No new bypass or service token is needed.
+4. The stable tag authorizes installation. The workflow verifies the candidate again
+   before publishing an immutable release. If publication fails, rerun the stable
+   workflow at the same tag. Check the public release and SHA256SUMS. Never retag.
+
+## Verify a bootstrap installer
+
+Choose a specific immutable release on the repository's Releases page. Download its
+SHA256SUMS asset and the installer from the exact tagged source. Before running it,
+compare the corresponding digest with `shasum -a 256 install.sh` on macOS,
+`sha256sum install.sh` on Linux or `Get-FileHash install.ps1 -Algorithm SHA256` on Windows.
+Stop on any difference. The one-line commands trust the current main branch directly.

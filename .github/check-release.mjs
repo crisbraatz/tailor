@@ -1,3 +1,4 @@
+import { stableFor } from './promote.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -49,9 +50,10 @@ function execute(...args) {
 }
 
 export function prepare(env, run = execute, root = process.cwd()) {
-  const { GITHUB_REF_NAME: tag, GITHUB_REPOSITORY: repo, RUNNER_TEMP: temp } = env;
+  const { GITHUB_REF_NAME: source, GITHUB_REPOSITORY: repo, RUNNER_TEMP: temp } = env;
+  const tag = stable.test(source) ? source : stableFor(source);
   if (!stable.test(tag)) throw Error('Invalid stable tag');
-  const ref = 'refs/tags/' + tag;
+  const ref = 'refs/tags/' + source;
   if (run('git', 'rev-parse', ref + '^{commit}') !== run('git', 'rev-parse', 'HEAD')) {
     throw Error('Checkout differs from the tagged revision');
   }
@@ -60,7 +62,12 @@ export function prepare(env, run = execute, root = process.cwd()) {
   const { body, skipped } = notes(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), tag.slice(1));
   const releases = run('gh', 'api', '--paginate', 'repos/{owner}/{repo}/releases?per_page=100',
     '--jq', '.[] | select(.draft == false and .prerelease == false) | .tag_name');
-  const previous = validate(tag, run('git', 'tag').split('\n'), releases.split('\n'), skipped);
+  const tags = run('git', 'tag').split('\n');
+  if (source !== tag) {
+    if (tags.includes(tag)) throw Error('Stable version already reserved');
+    tags.push(tag);
+  }
+  const previous = validate(tag, tags, releases.split('\n'), skipped);
   if (previous) run('git', 'merge-base', '--is-ancestor', 'refs/tags/' + previous + '^{commit}', 'HEAD');
 
   const sums = ['install.sh', 'install.ps1'].map(name =>

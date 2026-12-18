@@ -26,8 +26,7 @@ to any project repository:
 ```
 
 - **`profile`** (`"layperson"` or `"professional"`): asked **once** on the first project (or first
-  project after upgrading to this Tailor version) and reused across all projects on this computer. Takes
-  precedence over any legacy `profile` recorded in `.tailor/state.json`.
+  project after upgrading to this Tailor version) and reused across all projects on this computer.
 - **`skillCatalog`** (`true` or `false`): asked **once** on the first project (or first project after
   upgrading) whether Tailor may store and reuse vetted, open-license level 2 technology skills across
   projects in `$TAILOR_HOME/skill-catalog/` ([skill-catalog.md](skill-catalog.md)). When `false`,

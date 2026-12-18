@@ -275,5 +275,19 @@ EOF
     run node "$CATALOG_SCRIPT" copy "${args[@]}" --dest "$TMP_DIR/dest"
     [ "$status" -ne 0 ]
     [ "$(cat "$TMP_DIR/dest/user")" = keep ]
-    sh "$REPO_ROOT/scripts/skill-catalog.sh" list | jq -e '.[0].technology == "astro"'
+    node "$CATALOG_SCRIPT" list | jq -e '.[0].technology == "astro"'
+}
+
+@test "recover an interrupted directory swap and abandoned lock" {
+    src="$TMP_DIR/source"
+    make_astro_skill "$src" 5
+    key=(--owner demo --technology astro --version-line 5.x)
+    node "$CATALOG_SCRIPT" put "${key[@]}" --source-url https://example.org --revision 5 --license MIT --generated true --source-dir "$src"
+    root="$TAILOR_HOME/skill-catalog"
+    parent="$root/entries/demo/astro"
+    mkdir "$parent/.tailor-stage-5.x" "$root/.locks/catalog.lock"
+    mv "$parent/5.x" "$parent/.tailor-stage-5.x/previous"
+    touch "$root/.locks/catalog.lock/2147483647-00000000-0000-0000-0000-000000000000"
+    node "$CATALOG_SCRIPT" resolve "${key[@]}" | jq -e '.status=="fresh"'
+    [ -f "$parent/5.x/entry.json" ]
 }

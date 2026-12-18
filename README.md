@@ -70,8 +70,8 @@ update it anytime with `tailor-preferences`.
 
 ## Get started in two minutes
 
-**1. Install** — one command. Tailor requires **Git 2.56.1+** and **Node.js 26 LTS (26.15.1+ within 26.x)**; the installer checks both
-and asks your permission before installing or updating anything.
+**1. Install** — one command. Tailor requires **Git 2.x (2.28+)** and **Node.js 26.x** with npm and npx 11.x.
+The installer asks before changing prerequisites. You can also [verify the installer before running it](docs/repository.md#verify-a-bootstrap-installer).
 
 **macOS and Linux**
 
@@ -121,6 +121,9 @@ implementation and checks to faster models.
 
 ## Your code stays yours
 
+Tailor manages `.tailor/` automatically. Request changes through Tailor commands and keep
+your own notes and source files outside that directory. Generated skills can be replaced.
+
 - **No telemetry.** Tailor collects nothing and sends nothing anywhere.
 - **Auditable CI releases.** Releases are published by GitHub Actions from verified commits on protected
   `main` after the full test suite passes, with `SHA256SUMS` checksums for `install.sh` and `install.ps1`.
@@ -160,7 +163,7 @@ and included skills.
 
 ### Automatic updates
 
-Release installations automatically check for a newer published stable version at most once every 24 hours on terminal or
+Release installations automatically check for a newer stable version tag at most once every 24 hours on terminal or
 AI command startup. Offline or failed checks leave the current installation untouched, and working copies
 skip automatic checks.
 
@@ -260,7 +263,7 @@ Each vendored group includes its original `LICENSE` and `SOURCE.md` under `skill
 
 ### Installation details
 
-- **Requirements**: **Git 2.56.1+** and **Node.js 26 LTS (26.15.1+ within 26.x)** with npm and npx 11.21.3+. The installer checks both and asks for
+- **Requirements**: **Git 2.x (2.28+)** and **Node.js 26.x** with npm and npx 11.x. The installer checks both and asks for
   your explicit permission before running your system's package manager to install or update them.
 - **Corporate proxies**: set `HTTPS_PROXY` (and `NO_PROXY` if needed) before running the installer.
 - **Files on disk**: Tailor installs into `~/.tailor` (`%USERPROFILE%\.tailor` on Windows), links its command

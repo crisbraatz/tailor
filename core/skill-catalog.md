@@ -113,8 +113,10 @@ Use `put`, `resolve`, `copy`, `touch` or `list`. Follow these steps whenever a c
 Concurrent Tailor sessions (for example two terminals or worktrees) may read and update the catalog at
 the same time:
 
-- Every write (`put`, `touch`) acquires a per-entry `mkdir` lock under `.locks/` (recovering stale locks
-  abandoned by dead processes).
-- New content is assembled and checksummed inside `.staging/` first, validated against all exclusion
-  rules, and swapped into `entries/<owner>/<technology>/<version-line>/` via atomic directory rename.
-- Readers either see the previous complete entry or the new complete entry — never a half-written folder.
+- Serialize catalog operations under a shared lock. Recover dead owners by their unique
+  token. Treat live or uncertain owners as busy. Never remove another process's token.
+- Stage replacements beside the target on its own volume. Recover interrupted swaps
+  before the next access. Copy only into `.tailor/skills/tech/<skill>`. The entire
+  generated skill is managed and can be replaced.
+- Store only vetted, non-executable text content. Keep scripts and binaries outside
+  the shared catalog. Source URLs must use HTTPS without embedded credentials.

@@ -2,9 +2,12 @@
 
 `state.json` → `schemaVersion` records the format of a project's `.tailor/` folder.
 
+Tailor 2.1.0 is the supported baseline. Schema numbers are independent of CLI versions.
+Do not infer migrations for earlier releases.
+
 ## On every command start
 
-- `schemaVersion` lower than the installed Tailor's version → show the user what will change, ask for
+- `schemaVersion` lower than the supported schema version → show the user what will change, ask for
   approval, apply each migration in order (v1 → v2 → …), commit it separately
   (`chore: migrate .tailor to schema vN`), then continue with the command.
 - `schemaVersion` higher than the selected protocol supports → rerun the internal startup preflight
@@ -32,10 +35,7 @@ or new metadata files inside `.tailor/` without breaking older projects:
    using two sources:
    - **Verifiable repository facts** first (for example `repository.host`, `repository.provider` when
      recognizable from the remote URL, `repository.defaultBranch` from git, and existing `brand` asset
-     paths). For projects created by an earlier Tailor version that still use legacy `brand/logo.<ext>`
-     or `brand/icon.<ext>`, rename those assets to Tailor's standard `brand/<project-slug>-...` naming
-     ([design.md](design.md#asset-naming-and-storage-contract)), update every reference across code,
-     docs, and `.tailor/`, and verify links and builds pass so Tailor-managed projects stay current.
+     paths).
    - **Explicit undecided defaults** (`null` or `"unknown"`) for anything that requires a human
      decision and has not been confirmed yet (such as missing Open Graph or complementary theme
      variants). Never invent answers.

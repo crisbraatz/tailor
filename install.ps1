@@ -186,32 +186,30 @@ function Test-NodeRuntime {
     foreach ($tool in 'node', 'npm', 'npx') {
         if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { return $false }
     }
-    $runtime = & node -p "process.release.lts && process.versions.node" 2>$null
-    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$' -or
-        -not (Test-VersionAtLeast $runtime '26.15.1')) { return $false }
+    $runtime = & node -p "process.versions.node" 2>$null
+    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$') { return $false }
     foreach ($tool in 'npm', 'npx') {
         $actual = & $tool --version 2>$null
-        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or
-            -not (Test-VersionAtLeast $actual '11.21.3')) { return $false }
+        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^11\.[0-9]+\.[0-9]+$') { return $false }
     }
     return $true
 }
 
 function Assert-TailorRuntime {
     if ($env:TAILOR_SKIP_GIT_CHECK -ne '1' -and (-not (Get-Command git -ErrorAction SilentlyContinue) -or
-        -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.56.1'))) {
-        Exit-Tailor 'Git 2.56.1 or newer must be first on PATH.'
+        (Get-GitInstalledVersion) -notmatch '^2\.' -or -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.28.0'))) {
+        Exit-Tailor 'Git 2.x (2.28+) must be first on PATH.'
     }
     if ($env:TAILOR_SKIP_NODE_CHECK -ne '1' -and -not (Test-NodeRuntime)) {
-        Exit-Tailor 'Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer.'
+        Exit-Tailor 'Use Node.js 26.x with npm and npx 11.x.'
     }
 }
 
 function Confirm-NodeRuntime {
     if ($env:TAILOR_SKIP_NODE_CHECK -eq '1' -or (Test-NodeRuntime)) { return }
-    Write-Info 'Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required.'
+    Write-Info 'Node.js 26.x with npm and npx 11.x is required.'
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Exit-Tailor "winget is not available; install Node.js 26 LTS (26.15.1+) manually and run again."
+        Exit-Tailor "winget is not available; install Node.js 26.x manually and run again."
     }
 
     $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
@@ -237,17 +235,10 @@ Confirm-NodeRuntime
 Assert-TailorRuntime
 
 $app = Join-Path $TailorHome 'app'
-$cli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
 $backup = Join-Path $TailorHome 'app.old'
-if (-not (Test-Path $cli)) {
-    $backupCli = [IO.Path]::Combine($backup, 'bin', 'tailor.ps1')
-    if (Test-Path $backupCli) { $cli = $backupCli }
-}
-if ((Test-Path $cli) -and (Test-Path (Join-Path (Split-Path -Parent $cli) '../core/start.md')) -and (-not $env:TAILOR_SOURCE)) {
-    & $cli install
-    if (-not $?) { Exit-Tailor 'could not refresh the existing installation.' }
-    return
-}
+if (-not (Test-Path $app) -and (Test-Path $backup)) { Move-Item $backup $app }
+if ((Test-Path $app) -and (((Get-Item $app).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+    (Test-Path (Join-Path $app '.tailor-development')))) { Exit-Tailor 'Working copy detected. Update it with Git.' }
 
 New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
 $staging = Join-Path $TailorHome 'app.new'
@@ -262,13 +253,13 @@ if ($env:TAILOR_SOURCE) {
 }
 else {
     try {
-        $refs = Invoke-TwiceOnFailure { Invoke-Git @('ls-remote', '--tags', '--refs', $TailorRepo, 'published-v*') }
+        $refs = Invoke-TwiceOnFailure { Invoke-Git @('ls-remote', '--tags', '--refs', $TailorRepo, 'v*') }
     }
     catch {
         Exit-Tailor "could not reach $TailorRepo; check your connection or proxy (HTTPS_PROXY)."
     }
 
-    $version = Get-LatestSemVer ($refs -creplace 'refs/tags/published-v', 'refs/tags/v')
+    $version = Get-LatestSemVer $refs
     if (-not $version) {
         Exit-Tailor 'no tailor release is published yet.'
     }
@@ -281,8 +272,8 @@ else {
         Exit-Tailor 'download failed; nothing was installed.'
     }
 
-    $head = Invoke-Git @('-C', $staging, 'rev-parse', 'HEAD')
-    if ($refs -cnotcontains "$head`trefs/tags/published-$tag") { throw "Publication mismatch for $tag" }
+    $head = Invoke-Git @('-C', $staging, 'rev-parse', "refs/tags/$tag")
+    if ($refs -cnotcontains "$head`trefs/tags/$tag") { throw "Tag identity mismatch for $tag" }
 
     if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {

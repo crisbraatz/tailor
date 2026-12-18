@@ -267,9 +267,9 @@ prepare_release_update() {
     printf 'first version\n' > "$remote/commands/tailor/SKILL.md"
     git -C "$remote" add .
     git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm initial
-    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v1.0.0" v1.0.0
+    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v2.1.0" v2.1.0
     rm "$TAILOR_HOME/app"
-    git clone --quiet --branch v1.0.0 "$remote" "$TAILOR_HOME/app"
+    git clone --quiet --branch v2.1.0 "$remote" "$TAILOR_HOME/app"
     mkdir -p "$HOME/.claude"
     "$CLI" relink
     export TAILOR_REPO="$remote"
@@ -278,8 +278,7 @@ prepare_release_update() {
 publish_test_update() {
     git -C "$remote" add .
     git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm update
-    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v1.1.0" v1.1.0
-    git -C "$remote" update-ref refs/tags/published-v1.1.0 HEAD
+    git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v2.2.0" v2.2.0
 }
 
 @test "CLI and agent share the daily check without opt-in and installed snapshots stay readable" {
@@ -287,12 +286,12 @@ publish_test_update() {
     cd "$SANDBOX"
     mkdir -p .tailor/session
     touch .tailor/session/lock.json
-    first="$TAILOR_HOME/snapshots/v1.0.0"
+    first="$TAILOR_HOME/snapshots/v2.1.0"
     [ "$("$CLI" __agent-start)" = "$first" ]
     [ ! -e "$TAILOR_HOME/auto-update.last" ]
     rm .tailor/session/lock.json
 
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$("$CLI" version --short)" = v2.1.0 ]
     [ -s "$TAILOR_HOME/auto-update.last" ]
     printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
     publish_test_update
@@ -301,29 +300,29 @@ publish_test_update() {
 
     run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.1.0 ]
-    second="$TAILOR_HOME/snapshots/v1.1.0"
+    [ "$output" = v2.2.0 ]
+    second="$TAILOR_HOME/snapshots/v2.2.0"
     [ "$("$CLI" __agent-start)" = "$second" ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
     [ "$(cat "$first/commands/tailor/SKILL.md")" = 'first version' ]
     [ ! -e "$TAILOR_HOME/app.old" ]
     [ ! -e "$TAILOR_HOME/auto-update" ]
     touch .tailor/session/lock.json
-    printf 'v1.0.0\n' > .tailor/session/app-version
+    printf 'v2.1.0\n' > .tailor/session/app-version
     [ "$("$CLI" __agent-start)" = "$first" ]
 }
 
 @test "agent schema recovery bypasses the throttle and returns the new protocol in one invocation" {
     prepare_release_update
     cd "$SANDBOX"
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$("$CLI" version --short)" = v2.1.0 ]
     mkdir -p .tailor/session
     printf 'checkpoint\n' > .tailor/session/lock.json
     printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
     publish_test_update
     run "$CLI" __agent-start --schema
     [ "$status" -eq 0 ]
-    [ "$output" = "$TAILOR_HOME/snapshots/v1.1.0" ]
+    [ "$output" = "$TAILOR_HOME/snapshots/v2.2.0" ]
     [ "$(cat "$output/commands/tailor/SKILL.md")" = 'second version' ]
     [ "$(cat .tailor/session/lock.json)" = checkpoint ]
 }
@@ -335,7 +334,7 @@ publish_test_update() {
     run "$CLI" __agent-start
     [ "$status" -eq 0 ]
     [[ "$output" == *"restored the previous version"* ]]
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$("$CLI" version --short)" = v2.1.0 ]
     [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'first version' ]
     [ ! -L "$TAILOR_HOME/release.lock" ]
 }
@@ -344,7 +343,7 @@ publish_test_update() {
     prepare_release_update
     TAILOR_REPO="$SANDBOX/unavailable" run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.0.0 ]
+    [ "$output" = v2.1.0 ]
     [ -s "$TAILOR_HOME/auto-update.last" ]
 
     rm "$remote/core/start.md"
@@ -353,7 +352,7 @@ publish_test_update() {
     run "$CLI" __agent-start
     [ "$status" -eq 0 ]
     [[ "$output" == *"incomplete"* ]]
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    [ "$("$CLI" version --short)" = v2.1.0 ]
     [ ! -e "$TAILOR_HOME/app.old" ]
 }
 
@@ -368,7 +367,7 @@ publish_test_update() {
     ln -s "$dead_owner" "$TAILOR_HOME/release.lock"
     run "$TAILOR_HOME/bin/tailor" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.0.0 ]
+    [ "$output" = v2.1.0 ]
     [ -d "$TAILOR_HOME/app" ]
     [ ! -e "$TAILOR_HOME/app.old" ]
     [ ! -L "$TAILOR_HOME/release.lock" ]
@@ -379,7 +378,7 @@ publish_test_update() {
     touch "$TAILOR_HOME/app/.tailor-development"
     run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.0.0 ]
+    [ "$output" = v2.1.0 ]
     [ ! -e "$TAILOR_HOME/auto-update.last" ]
 }
 
@@ -388,7 +387,7 @@ publish_test_update() {
     ln -s "$$" "$TAILOR_HOME/release.lock"
     run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.0.0 ]
+    [ "$output" = v2.1.0 ]
     [ ! -e "$TAILOR_HOME/auto-update.last" ]
     [ "$(readlink "$TAILOR_HOME/release.lock")" = "$$" ]
 }
@@ -401,7 +400,7 @@ publish_test_update() {
     publish_test_update
     run "$CLI" __agent-start
     [ "$status" -eq 0 ]
-    [ "$output" = "$TAILOR_HOME/snapshots/v1.1.0" ]
+    [ "$output" = "$TAILOR_HOME/snapshots/v2.2.0" ]
     for skills in .claude/skills .agents/skills .gemini/config/skills .copilot/skills; do
         [ "$(cat "$HOME/$skills/tailor/SKILL.md")" = 'second version' ]
     done
@@ -430,52 +429,11 @@ STUB
     started=$SECONDS
     PATH="$SANDBOX/bin:$PATH" run "$CLI" version --short
     [ "$status" -eq 0 ]
-    [ "$output" = v1.0.0 ]
+    [ "$output" = v2.1.0 ]
     [ "$((SECONDS - started))" -lt 25 ]
     [ -s "$TAILOR_HOME/auto-update.last" ]
 }
 
-@test "the installer migrates the Tailor 1.1.0 CLI to the latest release with automatic startup" {
-    prepare_release_update
-    git -C "$REPO" show v1.1.0:bin/tailor > "$CLI"
-    rm "$TAILOR_HOME/app/core/start.md"
-    printf 'second version\n' > "$remote/commands/tailor/SKILL.md"
-    publish_test_update
-
-    export TAILOR_TEST_GIT="$(command -v git)"
-    mkdir -p "$SANDBOX/bin"
-    cat > "$SANDBOX/bin/git" <<'STUB'
-#!/bin/sh
-if [ "$1" = --version ]; then
-    echo 'git version 99.0.0'
-    exit 0
-fi
-for arg do
-    if [ "$arg" = https://github.com/git/git ]; then exit 0; fi
-done
-exec "$TAILOR_TEST_GIT" "$@"
-STUB
-    cat > "$SANDBOX/bin/brew" <<'STUB'
-#!/bin/sh
-echo '==> git: stable 99.0.0'
-STUB
-    cat > "$SANDBOX/bin/node" <<'STUB'
-#!/bin/sh
-echo '26.15.1'
-STUB
-    cat > "$SANDBOX/bin/npx" <<'STUB'
-#!/bin/sh
-echo 11.21.3
-STUB
-    cp "$SANDBOX/bin/npx" "$SANDBOX/bin/npm"
-    chmod +x "$SANDBOX/bin/npm"
-    chmod +x "$SANDBOX/bin/git" "$SANDBOX/bin/brew" "$SANDBOX/bin/node" "$SANDBOX/bin/npx"
-    TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$REPO/install.sh"
-    [ "$status" -eq 0 ]
-    [ "$("$TAILOR_HOME/bin/tailor" version --short)" = v1.1.0 ]
-    [ "$("$TAILOR_HOME/bin/tailor" __agent-start)" = "$TAILOR_HOME/snapshots/v1.1.0" ]
-    [ "$(cat "$HOME/.claude/skills/tailor/SKILL.md")" = 'second version' ]
-}
 
 @test "install enforces Node.js LTS upfront and stops cleanly when declined" {
     mkdir -p "$SANDBOX/bin"
@@ -485,7 +443,7 @@ echo 'v18.19.0'
 STUB
     cat > "$SANDBOX/bin/npx" <<'STUB'
 #!/bin/sh
-echo 11.21.3
+echo 11.0.0
 STUB
     cp "$SANDBOX/bin/npx" "$SANDBOX/bin/npm"
     chmod +x "$SANDBOX/bin/npm"
@@ -497,29 +455,13 @@ STUB
 
     cat > "$SANDBOX/bin/node" <<'STUB'
 #!/bin/sh
-echo '26.15.1'
+echo '26.0.0'
 STUB
     chmod +x "$SANDBOX/bin/node"
     TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$CLI" install
     [ "$status" -eq 0 ]
 }
 
-@test "relink prunes retired tailor-save-mode links automatically" {
-    mkdir -p "$HOME/.claude"
-    run "$CLI" install
-    [ "$status" -eq 0 ]
-    ln -s "$TAILOR_HOME/app/commands/tailor-preferences" "$HOME/.claude/skills/tailor-save-mode"
-    # Simulate an older state.json that tracked the retired tailor-save-mode link
-    tmp_state="$TAILOR_HOME/state.json.tmp"
-    jq --arg p "$HOME/.claude/skills/tailor-save-mode" '.links += [$p]' "$TAILOR_HOME/state.json" > "$tmp_state"
-    mv "$tmp_state" "$TAILOR_HOME/state.json"
-
-    run "$CLI" relink
-    [ "$status" -eq 0 ]
-    [ ! -e "$HOME/.claude/skills/tailor-save-mode" ]
-    [ ! -L "$HOME/.claude/skills/tailor-save-mode" ]
-    [ -L "$HOME/.claude/skills/tailor-preferences" ]
-}
 
 @test "default install stays MCP-free and internal __mcp list reports disabled chrome-devtools" {
     mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode"
@@ -598,12 +540,12 @@ STUB
 
 @test "agent startup rejects obsolete patches and non-LTS Node before project work" {
     mkdir -p "$SANDBOX/bin"
-    for version in 26.15.0 24.25.0 false 27.0.0; do
+    for version in 24.25.0 false 27.0.0; do
         printf '#!/bin/sh\necho %s\n' "$version" > "$SANDBOX/bin/node"
         chmod +x "$SANDBOX/bin/node"
         TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$CLI" __agent-start
         [ "$status" -ne 0 ]
-        [[ "$output" == *"26.15.1"* ]]
+        [[ "$output" == *"26.x"* ]]
     done
 }
 
@@ -617,13 +559,25 @@ STUB
     done
 }
 
-@test "unpublished and mismatched tags leave the installed CLI intact" {
+@test "only stable tags can update a client even when the RC shares the commit" {
     prepare_release_update
-    echo candidate > "$remote/release-marker"
+    echo rc > "$remote/marker"
     publish_test_update
-    git -C "$remote" update-ref -d refs/tags/published-v1.1.0
-    [ "$("$CLI" version --short)" = v1.0.0 ]
-    git -C "$remote" update-ref refs/tags/published-v1.1.0 HEAD^
-    rm -f "$TAILOR_HOME/auto-update.last"
-    [ "$("$CLI" version --short)" = v1.0.0 ]
+    git -C "$remote" -c tag.gpgsign=false tag v2.3.0-rc HEAD
+    git -C "$remote" -c tag.gpgsign=false tag v2.2.0-rc.2 HEAD
+    [ "$("$CLI" version --short)" = v2.2.0 ]
+}
+
+@test "personalized MCP entries survive sync and disable" {
+    mkdir -p "$HOME/.claude" "$HOME/.codex"
+    "$CLI" install
+    "$CLI" __mcp enable chrome-devtools
+    sed 's/npx/custom-tool/g' "$HOME/.codex/config.toml" > "$SANDBOX/custom"
+    cp "$SANDBOX/custom" "$HOME/.codex/config.toml"
+    jq '.mcpServers["chrome-devtools"].custom=true' "$HOME/.claude.json" > "$SANDBOX/custom.json"
+    cp "$SANDBOX/custom.json" "$HOME/.claude.json"
+    "$CLI" relink
+    "$CLI" __mcp disable chrome-devtools
+    cmp "$SANDBOX/custom" "$HOME/.codex/config.toml"
+    cmp "$SANDBOX/custom.json" "$HOME/.claude.json"
 }

@@ -194,7 +194,7 @@ exact commands configured in CI.
 
 ## 7. Save
 
-1. Write `.tailor/state.json` (`initialized: true`, `profile`, `readmeAudience`, `platforms`,
+1. Write `.tailor/state.json` (`initialized: true`, `readmeAudience`, `platforms`,
    `environments`, full `repository` details including `remote`, `host`, `provider`, `defaultBranch`, optional `baseBranch`,
    `visibility`, `collaboration`, and `protection`, `brand` with actual recorded asset paths and
    `themeModes`, plus the confirmed `saveMode` — `main` by default, or `branch` when confirmed for a

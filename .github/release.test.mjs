@@ -65,3 +65,16 @@ for (const first of [true, false]) {
     else assert.ok(text.includes('owner/repo/compare/v1.0.0...v1.0.2'));
   });
 }
+
+import { stableFor, approved } from './promote.mjs';
+
+test('promotion requires a successful push for the exact candidate and commit', () => {
+  const rc = 'v2.2.0-rc';
+  for (const suffix of ['', '.2', '.10']) assert.equal(stableFor(rc + suffix), 'v2.2.0');
+  for (const suffix of ['.1', '.0', '.02', '-test']) assert.throws(() => stableFor(rc + suffix));
+  const run = { headBranch: rc, event: 'push', headSha: 'abc', conclusion: 'success' };
+  approved([run], rc, 'abc');
+  for (const change of [{ headSha: 'def' }, { event: 'pull_request' }, { headBranch: rc + '.2' }, { conclusion: 'failure' }]) {
+    assert.throws(() => approved([{ ...run, ...change }], rc, 'abc'));
+  }
+});

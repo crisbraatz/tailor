@@ -2,7 +2,7 @@
 import * as fs from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 
@@ -49,6 +49,9 @@ function manifest(root, generated, copy) {
       }
       check(stat.isFile(), 'Links and special files excluded: ' + key);
       const data = fs.readFileSync(file);
+      check(!(stat.mode & 0o111) && !data.includes(0) && !data.toString().startsWith('#!') &&
+        !/\.(exe|dll|bat|cmd|sh|ps1|py|m?js|wasm|jar|zip)$/i.test(name), 'Executable or binary excluded: ' + key);
+      check(!/^(idioms\.md|formatter|analyzers|eslint\.config\..+|prettier\.config\..+)$/i.test(name), 'Style artifact excluded: ' + key);
       check(!/\.pem$|\.key$|credentials|\.env$/i.test(name) &&
         !/BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{20,}/.test(data),
         'Potential secret excluded: ' + key);
@@ -65,14 +68,69 @@ function manifest(root, generated, copy) {
   return { algorithm: 'sha256', files };
 }
 
+function stageFor(target) {
+  return join(dirname(target), '.tailor-stage-' + basename(target));
+}
+
+function recover(target) {
+  const stage = stageFor(target);
+  if (!fs.existsSync(stage)) return;
+  directory(stage);
+  const prior = join(stage, 'previous');
+  if (!fs.existsSync(target) && fs.existsSync(prior)) {
+    directory(prior);
+    fs.renameSync(prior, target);
+  }
+  fs.rmSync(stage, { recursive: true });
+}
+
+// The token is unique even when the OS reuses a PID. Never unlink another owner's token.
+async function acquire(lock) {
+  const token = process.pid + '-' + randomUUID();
+  const pending = lock + '-' + token;
+  fs.mkdirSync(pending);
+  fs.writeFileSync(join(pending, token), '');
+  try {
+    for (let retry = 0; retry < 100; retry++) {
+      try {
+        fs.renameSync(pending, lock);
+        return () => {
+          fs.unlinkSync(join(lock, token));
+          try { fs.rmdirSync(lock); } catch (e) {
+            if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(e.code)) throw e;
+          }
+        };
+      } catch (e) {
+        if (!['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES'].includes(e.code)) throw e;
+      }
+      try {
+        directory(lock);
+        const [owner] = fs.readdirSync(lock);
+        if (!owner) fs.rmdirSync(lock);
+        else if (/^\d+-[a-f0-9-]{36}$/.test(owner)) {
+          try { process.kill(Number(owner.split('-')[0]), 0); }
+          catch (e) {
+            if (e.code === 'ESRCH') fs.unlinkSync(join(lock, owner));
+          }
+        }
+      } catch (e) {
+        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(e.code)) throw e;
+      }
+      await wait(50);
+    }
+    throw Error('Catalog busy. Retry after the current operation finishes.');
+  } finally { fs.rmSync(pending, { force: true, recursive: true }); }
+}
+
 // Stage on the same volume. Restore the prior directory if promotion fails.
 function replace(target, populate) {
   const parent = dirname(target);
   fs.mkdirSync(parent, { recursive: true });
-  const stage = fs.mkdtempSync(join(parent, '.tailor-stage-'));
+  const stage = stageFor(target);
+  recover(target);
   const backup = join(stage, 'previous');
   const next = join(stage, 'next');
-  fs.mkdirSync(next);
+  fs.mkdirSync(next, { recursive: true });
   let restore = false;
   try {
     populate(next);
@@ -108,37 +166,36 @@ async function main([command, ...args]) {
   const home = process.env.TAILOR_HOME || join(homedir(), '.tailor');
   const root = resolve(v.catalog || process.env.TAILOR_SKILL_CATALOG || join(home, 'skill-catalog'));
   const entries = join(root, 'entries');
-  if (command === 'list') return list(entries);
-  const { owner, technology, 'version-line': versionLine } = v;
-  const keys = [owner, technology, versionLine];
-  for (const key of keys) check(key && /^[\w-][\w.-]*$/.test(key) && !key.includes('..'), 'Invalid catalog key');
-  const target = join(entries, ...keys);
-  const entryPath = join(target, 'entry.json');
-  const skillDir = join(target, 'skill');
-  const now = process.env.TAILOR_CATALOG_NOW || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const lastVerifiedAt = v['verified-at'] || now;
-  timestamp(lastVerifiedAt);
+
   const locks = join(root, '.locks');
   fs.mkdirSync(locks, { recursive: true });
   directory(locks);
-  const lock = join(locks, keys.join('__') + '.lock');
-  for (let retry = 0; ; retry++) {
-    try { fs.mkdirSync(lock); break; }
-    catch (err) {
-      if (err.code !== 'EEXIST' || retry >= 100) throw err;
-      await wait(50);
-    }
-  }
+  const release = await acquire(join(locks, 'catalog.lock'));
   try {
-    fs.writeFileSync(join(lock, 'pid'), String(process.pid));
+    if (command === 'list') return list(entries);
+    const { owner, technology, 'version-line': versionLine } = v;
+    const keys = [owner, technology, versionLine];
+    for (const key of keys) check(key && /^[\w-][\w.-]*$/.test(key) && !key.includes('..'), 'Invalid catalog key');
+    const target = join(entries, ...keys);
+    const entryPath = join(target, 'entry.json');
+    const skillDir = join(target, 'skill');
+    const now = process.env.TAILOR_CATALOG_NOW || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const lastVerifiedAt = v['verified-at'] || now;
+    timestamp(lastVerifiedAt);
     for (const dir of [entries, join(entries, owner), dirname(target), target]) {
       if (fs.existsSync(dir)) directory(dir);
     }
+    recover(target);
     if (command === 'put') {
       const { license, revision, 'source-url': sourceUrl, 'source-dir': src } = v;
       check(!v.category || v.category === 'tech', 'Non-technology category excluded');
       check(licenses.has(license), 'License outside open-license allow-list');
       check(src && revision && sourceUrl && ['true', 'false'].includes(v.generated), 'Missing source, revision or generated flag');
+      for (const url of [sourceUrl, v['generated-from-url']].filter(Boolean)) {
+        const parsed = new URL(url);
+        check(parsed.protocol === 'https:' && !parsed.username && !parsed.password &&
+          !/[?&](token|access_token|key|signature|password)=/i.test(url), 'Unsafe source URL');
+      }
       const generated = v.generated === 'true';
       const entry = {
         schemaVersion: 1, owner, technology, versionLine, compatibleVersions: v['compatible-versions'] || versionLine,
@@ -170,7 +227,7 @@ async function main([command, ...args]) {
     }
     if (command === 'touch') {
       entry.lastVerifiedAt = lastVerifiedAt;
-      const tmp = join(lock, 'entry.json');
+      const tmp = join(locks, 'entry.json');
       fs.writeFileSync(tmp, JSON.stringify(entry, null, 2) + '\n');
       fs.renameSync(tmp, entryPath);
       return entry;
@@ -183,14 +240,21 @@ async function main([command, ...args]) {
       const dest = resolve(v.dest);
       check(![root, process.cwd(), homedir()].some(p => p === dest || p.startsWith(dest + sep)) &&
         !dest.startsWith(root + sep) && dirname(dest) !== dest, 'Unsafe destination');
-      if (fs.existsSync(dest)) check(!fs.readdirSync(dest).length || fs.existsSync(join(dest, 'SKILL.md')), 'Unrelated destination');
+      const tech = dirname(dest);
+      const skills = dirname(tech);
+      const memory = dirname(skills);
+      check(basename(memory) === '.tailor' && basename(skills) === 'skills' && basename(tech) === 'tech' &&
+        /^[\w-][\w.-]*$/.test(basename(dest)), 'Expected .tailor/skills/tech/<skill>');
+      for (const path of [memory, skills, tech, dest]) {
+        if (fs.lstatSync(path, { throwIfNoEntry: false })) directory(path);
+      }
       replace(dest, stage => check(isDeepStrictEqual(manifest(skillDir, entry.generated, stage), entry.integrity), 'Changed during copy'));
     }
     const disclosure = status === 'stale-offline'
       ? 'Using local pin checked on ' + entry.lastVerifiedAt + '; upstream freshness could not be verified offline.' : null;
     return { status, ageDays: Math.floor(age), entryPath, skillDir, disclosure, entry };
   } finally {
-    fs.rmSync(lock, { recursive: true, force: true });
+    release();
   }
 }
 
