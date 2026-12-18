@@ -24,3 +24,9 @@ If a stable tag after it has no publication, inspect the failed run and confirm 
 the next version supersedes it. Add one `<!-- supersedes-unpublished: vX.Y.Z -->`
 per confirmed gap to the new version section of `CHANGELOG.md` alongside real notes.
 These markers are omitted from release notes. Never move or delete a tag.
+
+After a stable release is public, CI creates a lightweight `published-vX.Y.Z` tag at
+the same commit as the protected annotated version tag. Clients from 2.1.0 onward
+select only publication markers and check the downloaded commit. If the marker step
+fails, verify the public release, checksums and tagged commit before creating the
+missing marker. Never move an existing marker. Earlier clients still use version tags.

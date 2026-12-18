@@ -70,7 +70,7 @@ update it anytime with `tailor-preferences`.
 
 ## Get started in two minutes
 
-**1. Install** — one command. Tailor requires **git** and **Node.js LTS (22+)**; the installer checks both
+**1. Install** — one command. Tailor requires **Git 2.56.1+** and **Node.js 26 LTS (26.15.1+ within 26.x)**; the installer checks both
 and asks your permission before installing or updating anything.
 
 **macOS and Linux**
@@ -160,7 +160,7 @@ and included skills.
 
 ### Automatic updates
 
-Release installations automatically check for a newer stable tag at most once every 24 hours on terminal or
+Release installations automatically check for a newer published stable version at most once every 24 hours on terminal or
 AI command startup. Offline or failed checks leave the current installation untouched, and working copies
 skip automatic checks.
 
@@ -218,8 +218,8 @@ The complete specification every command follows lives in [core/README.md](core/
   standardized open-source badge order; optional community health files for open-source repos. See
   [core/design.md](core/design.md), [core/project-readme.md](core/project-readme.md), and
   [core/open-source.md](core/open-source.md).
-- **Optional MCP integrations**: all default Tailor workflows run 100% offline with zero required MCP
-  servers. Optional pinned MCP servers with telemetry disabled (starting with `chrome-devtools-mcp@1.16.0`
+- **Optional MCP integrations**: Tailor requires no MCP servers. Remote Git operations, registry checks and live
+  documentation lookups need connectivity. Optional pinned MCP servers with telemetry disabled (starting with `chrome-devtools-mcp@1.17.0`
   with `--no-usage-statistics`) are strictly opt-in through the first-project prompt or `tailor-preferences`,
   written to each detected tool's native config format without ever overwriting user-managed entries. See
   [core/mcp.md](core/mcp.md) and [mcp.json](mcp.json).
@@ -260,7 +260,7 @@ Each vendored group includes its original `LICENSE` and `SOURCE.md` under `skill
 
 ### Installation details
 
-- **Requirements**: **git** and **Node.js LTS (22+)** with `npx`. The installer checks both and asks for
+- **Requirements**: **Git 2.56.1+** and **Node.js 26 LTS (26.15.1+ within 26.x)** with npm and npx 11.21.3+. The installer checks both and asks for
   your explicit permission before running your system's package manager to install or update them.
 - **Corporate proxies**: set `HTTPS_PROXY` (and `NO_PROXY` if needed) before running the installer.
 - **Files on disk**: Tailor installs into `~/.tailor` (`%USERPROFILE%\.tailor` on Windows), links its command

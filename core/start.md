@@ -9,6 +9,7 @@ The CLI returns one line with the directory for this invocation. Read `commands/
 the requested command from that directory, even if the host already injected a copy. Use that same
 directory for all app-relative reads, including `core/`, `skills/`, `adapters/`, and `templates/`.
 Skip the bootstrap when rereading the skill or starting a linked Tailor command within this invocation.
+If the CLI reports an incompatible runtime, stop and explain the required versions.
 When the preflight is unavailable, use the installed app directory if it can be read and check its
 schema before proceeding. If the pinned command or protocol cannot be read, preserve any checkpoint
 and explain what the client needs to reload or authorize before continuing.

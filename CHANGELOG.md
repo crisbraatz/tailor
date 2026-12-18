@@ -5,12 +5,24 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## Unreleased
 
+## 2.1.0 — 2026-12-18
+
+### Upgrade notes
+
+- Installers and automatic updates now require a matching publication marker. Older clients still select version tags.
+- Use Git 2.56.1+ and Node.js 26 LTS (26.15.1 or newer within 26.x) with npm and npx 11.21.3+.
+  Activate these versions on PATH before starting a session. Existing catalog entries remain compatible.
+
 ### Added
 
 - Read-only Git preflight, staged path checks and product-specific stable version comparisons.
 - Optional integration branches and reusable community file templates.
 
 ### Changed
+
+- Run the shared skill catalog in Node.js from the selected session snapshot.
+- Update Chrome DevTools MCP to 1.17.0 and refresh the break-ui Unicode example.
+- Check required CI results, audit locked dependencies and scan the checkout for secrets.
 
 - Document repository policy for local and hosted projects, avoid empty saves and define a shared verification result.
 - Use Node.js for CLI release checks, scaffold validation and MCP JSON edits. The YAML parser is a test-only dependency.

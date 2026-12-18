@@ -7,6 +7,42 @@ const { repository } = JSON.parse(readFileSync(join(root, '.tailor/state.json'),
 const required = repository.protection?.requiredChecks ?? [];
 const errors = [];
 let found = false;
+const results = new Map();
+
+function publication(job) {
+  const guard = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+  return /^github\.event_name\s*==\s*'push'\s*&&\s*github\.ref_type\s*==\s*'tag'$/.test(guard);
+}
+
+// Only recognize the unconditional generated pattern. Custom plans need manual review.
+function checkGate(name, jobs) {
+  const validation = jobs.filter(([, job]) => !publication(job));
+  for (const [id, job] of validation) {
+    const label = job.name ?? id;
+    results.set(label, (results.get(label) ?? 0) + 1);
+    if (label !== 'verify') continue;
+    const others = validation.filter(([key]) => key !== id);
+    const needs = [job.needs ?? []].flat();
+    const gate = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+    if (job['continue-on-error'] || !job.steps?.length || (!others.length && gate)) {
+      errors.push(name + ': verify must run and enforce the result');
+    }
+    if (!others.length) continue;
+    if (gate !== 'always()' || needs.length !== others.length ||
+        others.some(([key, dep]) => !needs.includes(key) || dep['continue-on-error'])) {
+      errors.push(name + ': verify must always depend on all validation jobs');
+    }
+    const pass = others.map(([key]) => "needs." + key + ".result == 'success'").sort();
+    const enforced = job.steps?.some(step => {
+      const value = String(step.env?.PASSED ?? '').trim();
+      if (!value.startsWith('${{') || !value.endsWith('}}')) return false;
+      const checks = value.slice(3, -2).split('&&').map(v => v.trim()).sort();
+      return !step.if && !step['continue-on-error'] && step.run?.trim() === 'test "$PASSED" = true' &&
+        checks.length === pass.length && checks.every((v, i) => v === pass[i]);
+    });
+    if (!enforced) errors.push(name + ': verify needs explicit success checks for all jobs or manual review');
+  }
+}
 
 function targets(events, event) {
   if (!Object.hasOwn(events, event)) return false;
@@ -26,7 +62,8 @@ for (const name of readdirSync(dir).filter(file => /\.ya?ml$/.test(file))) {
     ? Object.fromEntries([on].flat().map(event => [event, null])) : on;
   const jobs = Object.entries(workflow.jobs);
   if (targets(events, 'push') && targets(events, 'pull_request')) {
-    found ||= !required.includes('verify') || jobs.some(([id, job]) => (job.name ?? id) === 'verify');
+    found = true;
+    checkGate(name, jobs);
   }
 
   visit(doc, {
@@ -48,10 +85,11 @@ for (const name of readdirSync(dir).filter(file => /\.ya?ml$/.test(file))) {
   if (!('pull_request' in events || 'pull_request_target' in events || targets(events, 'push'))) continue;
   if (/\bsecrets\b/i.test(JSON.stringify(workflow.env))) errors.push(name + ': validation must be credential-free');
   for (const [id, job] of jobs) {
-    const guard = String(job.if ?? '').trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
-    if (/^github\.event_name\s*==\s*'push'\s*&&\s*github\.ref_type\s*==\s*'tag'$/.test(guard)) continue;
+    if (publication(job)) continue;
     const permissions = job.permissions ?? workflow.permissions;
-    if (permissions?.contents !== 'read' || Object.values(permissions).some(v => !['read', 'none'].includes(v))) {
+    const emptyGate = id === 'verify' && permissions && !Object.keys(permissions).length;
+    if (!emptyGate && (permissions?.contents !== 'read' ||
+        Object.values(permissions).some(v => !['read', 'none'].includes(v)))) {
       errors.push(name + ': ' + id + ' needs read-only permissions');
     }
     if ('secrets' in job || /\bsecrets\s*[.\[]/i.test(JSON.stringify(job))) {
@@ -61,6 +99,9 @@ for (const name of readdirSync(dir).filter(file => /\.ya?ml$/.test(file))) {
 }
 const field = repository.baseBranch ? 'baseBranch' : 'defaultBranch';
 if (!found) errors.push("Missing push and PR validation result for " + field + " '" + target + "'");
+for (const label of required) {
+  if (results.get(label) !== 1) errors.push('Expected exactly one validation result named ' + label);
+}
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

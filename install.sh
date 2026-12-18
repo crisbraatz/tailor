@@ -61,7 +61,7 @@ retry_twice() {
 
 latest_semver() {
     sed -e 's#^.*refs/tags/##' \
-        | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' \
+        | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' \
         | sed -e 's/^v//' \
         | sort -t. -k1,1n -k2,2n -k3,3n \
         | tail -n 1
@@ -178,7 +178,7 @@ node_install_command() {
     case "$(uname -s)" in
         Darwin)
             if command -v brew > /dev/null 2>&1; then
-                echo "brew install node"
+                echo "brew install node@26"
             fi
             ;;
         Linux)
@@ -195,35 +195,35 @@ node_install_command() {
     esac
 }
 
-ensure_node_lts() {
-    min_major="${1:-22}"
-    [ "${TAILOR_SKIP_NODE_CHECK:-}" = "1" ] && return 0
-    install_cmd="$(node_install_command)"
-    if command -v node > /dev/null 2>&1 && command -v npx > /dev/null 2>&1; then
-        node_ver="$(node_installed_version)"
-        node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
-        if [ -n "$node_major" ] && [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
-            return 0
-        fi
-        say "Node.js $node_ver is installed, but Node.js LTS ($min_major+) with npx is required."
-    else
-        say "Node.js LTS ($min_major+) with npx is required and is not installed."
+node_runtime_ok() {
+    runtime="$(node -p 'process.release.lts && process.versions.node' 2>/dev/null)" || return 1
+    printf '%s\n' "$runtime" | grep -Eq '^26\.[0-9]+\.[0-9]+$' && version_ge "$runtime" 26.15.1 || return 1
+    for tool in npm npx; do
+        actual="$("$tool" --version 2>/dev/null)" || return 1
+        printf '%s\n' "$actual" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' && version_ge "$actual" 11.21.3 || return 1
+    done
+}
+
+assert_runtime() {
+    if [ "${TAILOR_SKIP_GIT_CHECK:-}" != 1 ]; then
+        version_ge "$(git_installed_version)" 2.56.1 || die "Git 2.56.1 or newer must be first on PATH."
     fi
-    [ -n "$install_cmd" ] || die "no supported package manager found; install Node.js LTS ($min_major+) manually and run again."
+    if [ "${TAILOR_SKIP_NODE_CHECK:-}" != 1 ]; then
+        node_runtime_ok || die "Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer."
+    fi
+}
+
+ensure_node_lts() {
+    [ "${TAILOR_SKIP_NODE_CHECK:-}" = 1 ] && return 0
+    node_runtime_ok && return 0
+    node_ver="$(node_installed_version || true)"
+    say "Node.js $node_ver is installed or unavailable. Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required."
+    install_cmd="$(node_install_command)"
+    [ -n "$install_cmd" ] || die "Install Node.js 26 LTS manually and run again."
     say "tailor would run: $install_cmd"
-    case "$install_cmd" in
-        sudo*) say "This needs administrator rights: your system will ask for your password." ;;
-    esac
     confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; nothing was changed."
     sh -c "$install_cmd" || die "Node.js installation failed."
-    if ! command -v node > /dev/null 2>&1 || ! command -v npx > /dev/null 2>&1; then
-        die "node/npx is still not available; open a new terminal and run again."
-    fi
-    node_ver="$(node_installed_version)"
-    node_major="$(printf '%s' "$node_ver" | cut -d. -f1)"
-    if [ -z "$node_major" ] || ! [ "$node_major" -ge "$min_major" ] 2> /dev/null; then
-        warn "Node.js ${node_ver:-unknown} is the newest your system package manager offers; Node.js LTS ($min_major+) is recommended for optional MCP servers."
-    fi
+    node_runtime_ok || die "Activate Node.js 26 LTS (26.15.1+) with npm and npx 11.21.3+ on PATH and retry."
 }
 # END node-check
 
@@ -238,7 +238,8 @@ fetch_release() {
 main() {
     say "Installing tailor into $TAILOR_HOME"
     ensure_git
-    ensure_node_lts 22
+    ensure_node_lts
+    assert_runtime
     cli="$TAILOR_HOME/app/bin/tailor"
     if [ ! -x "$cli" ] && [ -x "$TAILOR_HOME/app.old/bin/tailor" ]; then
         cli="$TAILOR_HOME/app.old/bin/tailor"
@@ -255,13 +256,15 @@ main() {
         git clone --quiet --depth 1 "$TAILOR_SOURCE" "$staging" || die "could not copy $TAILOR_SOURCE."
         touch "$staging/.tailor-development"
     else
-        refs="$(retry_twice git ls-remote --tags --refs "$TAILOR_REPO" 'v*')" \
+        refs="$(retry_twice git ls-remote --tags --refs "$TAILOR_REPO" 'published-v*')" \
             || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
-        version="$(printf '%s\n' "$refs" | latest_semver)"
+        version="$(printf '%s\n' "$refs" | sed 's|refs/tags/published-v|refs/tags/v|' | latest_semver)"
         [ -n "$version" ] || die "no tailor release is published yet."
         tag="v$version"
         retry_twice fetch_release "$staging" "$tag" \
             || die "download failed; nothing was installed."
+        head="$(git -C "$staging" rev-parse HEAD)"
+        printf '%s\n' "$refs" | grep -Fxq "$(printf '%s\trefs/tags/published-%s' "$head" "$tag")" || die "publication mismatch for $tag"
         if [ ! -x "$staging/bin/tailor" ] || [ ! -f "$staging/core/start.md" ]; then
             rm -rf "$staging"
             die "release $tag is incomplete; nothing was installed."

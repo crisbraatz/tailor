@@ -28,6 +28,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Check runtime
+        shell: bash
+        run: |
+          node -e "if (!process.release.lts || process.versions.node !== require('node:fs').readFileSync('.nvmrc','utf8').trim()) process.exit(1)"
+          node --version
+          npm --version
+          npx --version
+          git --version
       - name: Check the stable version and published history
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,3 +53,11 @@ jobs:
           sha256sum --check --strict SHA256SUMS
           gh release create "$VERSION" --verify-tag --title "Tailor $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" SHA256SUMS
+      - name: Advertise only the published commit to Git clients
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          test "$(gh release view "$VERSION" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/published-$VERSION" -f sha="$(git rev-parse HEAD)" --silent

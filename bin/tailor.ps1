@@ -91,7 +91,7 @@ function Invoke-TwiceOnFailure([scriptblock] $Action) {
 function Get-LatestSemVer([string[]] $Refs) {
     $versions = $Refs |
         ForEach-Object { ($_ -split 'refs/tags/')[-1] } |
-        Where-Object { $_ -match '^v?\d+\.\d+\.\d+$' } |
+        Where-Object { $_ -cmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' } |
         ForEach-Object { [version] ($_.TrimStart('v')) } |
         Sort-Object -Descending
 
@@ -204,35 +204,37 @@ function Confirm-Git {
 # END git-check
 
 # BEGIN node-check (keep identical in install.ps1)
-function Get-NodeInstalledVersion {
+function Test-NodeRuntime {
     $ErrorActionPreference = 'Continue'
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-        return ''
+    foreach ($tool in 'node', 'npm', 'npx') {
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { return $false }
     }
-
-    $raw = (& node -v) 2>$null
-    return ConvertTo-PlainVersion "$raw"
+    $runtime = & node -p "process.release.lts && process.versions.node" 2>$null
+    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$' -or
+        -not (Test-VersionAtLeast $runtime '26.15.1')) { return $false }
+    foreach ($tool in 'npm', 'npx') {
+        $actual = & $tool --version 2>$null
+        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or
+            -not (Test-VersionAtLeast $actual '11.21.3')) { return $false }
+    }
+    return $true
 }
 
-function Confirm-NodeRuntime([int] $MinMajor = 22) {
-    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
-    $ErrorActionPreference = 'Continue'
-    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
-    if ($nodeCmd -and $npxCmd) {
-        $verText = Get-NodeInstalledVersion
-        $major = 0
-        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
-            return
-        }
-        Write-Info "Node.js $verText is installed, but Node.js LTS ($MinMajor+) with npx is required."
+function Assert-TailorRuntime {
+    if ($env:TAILOR_SKIP_GIT_CHECK -ne '1' -and (-not (Get-Command git -ErrorAction SilentlyContinue) -or
+        -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.56.1'))) {
+        Exit-Tailor 'Git 2.56.1 or newer must be first on PATH.'
     }
-    else {
-        Write-Info "Node.js LTS ($MinMajor+) with npx is required and is not installed."
+    if ($env:TAILOR_SKIP_NODE_CHECK -ne '1' -and -not (Test-NodeRuntime)) {
+        Exit-Tailor 'Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer.'
     }
+}
 
+function Confirm-NodeRuntime {
+    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1' -or (Test-NodeRuntime)) { return }
+    Write-Info 'Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required.'
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
+        Exit-Tailor "winget is not available; install Node.js 26 LTS (26.15.1+) manually and run again."
     }
 
     $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
@@ -248,9 +250,7 @@ function Confirm-NodeRuntime([int] $MinMajor = 22) {
     $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $env:Path = "$machinePath;$userPath"
-    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
-    }
+    Assert-TailorRuntime
 }
 # END node-check
 
@@ -895,8 +895,8 @@ function Invoke-McpCommand([string[]] $Options = @()) {
             }
             $spec = $registry.servers.$server
             if ($spec.runtime -eq 'node') {
-                $minMajor = if ($spec.minNodeMajor) { [int] $spec.minNodeMajor } else { 22 }
-                Confirm-NodeRuntime $minMajor
+                Confirm-NodeRuntime
+                Assert-TailorRuntime
             }
             $newEnabled = @($mcpState.enabled) + @($server)
             Save-McpState $true $newEnabled $mcpState.managed
@@ -935,7 +935,8 @@ function Invoke-Install([string[]] $Options = @()) {
         Exit-Tailor "unknown option for install: $($Options[0])"
     }
     Test-GitRequirement
-    Confirm-NodeRuntime 22
+    Confirm-NodeRuntime
+    Assert-TailorRuntime
     New-Item -ItemType Directory -Path $TailorHome -Force | Out-Null
     Add-TailorToPath
     Update-TailorLink
@@ -1027,7 +1028,7 @@ function Invoke-ReleasePreflight([string] $Mode) {
     $discarded = Join-Path $TailorHome 'app.discard'
     $pending = Join-Path $TailorHome 'relink.pending'
     $installed = Get-CurrentVersion
-    if ($env:TAILOR_SOURCE -or $AppDir -notin @($current, $old) -or $installed -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$' -or
+    if ($env:TAILOR_SOURCE -or $AppDir -notin @($current, $old) -or $installed -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or
         (Test-Path -LiteralPath (Join-Path $AppDir '.tailor-development'))) { return }
     if ((Test-Path -LiteralPath $current) -and ((Get-Item -LiteralPath $current).Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
 
@@ -1054,7 +1055,10 @@ function Invoke-ReleasePreflight([string] $Mode) {
             [long]::TryParse([IO.File]::ReadAllText($stamp), [ref] $last) -and
             $last -ge 0 -and $last -le $now -and ($now - $last) -lt 86400) { return }
         [IO.File]::WriteAllText($stamp, [string] $now)
-        try { $version = Get-LatestSemVer (Invoke-BoundedGit @('ls-remote', '--tags', '--refs', $TailorRepo, 'v*')) }
+        try {
+            $refs = Invoke-BoundedGit @('ls-remote', '--tags', '--refs', $TailorRepo, 'published-v*')
+            $version = Get-LatestSemVer ($refs -creplace 'refs/tags/published-v', 'refs/tags/v')
+        }
         catch { return }
         if (-not $version -or (Test-VersionAtLeast $installed $version)) { return }
         $tag = "v$version"
@@ -1065,6 +1069,9 @@ function Invoke-ReleasePreflight([string] $Mode) {
         try { Invoke-BoundedGit @('clone', '--quiet', '--no-checkout', '--depth', '1', '--branch', $tag, $TailorRepo, $staging) | Out-Null }
         catch { throw 'download failed; the current version keeps working.' }
         Invoke-Git @('-C', $staging, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', $tag) | Out-Null
+        $head = Invoke-Git @('-C', $staging, 'rev-parse', 'HEAD')
+        if ($refs -cnotcontains "$head`trefs/tags/published-$tag") { throw "Publication mismatch for $tag" }
+
         if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
             -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {
             Remove-Item -LiteralPath $staging -Recurse -Force
@@ -1091,6 +1098,7 @@ function Invoke-ReleasePreflight([string] $Mode) {
 }
 
 function Invoke-AgentPreflight([string[]] $Options) {
+    Assert-TailorRuntime
     $mode = if ($Options -contains '--schema') { 'schema' } else { 'agent' }
     try { Invoke-ReleasePreflight $mode | Out-Null }
     catch { [Console]::Error.WriteLine("warning: automatic update did not complete: $($_.Exception.Message)") }
@@ -1098,7 +1106,7 @@ function Invoke-AgentPreflight([string[]] $Options) {
     $pinFile = '.tailor/session/app-version'
     if ($mode -eq 'agent' -and (Test-Path -LiteralPath '.tailor/session/lock.json') -and (Test-Path -LiteralPath $pinFile)) {
         $pin = ([string] (Get-Content -LiteralPath $pinFile -Raw)).Trim()
-        if ($pin -match '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+        if ($pin -cmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
             $snapshot = Join-Path $TailorHome "snapshots/$pin"
             if (Test-Path -LiteralPath $snapshot -PathType Container) { return $snapshot }
             [Console]::Error.WriteLine("warning: the checkpoint's Tailor snapshot $pin is unavailable; check compatibility.")
@@ -1110,7 +1118,7 @@ function Invoke-AgentPreflight([string[]] $Options) {
     if ($directory -eq $current -and (Test-Path -LiteralPath $backup)) { $directory = $backup }
     if ($directory -eq $backup -and -not (Test-Path -LiteralPath $directory)) { $directory = $current }
     $version = Get-CurrentVersion $directory
-    if ($version -match '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+    if ($version -cmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
         $snapshot = Join-Path $TailorHome "snapshots/$version"
         if (Test-Path -LiteralPath $snapshot -PathType Container) { return $snapshot }
     }
@@ -1217,6 +1225,7 @@ switch ($Command) {
     'uninstall' { Invoke-Uninstall }
     { $_ -in @('version', '--version', '-v') } { Invoke-Version $Arguments }
     'relink' {
+        Assert-TailorRuntime
         Update-TailorLink
         Sync-EnabledMcp
     }

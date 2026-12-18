@@ -32,7 +32,7 @@ Code settings.
 
 ## Checks
 
-Use Node.js 22+, Git, jq, ShellCheck and Bats. Only the GitHub scaffold tests need
+Use the Node.js 26 LTS version in `.nvmrc` with npm and npx 11.21.3+, Git 2.56.1+, jq, ShellCheck and Bats. Only the GitHub scaffold tests need
 the locked YAML parser. The installed CLI does not load it.
 
 ```sh
