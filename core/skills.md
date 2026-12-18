@@ -1,5 +1,10 @@
 # Skills
 
+Before running a skill helper, check its own prerequisites. For example, the vendored
+`supply-chain-risk-auditor` scripts require uv and Python 3.11+. Never install additional
+runtimes silently. Use an equivalent supported check where possible and disclose skipped
+coverage. Ask before installing missing tools or accessing accounts. Keep third-party files intact.
+
 ## Three levels
 
 | Level | Scope | Where | Who changes it |

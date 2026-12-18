@@ -279,6 +279,7 @@ publish_test_update() {
     git -C "$remote" add .
     git -C "$remote" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm update
     git -C "$remote" -c user.name=t -c user.email=t@t -c tag.gpgsign=false tag -a -m "Tailor v1.1.0" v1.1.0
+    git -C "$remote" update-ref refs/tags/published-v1.1.0 HEAD
 }
 
 @test "CLI and agent share the daily check without opt-in and installed snapshots stay readable" {
@@ -460,12 +461,14 @@ echo '==> git: stable 99.0.0'
 STUB
     cat > "$SANDBOX/bin/node" <<'STUB'
 #!/bin/sh
-echo 'v22.14.0'
+echo '26.15.1'
 STUB
     cat > "$SANDBOX/bin/npx" <<'STUB'
 #!/bin/sh
-exit 0
+echo 11.21.3
 STUB
+    cp "$SANDBOX/bin/npx" "$SANDBOX/bin/npm"
+    chmod +x "$SANDBOX/bin/npm"
     chmod +x "$SANDBOX/bin/git" "$SANDBOX/bin/brew" "$SANDBOX/bin/node" "$SANDBOX/bin/npx"
     TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$REPO/install.sh"
     [ "$status" -eq 0 ]
@@ -482,8 +485,10 @@ echo 'v18.19.0'
 STUB
     cat > "$SANDBOX/bin/npx" <<'STUB'
 #!/bin/sh
-exit 0
+echo 11.21.3
 STUB
+    cp "$SANDBOX/bin/npx" "$SANDBOX/bin/npm"
+    chmod +x "$SANDBOX/bin/npm"
     chmod +x "$SANDBOX/bin/node" "$SANDBOX/bin/npx"
 
     TAILOR_SKIP_NODE_CHECK='' TAILOR_ASSUME_YES='' TAILOR_ASSUME_NO=1 PATH="$SANDBOX/bin:$PATH" run "$CLI" install
@@ -492,7 +497,7 @@ STUB
 
     cat > "$SANDBOX/bin/node" <<'STUB'
 #!/bin/sh
-echo 'v22.14.0'
+echo '26.15.1'
 STUB
     chmod +x "$SANDBOX/bin/node"
     TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$CLI" install
@@ -556,7 +561,7 @@ STUB
     # Codex TOML preserves my-codex and appends fenced Tailor block
     grep -q '^\[mcp_servers\.my-codex\]' "$HOME/.codex/config.toml"
     grep -q '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml"
-    grep -q 'chrome-devtools-mcp@1.16.0' "$HOME/.codex/config.toml"
+    grep -q 'chrome-devtools-mcp@1.17.0' "$HOME/.codex/config.toml"
 
     # OpenCode JSON uses verified mcp.servers.<name> format
     jq -e '.mcp.servers["chrome-devtools"].type == "local" and (.mcp.servers["chrome-devtools"].command[0] == "npx")' "$HOME/.config/opencode/opencode.json"
@@ -589,4 +594,36 @@ STUB
     jq -e '.mcpServers["my-server"].command == "echo" and (.mcpServers | has("chrome-devtools") | not)' "$HOME/.claude.json"
     ! grep -q '^\[mcp_servers\.chrome-devtools\]' "$HOME/.codex/config.toml"
     jq -e '.mcpServers["chrome-devtools"].command == "custom-chrome"' "$HOME/.gemini/config/mcp_config.json"
+}
+
+@test "agent startup rejects obsolete patches and non-LTS Node before project work" {
+    mkdir -p "$SANDBOX/bin"
+    for version in 26.15.0 24.25.0 false 27.0.0; do
+        printf '#!/bin/sh\necho %s\n' "$version" > "$SANDBOX/bin/node"
+        chmod +x "$SANDBOX/bin/node"
+        TAILOR_SKIP_NODE_CHECK='' PATH="$SANDBOX/bin:$PATH" run "$CLI" __agent-start
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"26.15.1"* ]]
+    done
+}
+
+@test "installer and CLI agree on numeric canonical stable tags" {
+    for file in "$REPO/install.sh" "$REPO/bin/tailor"; do
+        sed -n '/^latest_semver() {/,/^}/p' "$file" > "$SANDBOX/selector"
+        echo latest_semver >> "$SANDBOX/selector"
+        run sh "$SANDBOX/selector" < "$REPO/tests/stable-tags.txt"
+        [ "$status" -eq 0 ]
+        [ "$output" = 1.10.0 ]
+    done
+}
+
+@test "unpublished and mismatched tags leave the installed CLI intact" {
+    prepare_release_update
+    echo candidate > "$remote/release-marker"
+    publish_test_update
+    git -C "$remote" update-ref -d refs/tags/published-v1.1.0
+    [ "$("$CLI" version --short)" = v1.0.0 ]
+    git -C "$remote" update-ref refs/tags/published-v1.1.0 HEAD^
+    rm -f "$TAILOR_HOME/auto-update.last"
+    [ "$("$CLI" version --short)" = v1.0.0 ]
 }

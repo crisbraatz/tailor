@@ -314,3 +314,31 @@ END
     [ "$status" -eq 1 ]
     [[ "$output" == *"read-only permissions"* ]]
 }
+
+@test "aggregate verification must include every prerequisite and fail closed" {
+    mkdir -p "$WORK/.tailor" "$WORK/.github/workflows"
+    echo '{"repository":{"host":"github","protection":{"requiredChecks":["verify","lint"]}}}' > "$WORK/.tailor/state.json"
+    file="$WORK/.github/workflows/ci.yml"
+    cat > "$file" <<'END'
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  lint:
+    steps: [{run: lint}]
+  verify:
+    needs: [lint]
+    if: always()
+    permissions: {}
+    steps:
+      - env:
+          PASSED: ${{ needs.lint.result == 'success' }}
+        run: test "$PASSED" = true
+END
+    sh "$REPO/scripts/check-ci-scaffold.sh" "$WORK"
+    cp "$file" "$WORK/base"
+    for edit in '/needs: /d' '/if: /d' 's/success/skipped/' 's/lint/build/g' 's/always()/false/'; do
+        sed "$edit" "$WORK/base" > "$file"
+        run sh "$REPO/scripts/check-ci-scaffold.sh" "$WORK"
+        [ "$status" -ne 0 ]
+    done
+}

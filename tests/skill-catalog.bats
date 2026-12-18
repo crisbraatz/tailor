@@ -2,7 +2,7 @@
 
 setup() {
     REPO_ROOT="$(CDPATH='' cd -- "$(dirname "$BATS_TEST_FILENAME")/.." && pwd -P)"
-    CATALOG_SCRIPT="$REPO_ROOT/scripts/skill-catalog.sh"
+    CATALOG_SCRIPT="$REPO_ROOT/core/skill-catalog.mjs"
     TMP_DIR="$(mktemp -d)"
     export TAILOR_HOME="$TMP_DIR/tailor-home"
     mkdir -p "$TAILOR_HOME/app"
@@ -47,7 +47,7 @@ EOF
     src="$TMP_DIR/astro-5-src"
     make_astro_skill "$src" "5.1.0"
 
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" run sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" run node "$CATALOG_SCRIPT" put \
         --owner withastro \
         --technology astro \
         --version-line 5.x \
@@ -64,7 +64,7 @@ EOF
 
     # Project A copies from fresh cache
     proj_a="$TMP_DIR/project-a/.tailor/skills/tech/astro"
-    TAILOR_CATALOG_NOW="2026-12-20T12:00:00Z" run sh "$CATALOG_SCRIPT" copy \
+    TAILOR_CATALOG_NOW="2026-12-20T12:00:00Z" run node "$CATALOG_SCRIPT" copy \
         --owner withastro --technology astro --version-line 5.x --dest "$proj_a"
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "fresh" ]
@@ -73,7 +73,7 @@ EOF
 
     # Project B copies the exact same verified entry without regenerating
     proj_b="$TMP_DIR/project-b/.tailor/skills/tech/astro"
-    TAILOR_CATALOG_NOW="2026-12-25T12:00:00Z" run sh "$CATALOG_SCRIPT" copy \
+    TAILOR_CATALOG_NOW="2026-12-25T12:00:00Z" run node "$CATALOG_SCRIPT" copy \
         --owner withastro --technology astro --version-line 5.x --dest "$proj_b"
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "fresh" ]
@@ -86,13 +86,13 @@ EOF
     make_astro_skill "$src4" "4.16.0"
     make_astro_skill "$src5" "5.2.0"
 
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 4.x \
         --compatible-versions ">=4.0.0 <5.0.0" \
         --source-url "https://docs.astro.build/" --revision "4.16.0" \
         --license MIT --generated true --source-dir "$src4" >/dev/null
 
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --compatible-versions ">=5.0.0 <6.0.0" \
         --source-url "https://docs.astro.build/" --revision "5.2.0" \
@@ -101,20 +101,20 @@ EOF
     # Refresh 5.x to 5.3.0
     src5_new="$TMP_DIR/astro-5-3-src"
     make_astro_skill "$src5_new" "5.3.0"
-    TAILOR_CATALOG_NOW="2026-12-15T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-15T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --compatible-versions ">=5.0.0 <6.0.0" \
         --source-url "https://docs.astro.build/" --revision "5.3.0" \
         --license MIT --generated true --source-dir "$src5_new" >/dev/null
 
     # Newer 5.x resolves to 5.3.0
-    TAILOR_CATALOG_NOW="2026-12-16T12:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-16T12:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.entry.revision')" = "5.3.0" ]
 
     # Older 4.x remains untouched at 4.16.0
-    TAILOR_CATALOG_NOW="2026-12-16T12:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-16T12:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 4.x
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.entry.revision')" = "4.16.0" ]
@@ -124,20 +124,20 @@ EOF
     src="$TMP_DIR/astro-5-src"
     make_astro_skill "$src" "5.1.0"
 
-    TAILOR_CATALOG_NOW="2026-11-01T00:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-11-01T00:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --compatible-versions ">=5.0.0 <6.0.0" \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$src" >/dev/null
 
     # 43 days later online -> stale
-    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "stale" ]
 
     # Offline -> stale-offline with explicit freshness uncertainty disclosure
-    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 5.x --offline
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "stale-offline" ]
@@ -145,17 +145,17 @@ EOF
 
     # Offline copy works when explicitly allowing stale pin
     offline_dest="$TMP_DIR/offline-project/.tailor/skills/tech/astro"
-    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run sh "$CATALOG_SCRIPT" copy \
+    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run node "$CATALOG_SCRIPT" copy \
         --owner withastro --technology astro --version-line 5.x --dest "$offline_dest" --allow-stale
     [ "$status" -eq 0 ]
     [ -f "$offline_dest/SKILL.md" ]
 
     # Touch bumps lastVerifiedAt without regenerating -> becomes fresh again
-    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run sh "$CATALOG_SCRIPT" touch \
+    TAILOR_CATALOG_NOW="2026-12-14T00:00:00Z" run node "$CATALOG_SCRIPT" touch \
         --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 0 ]
 
-    TAILOR_CATALOG_NOW="2026-12-15T00:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-15T00:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "fresh" ]
@@ -166,7 +166,7 @@ EOF
     make_astro_skill "$src" "5.1.0"
 
     # Reject style category
-    run sh "$CATALOG_SCRIPT" put \
+    run node "$CATALOG_SCRIPT" put \
         --category style --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$src"
@@ -174,14 +174,14 @@ EOF
     [[ "$output" == *"excluded"* ]]
 
     # Reject business category
-    run sh "$CATALOG_SCRIPT" put \
+    run node "$CATALOG_SCRIPT" put \
         --category business --owner acme --technology billing --version-line 1.x \
         --source-url "https://example.com" --revision "1.0" \
         --license MIT --generated false --source-dir "$src"
     [ "$status" -ne 0 ]
 
     # Reject proprietary/restricted license (e.g., Apple Xcode skill stays in references.json/local/)
-    run sh "$CATALOG_SCRIPT" put \
+    run node "$CATALOG_SCRIPT" put \
         --owner apple --technology swiftui --version-line 6.x \
         --source-url "https://developer.apple.com/" --revision "xcode-16" \
         --license Proprietary --generated false --source-dir "$src"
@@ -192,7 +192,7 @@ EOF
     style_sneak="$TMP_DIR/style-sneak"
     make_astro_skill "$style_sneak" "5.1.0"
     printf '# idioms\n' > "$style_sneak/idioms.md"
-    run sh "$CATALOG_SCRIPT" put \
+    run node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$style_sneak"
@@ -202,8 +202,8 @@ EOF
     # Reject secrets inside skill files
     secret_src="$TMP_DIR/secret-src"
     make_astro_skill "$secret_src" "5.1.0"
-    printf 'token=ghp_1234567890abcdefghij1234567890\n' >> "$secret_src/SKILL.md"
-    run sh "$CATALOG_SCRIPT" put \
+    printf 'token=%s%s\n' ghp_ 1234567890abcdefghij1234567890 >> "$secret_src/SKILL.md"
+    run node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$secret_src"
@@ -211,13 +211,13 @@ EOF
     [[ "$output" == *"secret"* ]]
 
     # Detect tampered file in catalog via sha256 verification
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$src" >/dev/null
     printf '\n# tampered\n' >> "$TAILOR_HOME/skill-catalog/entries/withastro/astro/5.x/skill/SKILL.md"
 
-    run sh "$CATALOG_SCRIPT" resolve --owner withastro --technology astro --version-line 5.x
+    run node "$CATALOG_SCRIPT" resolve --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 2 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "corrupt" ]
 }
@@ -229,12 +229,12 @@ EOF
     make_astro_skill "$src2" "5.1.1"
 
     # Concurrent atomic writes to the same entry
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.0" \
         --license MIT --generated true --source-dir "$src1" >/dev/null &
     pid1=$!
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" sh "$CATALOG_SCRIPT" put \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" node "$CATALOG_SCRIPT" put \
         --owner withastro --technology astro --version-line 5.x \
         --source-url "https://docs.astro.build/" --revision "5.1.1" \
         --license MIT --generated true --source-dir "$src2" >/dev/null &
@@ -251,11 +251,29 @@ EOF
     mkdir -p "$TAILOR_HOME/app"
 
     # Entry survives app/ replacement intact and passes sha256 integrity
-    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" run sh "$CATALOG_SCRIPT" resolve \
+    TAILOR_CATALOG_NOW="2026-12-14T12:00:00Z" run node "$CATALOG_SCRIPT" resolve \
         --owner withastro --technology astro --version-line 5.x
     [ "$status" -eq 0 ]
     [ "$(printf '%s' "$output" | jq -r '.status')" = "fresh" ]
 
     # Nothing from skill-catalog exists inside the Tailor repository itself
     [ ! -e "$REPO_ROOT/skill-catalog" ]
+}
+
+@test "catalog rejects links and preserves unrelated destination files" {
+    src="$TMP_DIR/source"
+    make_astro_skill "$src" 5
+    args=(--owner demo --technology astro --version-line 5.x)
+    put=(put "${args[@]}" --source-url https://example.org --revision 5 --license MIT --generated true --source-dir "$src")
+    ln -s "$src/SKILL.md" "$src/link"
+    run node "$CATALOG_SCRIPT" "${put[@]}"
+    [ "$status" -ne 0 ]
+    unlink "$src/link"
+    node "$CATALOG_SCRIPT" "${put[@]}"
+    mkdir "$TMP_DIR/dest"
+    echo keep > "$TMP_DIR/dest/user"
+    run node "$CATALOG_SCRIPT" copy "${args[@]}" --dest "$TMP_DIR/dest"
+    [ "$status" -ne 0 ]
+    [ "$(cat "$TMP_DIR/dest/user")" = keep ]
+    sh "$REPO_ROOT/scripts/skill-catalog.sh" list | jq -e '.[0].technology == "astro"'
 }

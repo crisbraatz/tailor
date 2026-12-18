@@ -75,8 +75,8 @@ $TAILOR_HOME/skill-catalog/
 
 ## Resolution, freshness, and offline behavior
 
-Run the deterministic helper (`~/.tailor/app/scripts/skill-catalog.sh` on POSIX hosts) or follow these
-exact steps whenever a command needs a level 2 technology skill:
+Run `node "<selected snapshot>/core/skill-catalog.mjs" <command>` on all platforms.
+Use `put`, `resolve`, `copy`, `touch` or `list`. Follow these steps whenever a command needs a level 2 technology skill:
 
 1. **Resolve from the catalog first** before reading or generating from documentation:
    - Look up `<owner>/<technology>/<version-line>` and verify `entry.json` and every SHA-256 hash under

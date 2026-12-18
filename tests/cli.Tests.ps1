@@ -203,6 +203,7 @@ Describe 'tailor.ps1' {
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m second
             & git @fixtureGit tag -a -m 'Tailor v1.1.0' v1.1.0
+            & git @fixtureGit update-ref refs/tags/published-v1.1.0 HEAD
             $LASTEXITCODE | Should -Be 0
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start | Out-String
             $result.Trim() | Should -Be $first
@@ -222,6 +223,7 @@ Describe 'tailor.ps1' {
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m third
             & git @fixtureGit tag -a -m 'Tailor v1.2.0' v1.2.0
+            & git @fixtureGit update-ref refs/tags/published-v1.2.0 HEAD
             $LASTEXITCODE | Should -Be 0
             Set-Content $stamp '1'
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli version --short 2>&1 | Out-String
@@ -232,6 +234,7 @@ Describe 'tailor.ps1' {
             & git @fixtureGit add .
             & git @fixtureGit commit --quiet -m fourth
             & git @fixtureGit tag -a -m 'Tailor v1.3.0' v1.3.0
+            & git @fixtureGit update-ref refs/tags/published-v1.3.0 HEAD
             $LASTEXITCODE | Should -Be 0
             Set-Content $stamp '1'
             $result = & $script:Shell -NoProfile -ExecutionPolicy Bypass -File $cli __agent-start 2>&1 | Out-String
@@ -296,5 +299,16 @@ Describe 'tailor.ps1' {
         (Get-Content (Join-Path $script:Sandbox '.codex/config.toml') -Raw) | Should -Match '\[mcp_servers\.my-codex\]'
         $agyAfter = Get-Content (Join-Path $script:Sandbox '.gemini/config/mcp_config.json') -Raw | ConvertFrom-Json
         $agyAfter.mcpServers.'chrome-devtools'.command | Should -Be 'custom-chrome'
+    }
+}
+
+Describe 'Stable release selection' {
+    It 'uses the same canonical numeric ordering as POSIX' {
+        foreach ($file in 'install.ps1', 'bin/tailor.ps1') {
+            $source = Get-Content (Join-Path $script:Repo $file) -Raw
+            $selector = [regex]::Match($source, '(?ms)^function Get-LatestSemVer.*?^}').Value
+            . ([scriptblock]::Create($selector))
+            Get-LatestSemVer (Get-Content (Join-Path $script:Repo 'tests/stable-tags.txt')) | Should -Be '1.10.0'
+        }
     }
 }

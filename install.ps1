@@ -68,7 +68,7 @@ function Invoke-TwiceOnFailure([scriptblock] $Action) {
 function Get-LatestSemVer([string[]] $Refs) {
     $versions = $Refs |
         ForEach-Object { ($_ -split 'refs/tags/')[-1] } |
-        Where-Object { $_ -match '^v?\d+\.\d+\.\d+$' } |
+        Where-Object { $_ -cmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' } |
         ForEach-Object { [version] ($_.TrimStart('v')) } |
         Sort-Object -Descending
 
@@ -181,35 +181,37 @@ function Confirm-Git {
 # END git-check
 
 # BEGIN node-check (keep identical in install.ps1)
-function Get-NodeInstalledVersion {
+function Test-NodeRuntime {
     $ErrorActionPreference = 'Continue'
-    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-        return ''
+    foreach ($tool in 'node', 'npm', 'npx') {
+        if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { return $false }
     }
-
-    $raw = (& node -v) 2>$null
-    return ConvertTo-PlainVersion "$raw"
+    $runtime = & node -p "process.release.lts && process.versions.node" 2>$null
+    if ($LASTEXITCODE -ne 0 -or $runtime -notmatch '^26\.[0-9]+\.[0-9]+$' -or
+        -not (Test-VersionAtLeast $runtime '26.15.1')) { return $false }
+    foreach ($tool in 'npm', 'npx') {
+        $actual = & $tool --version 2>$null
+        if ($LASTEXITCODE -ne 0 -or $actual -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or
+            -not (Test-VersionAtLeast $actual '11.21.3')) { return $false }
+    }
+    return $true
 }
 
-function Confirm-NodeRuntime([int] $MinMajor = 22) {
-    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1') { return }
-    $ErrorActionPreference = 'Continue'
-    $nodeCmd = Get-Command node -ErrorAction SilentlyContinue
-    $npxCmd = Get-Command npx -ErrorAction SilentlyContinue
-    if ($nodeCmd -and $npxCmd) {
-        $verText = Get-NodeInstalledVersion
-        $major = 0
-        if ($verText -match '^([0-9]+)' -and [int]::TryParse($Matches[1], [ref] $major) -and $major -ge $MinMajor) {
-            return
-        }
-        Write-Info "Node.js $verText is installed, but Node.js LTS ($MinMajor+) with npx is required."
+function Assert-TailorRuntime {
+    if ($env:TAILOR_SKIP_GIT_CHECK -ne '1' -and (-not (Get-Command git -ErrorAction SilentlyContinue) -or
+        -not (Test-VersionAtLeast (Get-GitInstalledVersion) '2.56.1'))) {
+        Exit-Tailor 'Git 2.56.1 or newer must be first on PATH.'
     }
-    else {
-        Write-Info "Node.js LTS ($MinMajor+) with npx is required and is not installed."
+    if ($env:TAILOR_SKIP_NODE_CHECK -ne '1' -and -not (Test-NodeRuntime)) {
+        Exit-Tailor 'Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer.'
     }
+}
 
+function Confirm-NodeRuntime {
+    if ($env:TAILOR_SKIP_NODE_CHECK -eq '1' -or (Test-NodeRuntime)) { return }
+    Write-Info 'Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required.'
     if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-        Exit-Tailor "winget is not available; install Node.js LTS ($MinMajor+) manually and run again."
+        Exit-Tailor "winget is not available; install Node.js 26 LTS (26.15.1+) manually and run again."
     }
 
     $installCmd = 'winget install --id OpenJS.NodeJS.LTS --exact --accept-source-agreements --accept-package-agreements'
@@ -225,15 +227,14 @@ function Confirm-NodeRuntime([int] $MinMajor = 22) {
     $machinePath = [Environment]::GetEnvironmentVariable('Path', 'Machine')
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
     $env:Path = "$machinePath;$userPath"
-    if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npx -ErrorAction SilentlyContinue)) {
-        Exit-Tailor 'node/npx is still not available; open a new terminal and run again.'
-    }
+    Assert-TailorRuntime
 }
 # END node-check
 
 Write-Info "Installing tailor into $TailorHome"
 Confirm-Git
-Confirm-NodeRuntime 22
+Confirm-NodeRuntime
+Assert-TailorRuntime
 
 $app = Join-Path $TailorHome 'app'
 $cli = [IO.Path]::Combine($app, 'bin', 'tailor.ps1')
@@ -261,13 +262,13 @@ if ($env:TAILOR_SOURCE) {
 }
 else {
     try {
-        $refs = Invoke-TwiceOnFailure { Invoke-Git @('ls-remote', '--tags', '--refs', $TailorRepo, 'v*') }
+        $refs = Invoke-TwiceOnFailure { Invoke-Git @('ls-remote', '--tags', '--refs', $TailorRepo, 'published-v*') }
     }
     catch {
         Exit-Tailor "could not reach $TailorRepo; check your connection or proxy (HTTPS_PROXY)."
     }
 
-    $version = Get-LatestSemVer $refs
+    $version = Get-LatestSemVer ($refs -creplace 'refs/tags/published-v', 'refs/tags/v')
     if (-not $version) {
         Exit-Tailor 'no tailor release is published yet.'
     }
@@ -279,6 +280,9 @@ else {
     catch {
         Exit-Tailor 'download failed; nothing was installed.'
     }
+
+    $head = Invoke-Git @('-C', $staging, 'rev-parse', 'HEAD')
+    if ($refs -cnotcontains "$head`trefs/tags/published-$tag") { throw "Publication mismatch for $tag" }
 
     if (-not (Test-Path -LiteralPath (Join-Path $staging 'bin/tailor.ps1') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $staging 'core/start.md') -PathType Leaf)) {
