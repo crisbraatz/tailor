@@ -1,5 +1,9 @@
 # Project state: `.tailor/`
 
+Tailor owns the contents of `.tailor/`. Regenerate managed artifacts when necessary,
+preserve confirmed decisions and session progress, and keep project content outside this
+directory. This ownership never extends to user configuration or other project files.
+
 ## Layout
 
 ```
@@ -33,7 +37,6 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
   "tailorVersion": "v1.1.0",
   "initialized": true,
   "initializedBy": "tailor-new-project",
-  "profile": "layperson",
   "readmeAudience": "end-user",
   "saveMode": "main",
   "platforms": ["web", "api"],
@@ -76,8 +79,7 @@ The project's `.gitignore` must contain `.tailor/session/` and `.tailor/skills/l
   successfully. Every other command except `tailor`, `tailor-resume-session`, and `tailor-preferences`
   refuses to run without it.
 - `profile`: machine-level `$TAILOR_HOME/preferences.json` → `profile` (`layperson` or `professional`;
-  [interventions.md](interventions.md)) is the primary source; `.tailor/state.json` → `profile` is kept
-  for backward compatibility with older projects.
+  [interventions.md](interventions.md)) is the only source.
 - `saveMode`: `main` (direct commits on the integration target) or `branch` (one branch per command
   from that target; see [git.md](git.md)).
 - `readmeAudience`: primary reader of `README.md` — `end-user`, `developer`, `operator`, `contributor`,

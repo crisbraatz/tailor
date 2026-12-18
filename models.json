@@ -7,11 +7,6 @@
     "plan": "Interviews, architecture trade-offs, planning, readability review, and final review.",
     "execute": "Bounded implementation, tests, code review, search, reading docs, formatting, linting, and evidence collection."
   },
-  "legacyTierMap": {
-    "high": "plan",
-    "medium": "execute",
-    "low": "execute"
-  },
   "providers": {
     "claude-code": { "plan": "opus", "execute": "sonnet", "effort": "max", "kind": "alias", "avoid": "fable", "autoSwitchSkill": true, "switchHint": "/model opus" },
     "codex": { "plan": "gpt-6.2-sol", "execute": "gpt-6.1-terra", "planFamily": "sol", "executeFamily": "terra", "effort": "ultra", "apiEffort": "max", "kind": "id", "avoid": "astra", "autoSwitchSkill": false, "switchHint": "/model gpt-6.2-sol" },

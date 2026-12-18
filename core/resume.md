@@ -61,9 +61,7 @@ beyond the last 20 preserves every fact needed for resume and adoption.
    about the frontend; your earlier answers are saved"). Never re-ask facts already recorded in
    `interview.md` or already confirmed in `brandApproval`/`screenApproval`.
 3. Update `lock.json` → `tool` to the current tool.
-4. Continue from `next`, following the original command's skill. If `plan.md` contains legacy tier labels
-   (`high`, `medium`, `low`), map `high` to `plan` and `medium`/`low` to `execute` ([tiers.md](tiers.md)).
-   Legacy tasks in `plan.md` without `mode:` default to `agent`, and without `depends:` run in listed order.
+4. Continue from `next`, following the original command's skill.
    If `activeTask` indicates a paused `pair` or `human` task, resume directly into that interaction without
    repeating earlier completed batches.
    If the user has only typed the command in this tool, talk in the language of the user's earlier answers

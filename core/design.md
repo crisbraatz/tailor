@@ -90,10 +90,6 @@ Rules:
   `.tailor/project.md` for projects without screens). Use the recorded paths everywhere: platform icon
   generation (favicon, app icons), `README.md` (`<picture>` for light/dark or `<img>` for single mark),
   and site/Open Graph metadata.
-- **Older Tailor projects**: when a project initialized by an earlier Tailor version still uses legacy
-  `brand/logo.<ext>` or `brand/icon.<ext>`, the next mutating command renames them to Tailor's standard
-  `brand/<project-slug>-...` names, updates every reference in code, docs, and `.tailor/`, and verifies
-  all links and builds pass ([migrations.md](migrations.md)).
 
 ## Bringing an existing brand
 

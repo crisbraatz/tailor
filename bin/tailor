@@ -238,20 +238,20 @@ node_install_command() {
 }
 
 node_runtime_ok() {
-    runtime="$(node -p 'process.release.lts && process.versions.node' 2>/dev/null)" || return 1
-    printf '%s\n' "$runtime" | grep -Eq '^26\.[0-9]+\.[0-9]+$' && version_ge "$runtime" 26.15.1 || return 1
+    runtime="$(node -p 'process.versions.node' 2>/dev/null)" || return 1
+    printf '%s\n' "$runtime" | grep -Eq '^26\.[0-9]+\.[0-9]+$' || return 1
     for tool in npm npx; do
         actual="$("$tool" --version 2>/dev/null)" || return 1
-        printf '%s\n' "$actual" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' && version_ge "$actual" 11.21.3 || return 1
+        printf '%s\n' "$actual" | grep -Eq '^11\.[0-9]+\.[0-9]+$' || return 1
     done
 }
 
 assert_runtime() {
     if [ "${TAILOR_SKIP_GIT_CHECK:-}" != 1 ]; then
-        version_ge "$(git_installed_version)" 2.56.1 || die "Git 2.56.1 or newer must be first on PATH."
+        { git_installed_version | grep -Eq '^2\.[0-9]+\.[0-9]+$' && version_ge "$(git_installed_version)" 2.28.0; } || die "Git 2.x (2.28+) must be first on PATH."
     fi
     if [ "${TAILOR_SKIP_NODE_CHECK:-}" != 1 ]; then
-        node_runtime_ok || die "Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer."
+        node_runtime_ok || die "Use Node.js 26.x with npm and npx 11.x."
     fi
 }
 
@@ -259,13 +259,13 @@ ensure_node_lts() {
     [ "${TAILOR_SKIP_NODE_CHECK:-}" = 1 ] && return 0
     node_runtime_ok && return 0
     node_ver="$(node_installed_version || true)"
-    say "Node.js $node_ver is installed or unavailable. Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required."
+    say "Node.js $node_ver is installed or unavailable. Node.js 26.x with npm and npx 11.x is required."
     install_cmd="$(node_install_command)"
     [ -n "$install_cmd" ] || die "Install Node.js 26 LTS manually and run again."
     say "tailor would run: $install_cmd"
     confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; nothing was changed."
     sh -c "$install_cmd" || die "Node.js installation failed."
-    node_runtime_ok || die "Activate Node.js 26 LTS (26.15.1+) with npm and npx 11.21.3+ on PATH and retry."
+    node_runtime_ok || die "Activate Node.js 26.x with npm and npx 11.x on PATH and retry."
 }
 # END node-check
 
@@ -274,7 +274,7 @@ current_version() {
     if [ -f "$version_dir/VERSION" ]; then
         tr -d '[:space:]' < "$version_dir/VERSION"
     else
-        git -C "$version_dir" describe --tags --exact-match 2>/dev/null || echo dev
+        git -C "$version_dir" describe --tags --match "v[0-9]*" --exclude "*-*" --exact-match 2>/dev/null || echo dev
     fi
 }
 
@@ -620,12 +620,6 @@ mcp_server_field() {
         | sed -e 's/^[^:]*:[[:space:]]*//' -e 's/,[[:space:]]*$//' -e 's/^"//' -e 's/"$//' || true
 }
 
-mcp_server_args_json() {
-    mcp_server_block "$1" \
-        | grep '"args":' | head -n 1 \
-        | sed -e 's/^[^[]*\[/[/' -e 's/\].*$/]/' || true
-}
-
 mcp_state_prompted() {
     [ -f "$MCP_STATE_FILE" ] && grep -q '"prompted": true' "$MCP_STATE_FILE"
 }
@@ -663,143 +657,8 @@ mcp_write_state() {
     mv "$tmp" "$MCP_STATE_FILE"
 }
 
-mcp_json_apply() {
-    action="$1"
-    config_path="$2"
-    format="$3"
-    server="$4"
-    cmd_val="$5"
-    args_json="$6"
-    is_managed="$7"
-
-    if command -v node > /dev/null 2>&1; then
-        TAILOR_MCP_ACTION="$action" \
-        TAILOR_MCP_PATH="$config_path" \
-        TAILOR_MCP_FORMAT="$format" \
-        TAILOR_MCP_SERVER="$server" \
-        TAILOR_MCP_CMD="$cmd_val" \
-        TAILOR_MCP_ARGS="$args_json" \
-        TAILOR_MCP_MANAGED="$is_managed" \
-        node -e '
-            const fs = require("fs");
-            const path = require("path");
-            const action = process.env.TAILOR_MCP_ACTION;
-            const file = process.env.TAILOR_MCP_PATH;
-            const fmt = process.env.TAILOR_MCP_FORMAT;
-            const server = process.env.TAILOR_MCP_SERVER;
-            const cmd = process.env.TAILOR_MCP_CMD;
-            const args = JSON.parse(process.env.TAILOR_MCP_ARGS || "[]");
-            const managed = process.env.TAILOR_MCP_MANAGED === "1";
-
-            let data = {};
-            if (fs.existsSync(file)) {
-                const raw = fs.readFileSync(file, "utf8").trim();
-                if (raw.length > 0) data = JSON.parse(raw);
-            }
-            if (action === "add") {
-                let container;
-                if (fmt === "json-opencode") {
-                    data.mcp = data.mcp && typeof data.mcp === "object" ? data.mcp : {};
-                    data.mcp.servers = data.mcp.servers && typeof data.mcp.servers === "object" ? data.mcp.servers : {};
-                    container = data.mcp.servers;
-                } else {
-                    data.mcpServers = data.mcpServers && typeof data.mcpServers === "object" ? data.mcpServers : {};
-                    container = data.mcpServers;
-                }
-                if (Object.prototype.hasOwnProperty.call(container, server) && !managed) {
-                    process.exit(2);
-                }
-                if (fmt === "json-opencode") {
-                    container[server] = { type: "local", command: [cmd, ...args] };
-                } else if (fmt === "json-mcpServers-stdio") {
-                    container[server] = { type: "stdio", command: cmd, args };
-                } else {
-                    container[server] = { command: cmd, args };
-                }
-                fs.mkdirSync(path.dirname(file), { recursive: true });
-                const tmp = file + ".tailor.tmp";
-                fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
-                fs.renameSync(tmp, file);
-            } else if (action === "remove") {
-                if (!fs.existsSync(file)) process.exit(0);
-                let container = fmt === "json-opencode" ? (data.mcp && data.mcp.servers) : data.mcpServers;
-                if (!container || !Object.prototype.hasOwnProperty.call(container, server)) process.exit(0);
-                delete container[server];
-                const tmp = file + ".tailor.tmp";
-                fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", "utf8");
-                fs.renameSync(tmp, file);
-            }
-        '
-        return $?
-    else
-        warn "cannot edit JSON MCP config $config_path automatically (node unavailable)."
-        return 3
-    fi
-}
-
-mcp_toml_apply() {
-    action="$1"
-    config_path="$2"
-    server="$3"
-    cmd_val="$4"
-    args_json="$5"
-    begin_mark="# >>> tailor mcp $server >>>"
-    end_mark="# <<< tailor mcp $server <<<"
-
-    if [ "$action" = "remove" ]; then
-        [ -f "$config_path" ] || return 0
-        grep -qF "$begin_mark" "$config_path" || return 0
-        tmp="$config_path.tailor.tmp"
-        awk -v b="$begin_mark" -v e="$end_mark" '$0==b{skip=1; next} $0==e{skip=0; next} !skip' "$config_path" > "$tmp"
-        mv "$tmp" "$config_path"
-        return 0
-    fi
-
-    mkdir -p "$(dirname "$config_path")"
-    if [ -f "$config_path" ]; then
-        if grep -qE "^\[mcp_servers\.(${server}|\"${server}\")\]" "$config_path" && ! grep -qF "$begin_mark" "$config_path"; then
-            return 2
-        fi
-        tmp="$config_path.tailor.tmp"
-        awk -v b="$begin_mark" -v e="$end_mark" '$0==b{skip=1; next} $0==e{skip=0; next} !skip' "$config_path" > "$tmp"
-    else
-        tmp="$config_path.tailor.tmp"
-        : > "$tmp"
-    fi
-    {
-        printf '%s\n' "$begin_mark"
-        printf '[mcp_servers.%s]\n' "$server"
-        printf 'command = "%s"\n' "$cmd_val"
-        printf 'args = %s\n' "$args_json"
-        printf '%s\n' "$end_mark"
-    } >> "$tmp"
-    mv "$tmp" "$config_path"
-    return 0
-}
-
 mcp_apply_entry() {
-    action="$1"
-    config_path="$2"
-    format="$3"
-    server="$4"
-    cmd_val="$5"
-    args_json="$6"
-    is_managed="$7"
-
-    case "$format" in
-        json-mcpServers | json-mcpServers-stdio | json-opencode)
-            mcp_json_apply "$action" "$config_path" "$format" "$server" "$cmd_val" "$args_json" "$is_managed"
-            return $?
-            ;;
-        toml-mcp_servers)
-            mcp_toml_apply "$action" "$config_path" "$server" "$cmd_val" "$args_json"
-            return $?
-            ;;
-        *)
-            warn "unsupported MCP config format '$format' for $config_path; skipping."
-            return 3
-            ;;
-    esac
+    node "$APP_DIR/core/mcp-entry.mjs" "$TAILOR_HOME" "$1" "$2" "$3" "$4" "$5"
 }
 
 mcp_sync_enabled() {
@@ -821,7 +680,6 @@ mcp_sync_enabled() {
     while IFS= read -r server; do
         [ -n "$server" ] || continue
         cmd_val="$(mcp_server_field "$server" command)"
-        args_json="$(mcp_server_args_json "$server")"
         [ -n "$cmd_val" ] || continue
         for adapter in "$APP_DIR"/adapters/*/adapter.json; do
             target_detected "$adapter" || continue
@@ -838,12 +696,14 @@ mcp_sync_enabled() {
             grep -qxF "$entry_key" "$old_managed" && is_managed=1
 
             rc=0
-            mcp_apply_entry add "$cfg_path" "$fmt" "$server" "$cmd_val" "$args_json" "$is_managed" || rc=$?
+            mcp_apply_entry add "$cfg_path" "$fmt" "$server" "$is_managed" || rc=$?
             if [ "$rc" -eq 0 ]; then
                 echo "$entry_key" >> "$new_managed"
                 say "configured optional MCP '$server' for $(json_string name "$adapter") ($cfg_path)"
             elif [ "$rc" -eq 2 ]; then
                 warn "skipping MCP '$server' in $cfg_path: an existing user-managed entry is already present."
+            elif [ "$is_managed" = 1 ]; then
+                echo "$entry_key" >> "$new_managed"
             fi
         done
     done < "$enabled_file"
@@ -855,7 +715,12 @@ mcp_sync_enabled() {
         old_server="$(printf '%s' "$old_entry" | cut -d'|' -f1)"
         old_fmt="$(printf '%s' "$old_entry" | cut -d'|' -f2)"
         old_path="$(printf '%s' "$old_entry" | cut -d'|' -f3-)"
-        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" "" "[]" 1 || true
+        rc=0
+        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" 1 || rc=$?
+        if [ "$rc" != 0 ]; then
+            if [ "$rc" != 2 ]; then echo "$old_entry" >> "$new_managed"; fi
+            continue
+        fi
         say "removed Tailor-managed MCP '$old_server' from $old_path"
     done < "$old_managed"
 
@@ -872,7 +737,7 @@ mcp_remove_all_managed() {
         old_server="$(printf '%s' "$old_entry" | cut -d'|' -f1)"
         old_fmt="$(printf '%s' "$old_entry" | cut -d'|' -f2)"
         old_path="$(printf '%s' "$old_entry" | cut -d'|' -f3-)"
-        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" "" "[]" 1 || true
+        mcp_apply_entry remove "$old_path" "$old_fmt" "$old_server" 1 || true
         say "removed Tailor-managed MCP '$old_server' from $old_path"
     done
 }
@@ -1084,8 +949,8 @@ release_preflight() {
     printf '%s\n' "$now" > "$TAILOR_HOME/auto-update.last" || return 1
     export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
     export GIT_SSH_COMMAND='ssh -o BatchMode=yes'
-    refs="$(update_git ls-remote --tags --refs "$TAILOR_REPO" 'published-v*')" || return 0
-    version="$(printf '%s\n' "$refs" | sed 's|refs/tags/published-v|refs/tags/v|' | latest_semver)"
+    refs="$(update_git ls-remote --tags --refs "$TAILOR_REPO" 'v*')" || return 0
+    version="$(printf '%s\n' "$refs" | latest_semver)"
     [ -n "$version" ] && ! version_ge "${installed#v}" "$version" || return 0
     tag="v$version"
 
@@ -1094,8 +959,8 @@ release_preflight() {
     update_git -C "$staging" fetch --quiet --depth 1 "$TAILOR_REPO" tag "$tag" >/dev/null \
         || die "download failed; the current version keeps working."
     git -C "$staging" -c advice.detachedHead=false checkout --quiet "$tag" || die "could not check out release $tag."
-    head="$(git -C "$staging" rev-parse HEAD)"
-    printf '%s\n' "$refs" | grep -Fxq "$(printf '%s\trefs/tags/published-%s' "$head" "$tag")" || die "publication mismatch for $tag"
+    head="$(git -C "$staging" rev-parse "refs/tags/$tag")"
+    printf '%s\n' "$refs" | grep -Fxq "$(printf '%s\trefs/tags/%s' "$head" "$tag")" || die "tag identity mismatch for $tag"
     [ -x "$staging/bin/tailor" ] && [ -f "$staging/core/start.md" ] || {
         rm -rf "$staging"
         die "release $tag is incomplete; the current version keeps working."

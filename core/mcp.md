@@ -3,9 +3,15 @@
 Tailor requires no MCP servers. Remote operations still require connectivity. Optional MCP integrations are strictly **opt-in** and managed from the catalog in
 [mcp.json](../mcp.json).
 
+## Configuration ownership
+
+Check the last locally recorded hash of a managed server before updating or removing it.
+Preserve entries with missing or mismatched hashes, including local customizations.
+If synchronization fails, retain the previous ownership record for a retry.
+
 ## How opt-in works
 
-- **Default install stays MCP-free**: `tailor install` checks `git` and Node.js LTS (`26.15.1+ within 26.x`, asking before
+- **Default install stays MCP-free**: `tailor install` checks `git` and Node.js LTS (`26.x`, asking before
   installing or updating either) so the runtime is ready, and links zero MCP servers by default.
 - **First project / first project after upgrade**: during `tailor-new-project` or `tailor-adopt-project`,
   if `~/.tailor/mcp-state.json` → `prompted` is unset or `false`, Tailor asks **once** in plain words
@@ -36,7 +42,7 @@ Tailor requires no MCP servers. Remote operations still require connectivity. Op
 
 - **Package**: `chrome-devtools-mcp@1.17.0` ([ChromeDevTools/chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp), BSD-3-Clause).
 - **Telemetry disabled**: always launched with `--no-usage-statistics`.
-- **Prerequisite**: Node.js LTS (`26.15.1+ within 26.x`) with `npx` — checked upfront by Tailor's installer and CLI (and
+- **Prerequisite**: Node.js LTS (`26.x`) with `npx` — checked upfront by Tailor's installer and CLI (and
   verified again before enabling a Node-based MCP).
 - **Skill gating**: load `browser-testing-with-devtools` **only** when `chrome-devtools` MCP tools are
   actually available in the current session (or configured in `~/.tailor/mcp-state.json`); otherwise use

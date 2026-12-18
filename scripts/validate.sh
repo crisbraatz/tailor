@@ -106,6 +106,18 @@ for marker in git-check node-check; do
     [ "$(extract_block "$marker" bin/tailor.ps1)" = "$(extract_block "$marker" install.ps1)" ] || fail "install.ps1: $marker block differs from bin/tailor.ps1"
 done
 
+# Runtime contract for the CLI, scaffold tooling and CI.
+for module in core/*.mjs scripts/*.mjs .github/*.mjs; do
+    node --check "$module" || fail "invalid module: $module"
+done
+grep -Eq '^26\.[0-9]+\.[0-9]+$' .nvmrc || fail "CI must pin Node 26"
+jq -e '.engines.node == "26.x" and .engines.npm == "11.x"' scripts/package.json >/dev/null || fail "tooling engines"
+for file in install.sh install.ps1; do
+    for pattern in '^26\.' '^11\.' '2.28.0'; do
+        grep -Fq "$pattern" "$file" || fail "$file: inconsistent runtime requirement $pattern"
+    done
+done
+
 # 6. Network allow-list for the CLI and installers (no telemetry)
 for file in bin/tailor bin/tailor.ps1 install.sh install.ps1; do
     grep -oE 'https?://[A-Za-z0-9./_-]+' "$file" | while IFS= read -r url; do

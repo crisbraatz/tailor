@@ -196,20 +196,20 @@ node_install_command() {
 }
 
 node_runtime_ok() {
-    runtime="$(node -p 'process.release.lts && process.versions.node' 2>/dev/null)" || return 1
-    printf '%s\n' "$runtime" | grep -Eq '^26\.[0-9]+\.[0-9]+$' && version_ge "$runtime" 26.15.1 || return 1
+    runtime="$(node -p 'process.versions.node' 2>/dev/null)" || return 1
+    printf '%s\n' "$runtime" | grep -Eq '^26\.[0-9]+\.[0-9]+$' || return 1
     for tool in npm npx; do
         actual="$("$tool" --version 2>/dev/null)" || return 1
-        printf '%s\n' "$actual" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' && version_ge "$actual" 11.21.3 || return 1
+        printf '%s\n' "$actual" | grep -Eq '^11\.[0-9]+\.[0-9]+$' || return 1
     done
 }
 
 assert_runtime() {
     if [ "${TAILOR_SKIP_GIT_CHECK:-}" != 1 ]; then
-        version_ge "$(git_installed_version)" 2.56.1 || die "Git 2.56.1 or newer must be first on PATH."
+        { git_installed_version | grep -Eq '^2\.[0-9]+\.[0-9]+$' && version_ge "$(git_installed_version)" 2.28.0; } || die "Git 2.x (2.28+) must be first on PATH."
     fi
     if [ "${TAILOR_SKIP_NODE_CHECK:-}" != 1 ]; then
-        node_runtime_ok || die "Use Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer."
+        node_runtime_ok || die "Use Node.js 26.x with npm and npx 11.x."
     fi
 }
 
@@ -217,13 +217,13 @@ ensure_node_lts() {
     [ "${TAILOR_SKIP_NODE_CHECK:-}" = 1 ] && return 0
     node_runtime_ok && return 0
     node_ver="$(node_installed_version || true)"
-    say "Node.js $node_ver is installed or unavailable. Node.js 26 LTS (26.15.1 or newer in 26.x) with npm and npx 11.21.3 or newer is required."
+    say "Node.js $node_ver is installed or unavailable. Node.js 26.x with npm and npx 11.x is required."
     install_cmd="$(node_install_command)"
     [ -n "$install_cmd" ] || die "Install Node.js 26 LTS manually and run again."
     say "tailor would run: $install_cmd"
     confirm "Install or update Node.js LTS now?" || die "Node.js LTS was not installed; nothing was changed."
     sh -c "$install_cmd" || die "Node.js installation failed."
-    node_runtime_ok || die "Activate Node.js 26 LTS (26.15.1+) with npm and npx 11.21.3+ on PATH and retry."
+    node_runtime_ok || die "Activate Node.js 26.x with npm and npx 11.x on PATH and retry."
 }
 # END node-check
 
@@ -240,12 +240,9 @@ main() {
     ensure_git
     ensure_node_lts
     assert_runtime
-    cli="$TAILOR_HOME/app/bin/tailor"
-    if [ ! -x "$cli" ] && [ -x "$TAILOR_HOME/app.old/bin/tailor" ]; then
-        cli="$TAILOR_HOME/app.old/bin/tailor"
-    fi
-    if [ -x "$cli" ] && [ -f "$(dirname "$cli")/../core/start.md" ] && [ -z "${TAILOR_SOURCE:-}" ]; then
-        exec "$cli" install
+    [ ! -L "$TAILOR_HOME/app" ] && [ ! -f "$TAILOR_HOME/app/.tailor-development" ] || die "Working copy detected. Update it with Git."
+    if [ ! -e "$TAILOR_HOME/app" ] && [ -d "$TAILOR_HOME/app.old" ]; then
+        mv "$TAILOR_HOME/app.old" "$TAILOR_HOME/app"
     fi
     mkdir -p "$TAILOR_HOME"
     staging="$TAILOR_HOME/app.new"
@@ -256,15 +253,15 @@ main() {
         git clone --quiet --depth 1 "$TAILOR_SOURCE" "$staging" || die "could not copy $TAILOR_SOURCE."
         touch "$staging/.tailor-development"
     else
-        refs="$(retry_twice git ls-remote --tags --refs "$TAILOR_REPO" 'published-v*')" \
+        refs="$(retry_twice git ls-remote --tags --refs "$TAILOR_REPO" 'v*')" \
             || die "could not reach $TAILOR_REPO; check your connection or proxy (HTTPS_PROXY)."
-        version="$(printf '%s\n' "$refs" | sed 's|refs/tags/published-v|refs/tags/v|' | latest_semver)"
+        version="$(printf '%s\n' "$refs" | latest_semver)"
         [ -n "$version" ] || die "no tailor release is published yet."
         tag="v$version"
         retry_twice fetch_release "$staging" "$tag" \
             || die "download failed; nothing was installed."
-        head="$(git -C "$staging" rev-parse HEAD)"
-        printf '%s\n' "$refs" | grep -Fxq "$(printf '%s\trefs/tags/published-%s' "$head" "$tag")" || die "publication mismatch for $tag"
+        head="$(git -C "$staging" rev-parse "refs/tags/$tag")"
+        printf '%s\n' "$refs" | grep -Fxq "$(printf '%s\trefs/tags/%s' "$head" "$tag")" || die "tag identity mismatch for $tag"
         if [ ! -x "$staging/bin/tailor" ] || [ ! -f "$staging/core/start.md" ]; then
             rm -rf "$staging"
             die "release $tag is incomplete; nothing was installed."
